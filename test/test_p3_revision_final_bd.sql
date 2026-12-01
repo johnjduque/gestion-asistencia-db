@@ -243,8 +243,8 @@ BEGIN TRY
     INSERT #res EXEC dbo.usp_consultar_resumen_sesiones_grupo_docente @idUsuarioEjecutor = @uT, @idCorrelacion = @c, @idGrupo = @grupoG;
     IF EXISTS (SELECT 1 FROM #res WHERE idSesion = @sRec)
        OR NOT EXISTS (SELECT 1 FROM #res WHERE idSesion = @sApr) OR NOT EXISTS (SELECT 1 FROM #res WHERE idSesion = @sPen)
-       OR EXISTS (SELECT 1 FROM #res WHERE sesionesProgramadas <> 3 OR sesionesCanceladas <> 0)
-        THROW 55061, 'TEST FAILED: P3_BD_06 el cronograma del docente no debe listar ni contar la solicitud rechazada (3 programadas: aprobada, pendiente y lejana; 0 canceladas).', 1;
+       OR EXISTS (SELECT 1 FROM #res WHERE sesionesProgramadas <> 1 OR sesionesCanceladas <> 0)
+        THROW 55061, 'TEST FAILED: P3_BD_06 el cronograma del docente no debe listar ni contar la solicitud rechazada ni contar las pendientes (E2E H-22: 1 programada, la aprobada; la pendiente y la lejana siguen listadas pero no suman; 0 canceladas).', 1;
     CREATE TABLE #sg (id UNIQUEIDENTIFIER, idGrupo UNIQUEIDENTIFIER, codigoGrupo INT, nombreGrupo NVARCHAR(200), nombre NVARCHAR(200), numero INT, codigo NVARCHAR(50),
         numeroSemana INT, fechaHoraInicio DATETIME2, fechaHoraFin DATETIME2, totalRegistros INT, estaCancelada BIT, codigoTipoCancelacion NVARCHAR(50), motivoCancelacion NVARCHAR(500),
         nombreDiaFestivo NVARCHAR(200), fechaCancelacionUtc DATETIME2 NULL);

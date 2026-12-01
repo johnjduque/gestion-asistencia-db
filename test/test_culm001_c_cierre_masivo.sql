@@ -74,6 +74,9 @@ BEGIN TRY
     IF NOT EXISTS (SELECT 1 FROM dbo.AuditoriaEvento WHERE correlationId = @corr AND action = N'CIERRE_MASIVO_PERIODO' AND result = N'SUCCESS' AND JSON_VALUE(metadata, '$.motorHabilitado') = N'true'
                    AND JSON_VALUE(metadata, '$.canceladosPorInasistencia') = N'1')
         THROW 58322, 'TEST FAILED: C-DB-41 la auditoria del cierre debe registrar motorHabilitado y canceladosPorInasistencia.', 1;
+    -- H-08: el acta del historial lee materiasAfectadas (asignaturas con matriculas cerradas): el fixture cierra el grupo C (2 F y 1 CI).
+    IF NOT EXISTS (SELECT 1 FROM dbo.AuditoriaEvento WHERE correlationId = @corr AND action = N'CIERRE_MASIVO_PERIODO' AND JSON_VALUE(metadata, '$.materiasAfectadas') = N'1')
+        THROW 58324, 'TEST FAILED: H-08 la auditoria del cierre debe registrar materiasAfectadas = 1.', 1;
     IF @@TRANCOUNT <> 1 THROW 58323, 'TEST FAILED: C-DB-41 el cierre destruyo la transaccion del llamador.', 1;
 
     PRINT 'TEST_PASS:CULM001_C_CIERRE_BLOQUEO_Y_RESOLUCION';

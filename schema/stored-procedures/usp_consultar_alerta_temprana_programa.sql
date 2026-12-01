@@ -96,9 +96,9 @@ BEGIN
     INNER JOIN dbo.uv_usuario u ON u.id = ei.idUsuario
     WHERE (@semaforo IS NULL OR (CASE pe.peor WHEN 3 THEN N'ROJO' WHEN 2 THEN N'AMBAR' ELSE N'VERDE' END) = @semaforo)
       AND (@filtro IS NULL
-           OR CHARINDEX(@filtro, u.nombreCompleto) > 0
+           OR CHARINDEX(@filtro, u.nombreCompleto COLLATE Latin1_General_100_CI_AI) > 0
            OR CHARINDEX(@filtro, CONVERT(NVARCHAR(20), u.numeroIdentificacion)) > 0
-           OR CHARINDEX(@filtro, u.correo) > 0)
+           OR CHARINDEX(@filtro, u.correo COLLATE Latin1_General_100_CI_AI) > 0)
     ORDER BY pe.porcentajeInasistencia DESC, u.nombreCompleto ASC, pe.idEstudiante ASC
     OFFSET @offset ROWS FETCH NEXT @tamanoPagina ROWS ONLY
     OPTION (RECOMPILE); -- @idPrograma/@idPeriodo se resuelven en los pasos 1 y 4 y los filtros son opcionales: sin RECOMPILE ~240 s con 5000 estudiantes

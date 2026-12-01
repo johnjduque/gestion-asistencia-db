@@ -99,10 +99,10 @@ BEGIN
             (@soloEditablesFiltro = 0 OR v.esEditable = 1)
             AND (@grupoFiltro IS NULL OR v.grupo = @grupoFiltro)
             AND (@textoFiltro IS NULL
-                 OR CHARINDEX(@textoFiltro, v.grupo) > 0
-                 OR CHARINDEX(@textoFiltro, v.clave) > 0
-                 OR CHARINDEX(@textoFiltro, v.etiqueta) > 0
-                 OR CHARINDEX(@textoFiltro, v.descripcion) > 0)
+                 OR CHARINDEX(@textoFiltro, v.grupo COLLATE Latin1_General_100_CI_AI) > 0
+                 OR CHARINDEX(@textoFiltro, v.clave COLLATE Latin1_General_100_CI_AI) > 0
+                 OR CHARINDEX(@textoFiltro, v.etiqueta COLLATE Latin1_General_100_CI_AI) > 0
+                 OR CHARINDEX(@textoFiltro, v.descripcion COLLATE Latin1_General_100_CI_AI) > 0)
         ORDER BY v.categoriaVisual ASC, v.orden ASC, v.clave ASC
         OFFSET @offset ROWS
         FETCH NEXT @tamanoPagina ROWS ONLY;

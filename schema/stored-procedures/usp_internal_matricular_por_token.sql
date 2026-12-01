@@ -10,7 +10,9 @@ GO
 -- EXECUTE al rol de runtime. CONTRACT A2.
 --   * @idUsuarioAutenticado NO NULL: modo autenticado: RBAC ESTUDIANTE; el estudiante es el de ese usuario.
 --   * @idUsuarioAutenticado NULL: modo publico: crea Usuario (ACTIVO, correoConfirmado = 0) y Estudiante; el correo debe ser
---     institucional (IDENT-001: VCE_001). Documento o correo ya existentes: MQR_005 sin cambios.
+--     institucional (IDENT-001: VCE_001, se evalua ANTES de revisar si la cuenta existe). H-40 (anti-enumeracion): un documento o correo ya
+--     existentes NO se rechazan: el SP responde exito sin escribir nada (sin cuenta ni matricula ni totalMatriculas) y devuelve el idUsuario
+--     del titular con idEstudiante NULL; el backend responde igual que un alta nueva y avisa por correo al titular de la cuenta.
 --   * Revision final P3: un estudiante existente con programas se matricula solo con un programa comun con el grupo (EST_010, EST_011, MQR_008).
 --   * Reglas de HU050 via usp_registrar_estudiante_en_grupo_interno (cupo, cruce, duplicado, programa). El estado de la
 --     matricula es el parametro MATRICULA_QR/ESTADO_MATRICULA (sin literal quemado), validado ANTES de escribir.
@@ -53,6 +55,7 @@ AS
     DECLARE @parametroRechazo NVARCHAR(255) = NULL;
 
     DECLARE @idUsuarioTarget    UNIQUEIDENTIFIER = NULL;
+    DECLARE @idUsuarioExistente UNIQUEIDENTIFIER = NULL;
     DECLARE @idEstudianteTarget UNIQUEIDENTIFIER = NULL;
     DECLARE @correoNormalizado  NVARCHAR(100)    = LOWER(TRIM(@correo));
 BEGIN
@@ -132,19 +135,19 @@ BEGIN
                 SET @codigoRechazo = 'GEN_002';
                 SET @parametroRechazo = N'datos de registro';
             END
-            -- Persona ya registrada (documento o correo): debe iniciar sesion
-            ELSE IF EXISTS (
-                SELECT 1 FROM dbo.Usuario u
-                WHERE u.correo = @correoNormalizado
-                   OR (u.tipoIdIdentificacion = @idTipoIdentificacion AND u.numeroIdentificacion = @numeroIdentificacion)
-            )
-                SET @codigoRechazo = 'MQR_005';
-            -- IDENT-001: el correo de un alta nueva debe ser institucional
+            -- IDENT-001: el correo de un alta nueva debe ser institucional (antes de mirar si la persona existe, para no revelar cuentas)
             ELSE IF dbo.ufn_correo_cumple_dominio_institucional(@correo, dbo.ufn_obtener_parametro('REGISTRO', 'DOMINIO_CORREO_ESTUDIANTE')) = 0
             BEGIN
                 SET @codigoRechazo = 'VCE_001';
                 SET @parametroRechazo = CAST(dbo.ufn_obtener_parametro('REGISTRO', 'DOMINIO_CORREO_ESTUDIANTE') AS NVARCHAR(255));
             END
+            -- H-40: persona ya registrada (documento o correo): no es un rechazo; se identifica al titular (el documento manda sobre el correo)
+            ELSE
+                SELECT TOP 1 @idUsuarioExistente = u.id
+                FROM dbo.Usuario u
+                WHERE u.correo = @correoNormalizado
+                   OR (u.tipoIdIdentificacion = @idTipoIdentificacion AND u.numeroIdentificacion = @numeroIdentificacion)
+                ORDER BY CASE WHEN u.tipoIdIdentificacion = @idTipoIdentificacion AND u.numeroIdentificacion = @numeroIdentificacion THEN 0 ELSE 1 END;
         END
 
         -- Ya matriculado (solo se puede evaluar con estudiante conocido: modo autenticado)
@@ -231,8 +234,9 @@ BEGIN
             SET @estadoResultado = 0;
         END
 
-        -- PASO 4: escrituras de negocio bajo un savepoint propio (la expiracion perezosa del paso 2 no se revierte)
-        IF @estadoResultado = 1
+        -- PASO 4: escrituras de negocio bajo un savepoint propio (la expiracion perezosa del paso 2 no se revierte).
+        -- H-40: con una cuenta existente no se escribe nada.
+        IF @estadoResultado = 1 AND @idUsuarioExistente IS NULL
         BEGIN
             SAVE TRANSACTION sp_hu176b_negocio;
 
@@ -327,6 +331,7 @@ BEGIN
     END CATCH
 
     IF @estadoResultado = 1
-        SELECT @idEstudianteResultado = @idEstudianteTarget, @idUsuarioResultado = @idUsuarioTarget, @idGrupoResultado = @idGrupo;
+        SELECT @idEstudianteResultado = @idEstudianteTarget, @idUsuarioResultado = COALESCE(@idUsuarioTarget, @idUsuarioExistente),
+               @idGrupoResultado = @idGrupo;
 END;
 GO

@@ -82,7 +82,7 @@ BEGIN
     WHERE p.idInstitucion = @idInstitucion
       AND p.estaActivoPrograma = 1
       AND (@idFacultad IS NULL OR p.idFacultad = @idFacultad)
-      AND (@textoFiltro IS NULL OR p.nombrePrograma LIKE CONCAT(N'%', @textoFiltro, N'%'))
+      AND (@textoFiltro IS NULL OR p.nombrePrograma COLLATE Latin1_General_100_CI_AI LIKE CONCAT(N'%', @textoFiltro, N'%'))
     ORDER BY p.nombreFacultad ASC, p.nombrePrograma ASC, p.id ASC
     OFFSET @offset ROWS FETCH NEXT @tamanoPagina ROWS ONLY;
 END;

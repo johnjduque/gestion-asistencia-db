@@ -19,7 +19,8 @@ GO
 --   no esta confirmado (procedenciaTemporal NULL) o aun no inicia, EN_CURSO si inicio <= ahora < fin, EJECUTADA si fin <= ahora.
 --   presentes / parciales / justificadas / ausentes: matriculas activas con codigoEstadoSesionEstudiante PRESENTE / PARCIAL /
 --   JUSTIFICADA / AUSENTE (uv_asistencia_sesion_horas); sinRegistro = totalEstudiantes menos esas cuatro (0 si esta cancelada).
---   Grupo: sesionesProgramadas = todas las sesiones (incluye ejecutadas y canceladas), sesionesEjecutadas, sesionesCanceladas,
+--   Grupo: sesionesProgramadas = todas las sesiones APROBADAS (incluye ejecutadas y canceladas; E2E H-22: una solicitud de sesion
+--   pendiente de aprobacion sigue en las filas pero NO suma en los contadores ni en idSesionEnCurso/idSesionProxima), sesionesEjecutadas, sesionesCanceladas,
 --   sesionesEnCurso, idSesionEnCurso, idSesionProxima (la PROGRAMADA confirmada con inicio > ahora mas cercana),
 --   estudiantesActivos, estudiantesEnRiesgo (codigoPermanencia RIESGO o PERDIDA), promedioAsistencia (promedio de
 --   porcentajeAsistenciaHoras de las matriculas activas; NULL si no hay horas dictadas), umbralAdvertencia, umbralPerdida.
@@ -98,14 +99,15 @@ BEGIN
         sinRegistro         = CASE WHEN s.estadoSesion = N'CANCELADA' THEN 0
                                    ELSE IIF(ga.estudiantesActivos - s.presentes - s.parciales - s.justificadas - s.ausentes < 0, 0,
                                             ga.estudiantesActivos - s.presentes - s.parciales - s.justificadas - s.ausentes) END,
-        sesionesProgramadas = (SELECT COUNT(1) FROM @sesiones),
-        sesionesEjecutadas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EJECUTADA'),
-        sesionesCanceladas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'CANCELADA'),
-        sesionesEnCurso     = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EN_CURSO'),
-        idSesionEnCurso     = (SELECT TOP 1 x.idSesion FROM @sesiones x WHERE x.estadoSesion = N'EN_CURSO'
+        sesionesProgramadas = (SELECT COUNT(1) FROM @sesiones x WHERE ISNULL(x.pendienteAprobacion, 0) = 0),
+        sesionesEjecutadas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EJECUTADA' AND ISNULL(x.pendienteAprobacion, 0) = 0),
+        sesionesCanceladas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'CANCELADA' AND ISNULL(x.pendienteAprobacion, 0) = 0),
+        sesionesEnCurso     = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EN_CURSO' AND ISNULL(x.pendienteAprobacion, 0) = 0),
+        idSesionEnCurso     = (SELECT TOP 1 x.idSesion FROM @sesiones x WHERE x.estadoSesion = N'EN_CURSO' AND ISNULL(x.pendienteAprobacion, 0) = 0
                                ORDER BY x.fechaHoraInicio ASC, x.numero ASC),
         idSesionProxima     = (SELECT TOP 1 x.idSesion FROM @sesiones x
                                WHERE x.estadoSesion = N'PROGRAMADA' AND x.procedenciaTemporal IS NOT NULL AND x.fechaHoraInicio > @ahora
+                                 AND ISNULL(x.pendienteAprobacion, 0) = 0
                                ORDER BY x.fechaHoraInicio ASC, x.numero ASC),
         estudiantesActivos  = ga.estudiantesActivos,
         estudiantesEnRiesgo = ga.estudiantesEnRiesgo,

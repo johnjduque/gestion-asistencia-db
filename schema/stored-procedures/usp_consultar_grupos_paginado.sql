@@ -128,9 +128,9 @@ BEGIN
             AND (@idAsignatura IS NULL OR g.idAsignatura = @idAsignatura)
             AND (
                 @filtroNormalizado IS NULL
-                OR g.nombre LIKE @filtroNormalizado
+                OR g.nombre COLLATE Latin1_General_100_CI_AI LIKE @filtroNormalizado
                 OR g.codigo LIKE @filtroNormalizado
-                OR g.nombreAsignatura LIKE @filtroNormalizado
+                OR g.nombreAsignatura COLLATE Latin1_General_100_CI_AI LIKE @filtroNormalizado
             )
         ORDER BY g.nombreAsignatura ASC, g.codigo ASC, g.id ASC
         OFFSET @offset ROWS

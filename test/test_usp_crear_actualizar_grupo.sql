@@ -118,6 +118,25 @@ BEGIN TRY
     IF NOT EXISTS (SELECT 1 FROM dbo.Grupo WHERE id = @idGrupo1 AND cantidadEstudiantes = 60 AND nombre = N'Grupo Renombrado')
         THROW 51214, 'TEST FAILED: actualizar grupo con NULL no conservo cupo.', 1;
 
+    DECLARE @idGrupoRep UNIQUEIDENTIFIER = NEWID();
+    DECLARE @c5 UNIQUEIDENTIFIER = NEWID();
+    -- H-29: el codigo de grupo repetido para la asignatura y el periodo responde GRUP_004 con su propio texto (antes VAL_006, el del correo)
+    TRUNCATE TABLE #grupoResultado;
+    INSERT INTO #grupoResultado
+    EXEC dbo.usp_crear_grupo
+        @idGrupo = @idGrupoRep,
+        @idAsignatura = @idAsig,
+        @idPeriodoAcademico = @idPeriodo,
+        @codigo = @codigoGrupo,
+        @nombre = N'Grupo Codigo Repetido',
+        @idDocente = @idDocente,
+        @idCorrelacion = @c5,
+        @idUsuarioEjecutor = @idUsuarioCoordinador;
+
+    IF NOT EXISTS (SELECT 1 FROM #grupoResultado WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'%GRUP_004%'
+                   AND mensajeUsuarioResultado = (SELECT contenido FROM dbo.uv_mensaje_usuario WHERE codigo = 'GRUP_004'))
+        THROW 51218, 'TEST FAILED: H-29 el codigo de grupo repetido debe responder GRUP_004 con su mensaje de catalogo.', 1;
+
     DROP TABLE #grupoResultado;
 END TRY
 BEGIN CATCH
@@ -134,5 +153,6 @@ PRINT 'TEST PASS: grupo create/update/cupo/uv_grupo.';
 PRINT 'TEST_PASS:GROUP_CREATE';
 PRINT 'TEST_PASS:GROUP_UPDATE';
 PRINT 'TEST_PASS:GROUP_CAPACITY_REJECT';
+PRINT 'TEST_PASS:GROUP_CODE_DUPLICATE_GRUP_004';
 PRINT 'TEST END: test_usp_crear_actualizar_grupo';
 GO

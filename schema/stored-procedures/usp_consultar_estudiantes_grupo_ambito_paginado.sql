@@ -18,7 +18,7 @@ GO
 --   * Grupo inexistente o fuera de ambito: THROW 51000 con el mensaje tecnico de SEC_002 (DBCODE=SEC_002 -> 403).
 -- @tamanoPagina NULL = todas las filas (A2-C3: el contrato WORM fija listas completas); con valor, 1..100. Solo lectura.
 -- CIERRE-W1A (docs/work-items/CIERRE-W1A-docente-reclamos-padron/CONTRACT.md): @busqueda opcional AL FINAL (el resultset NO cambia): subcadena
--- (CHARINDEX, collation de la BD) en el nombre completo o el documento, aplicada ANTES de paginar; totalRegistros cuenta con el filtro.
+-- (CHARINDEX, sin distinguir mayusculas ni tildes: H-28) en el nombre completo o el documento, aplicada ANTES de paginar; totalRegistros cuenta con el filtro.
 -- NULL o vacio = sin filtro (comportamiento anterior). El ambito se valida antes de leer filas, igual que sin busqueda.
 -- ============================================================================
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_estudiantes_grupo_ambito_paginado]
@@ -120,7 +120,7 @@ BEGIN
     INNER JOIN dbo.uv_usuario u ON u.id = ei.idUsuario
     WHERE eg.idGrupo = @idGrupo
       AND (@busquedaFiltro IS NULL
-           OR CHARINDEX(@busquedaFiltro, ei.nombreCompleto) > 0
+           OR CHARINDEX(@busquedaFiltro, ei.nombreCompleto COLLATE Latin1_General_100_CI_AI) > 0
            OR CHARINDEX(@busquedaFiltro, CONVERT(NVARCHAR(20), ei.numeroIdentificacion)) > 0)
       AND (@verTodos = 1
            OR eg.id IN (SELECT v.idEstudianteGrupo FROM dbo.ufn_estudiantes_grupo_visibles(@idGrupo, @idUsuarioEjecutor) v))   -- CULM-001 B2NM R6

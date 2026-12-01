@@ -89,7 +89,7 @@ BEGIN
       AND v.estaActivoVinculo = 1
       AND (@numeroSemestre IS NULL OR v.numeroSemestre = @numeroSemestre)
       AND (NULLIF(TRIM(@codigoCaracter), N'') IS NULL OR v.codigoCaracter = TRIM(@codigoCaracter))
-      AND (@patron IS NULL OR UPPER(v.nombreAsignatura) LIKE @patron ESCAPE N'\' OR UPPER(v.codigoAsignatura) LIKE @patron ESCAPE N'\')
+      AND (@patron IS NULL OR UPPER(v.nombreAsignatura) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\' OR UPPER(v.codigoAsignatura) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\')
     ORDER BY v.numeroSemestre ASC, v.nombreAsignatura ASC, v.codigoAsignatura ASC, v.idAsignatura ASC
     OFFSET @offset ROWS FETCH NEXT @tamano ROWS ONLY;
 END;
