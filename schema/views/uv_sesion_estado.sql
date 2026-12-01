@@ -17,6 +17,8 @@ GO
 -- BD-6 (columna AL FINAL): solicitudRechazada = la solicitud de sesion extraordinaria fue RECHAZADA (estado final no aprobado): la sesion nunca
 -- existio como clase, por eso las consultas del cronograma la excluyen de listados y conteos (queda solo en las solicitudes de sesion).
 -- CULM-001 B.2 (CONTRACT §2.5): totalTomas (tomas de la sesion), tieneTomaAbierta e idTomaAbierta (la toma sin fechaCierreUtc).
+-- E2E H-46 (columna AL FINAL): tieneAsistencia = la sesion ya tiene asistencia o toma (dbo.ufn_sesion_tiene_asistencia, la regla de usp_cancelar_sesion):
+-- con 1 no se puede cancelar (SES_012 / SES_016), por eso el Frontend no ofrece "Cancelar sesion".
 CREATE OR ALTER VIEW [dbo].[uv_sesion_estado]
 AS
 SELECT  idSesion = s.id,
@@ -50,7 +52,8 @@ SELECT  idSesion = s.id,
         idTomaAbierta = tm.idTomaAbierta,
         estadoSolicitud = esol.codigo,
         pendienteAprobacion = CAST(IIF(esol.esFinal = 0, 1, 0) AS BIT),
-        solicitudRechazada = CAST(IIF(esol.esFinal = 1 AND esol.esAprobada = 0, 1, 0) AS BIT)
+        solicitudRechazada = CAST(IIF(esol.esFinal = 1 AND esol.esAprobada = 0, 1, 0) AS BIT),
+        tieneAsistencia = dbo.ufn_sesion_tiene_asistencia(s.id)
 FROM    dbo.uv_sesion_v2 s
 CROSS APPLY (
         SELECT  toleranciaMinutos = IIF(t.valor IS NULL OR t.valor < 0, 0, t.valor),

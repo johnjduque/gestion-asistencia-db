@@ -12,7 +12,7 @@ generated-by: scripts/generar-catalogo-mensajes.ps1
 
 Uso en SP: `EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = '<CODIGO>', @p_param1 = ...`. Los marcadores `{}` / `{0}` se reemplazan con los parámetros. El mensaje técnico se entrega como `DBCODE=<CODIGO>|<texto>` (ver `docs/contracts/DB_BASELINE_CONTRACT.md`).
 
-Total de códigos: **555**.
+Total de códigos: **558**.
 
 ## ACC
 
@@ -155,6 +155,14 @@ Total de códigos: **555**.
 | Código | Tipo | Severidad | Mensaje usuario | Mensaje técnico | Seed |
 |---|---|---|---|---|---|
 | `CORR_001` | BUSINESS_ERROR | ALTO | El identificador de correlación no está presente o está vacío. | Validación fallida: idCorrelacion no está presente o no es un UUID válido. Transacción no procesable. | `04_mensaje.sql` |
+
+## CTA
+
+| Código | Tipo | Severidad | Mensaje usuario | Mensaje técnico | Seed |
+|---|---|---|---|---|---|
+| `CTA_001` | INFORMATIVO | BAJO | Activa | Etiqueta del estado de cuenta ACTIVA: la cuenta de acceso existe y esta habilitada. | `85_e2e_g_mensajes.sql` |
+| `CTA_002` | INFORMATIVO | BAJO | Pendiente de verificación | Etiqueta del estado de cuenta PENDIENTE_VERIFICACION: cuenta nueva deshabilitada hasta que el titular active su cuenta con el enlace del correo. | `85_e2e_g_mensajes.sql` |
+| `CTA_003` | INFORMATIVO | BAJO | Pendiente de sincronización | Etiqueta del estado de cuenta PENDIENTE_SINCRONIZACION: el proveedor de identidad fallo; la base de datos quedo confirmada y el desfase se repara al repetir. | `85_e2e_g_mensajes.sql` |
 
 ## DEC
 

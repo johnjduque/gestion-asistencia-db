@@ -155,8 +155,9 @@ BEGIN
 
             IF EXISTS (SELECT 1 FROM dbo.SesionCancelacion sc WHERE sc.sesion = @idSesionDefecto)
                 SET @codigoRechazo = 'SES_011';
-            ELSE IF EXISTS (SELECT 1 FROM dbo.Asistencia a WHERE a.sesion = @idSesionDefecto)
-                 OR EXISTS (SELECT 1 FROM dbo.TomaAsistencia t WHERE t.sesion = @idSesionDefecto)
+            -- Misma regla que usp_cancelar_sesion (asistencia o toma), compartida en la funcion:
+            -- dbo.ufn_sesion_tiene_asistencia (E2E H-46: tambien la expone uv_sesion_estado.tieneAsistencia)
+            ELSE IF dbo.ufn_sesion_tiene_asistencia(@idSesionDefecto) = 1
                 SET @codigoRechazo = IIF(SYSUTCDATETIME() >= DATEADD(MINUTE, IIF(@margenMinutos IS NULL OR @margenMinutos < 0, 0, @margenMinutos), @fechaHoraFin),
                                          'SES_016', 'SES_012');
 
