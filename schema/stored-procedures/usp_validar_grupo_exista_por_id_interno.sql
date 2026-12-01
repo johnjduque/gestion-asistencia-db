@@ -5,13 +5,17 @@ GO
 SET QUOTED_IDENTIFIER ON;
 GO
 
+-- E2E H-50 (paquete G): @exigirHabilitado = 1 (por defecto, matricula y programacion de sesiones) exige ademas que el grupo este en su
+-- ventana de matricula (ERR_GRUPO_NO_HABILITADO); con 0 solo se valida que el grupo exista y tenga periodo (consultas de solo lectura de
+-- un grupo de un periodo cerrado).
 CREATE OR ALTER PROCEDURE [dbo].[usp_validar_grupo_exista_por_id_interno]
 (
     @idGrupo                 UNIQUEIDENTIFIER,
     @idCorrelacion           UNIQUEIDENTIFIER,
     @mensajeUsuarioResultado NVARCHAR(4000) OUTPUT,
     @mensajeTecnicoResultado NVARCHAR(4000) OUTPUT,
-    @estadoResultado         BIT OUTPUT
+    @estadoResultado         BIT OUTPUT,
+    @exigirHabilitado        BIT = 1
 )
 AS
     -- 1. Estandarización e inicialización de variables utilizando funciones de catálogo (Sin ISNULL)
@@ -103,7 +107,7 @@ BEGIN
         END
 
         -- PASO 6: Validación de habilitación del grupo
-        IF @estadoResultado = 1 AND @grupoEstaHabilitado = 0
+        IF @estadoResultado = 1 AND (@exigirHabilitado IS NULL OR @exigirHabilitado = 1) AND @grupoEstaHabilitado = 0
         BEGIN
             EXEC dbo.usp_obtener_mensaje_catalogo
                 @p_codigo = 'ERR_GRUPO_NO_HABILITADO',
