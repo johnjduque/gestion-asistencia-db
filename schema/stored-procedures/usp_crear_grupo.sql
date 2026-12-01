@@ -277,7 +277,7 @@ BEGIN
             )
             BEGIN
                 EXEC dbo.usp_obtener_mensaje_catalogo
-                    @p_codigo = 'VAL_006',
+                    @p_codigo = 'GRUP_004',
                     @p_param1 = 'Grupo',
                     @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                     @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;

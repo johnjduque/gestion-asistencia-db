@@ -8,7 +8,7 @@ GO
 -- HU176B: registro PUBLICO de una persona sin cuenta y su matricula con el token o PIN de una ventana ACTIVA. No tiene
 -- parametro de ejecutor: la credencial es el token/PIN (excepcion declarada en CONTRACT §2.1 y A2); solo se concede
 -- EXECUTE al rol de runtime. Crea Usuario ACTIVO (correoConfirmado = 0), Estudiante y la matricula, de forma atomica.
--- Correo institucional obligatorio (VCE_001). Documento o correo ya registrados: MQR_005. Token invalido: MQR_001.
+-- Correo institucional obligatorio (VCE_001). H-40: documento o correo ya registrados NO se rechazan (respuesta neutra: exito con idEstudiante NULL e idUsuario del titular, sin escrituras). Token invalido: MQR_001.
 -- Resultset: tupla canonica + idEstudiante, idUsuario, idGrupo (extension documentada, CONTRACT §2.5).
 CREATE OR ALTER PROCEDURE [dbo].[usp_registrar_estudiante_por_token_publico]
 (

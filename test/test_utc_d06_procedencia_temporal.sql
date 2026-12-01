@@ -125,8 +125,10 @@ BEGIN TRANSACTION;
 BEGIN TRY
     -- D06-02: v2 crea con el instante UTC exacto (Bogota 20:00-22:00 -05:00 = 01:00-03:00Z dia siguiente)
     -- y 7 decimales sin redondeo; marca UTC_V2 en el mismo INSERT.
-    DECLARE @inicioV2 DATETIME2(7) = '2026-07-16T01:00:00.1234567';
-    DECLARE @finV2 DATETIME2(7) = '2026-07-16T03:00:00.0000001';
+    -- E2E H-02: crear una sesion exige un inicio futuro (SES_029); las horas se anclan 30 dias adelante conservando los 7 decimales.
+    DECLARE @baseD06 DATETIME2(7) = DATEADD(DAY, 30, CAST(CAST(SYSUTCDATETIME() AS DATE) AS DATETIME2(7)));
+    DECLARE @inicioV2 DATETIME2(7) = DATEADD(NANOSECOND, 123456700, DATEADD(HOUR, 1, @baseD06));
+    DECLARE @finV2 DATETIME2(7) = DATEADD(NANOSECOND, 100, DATEADD(HOUR, 3, @baseD06));
     DECLARE @corr UNIQUEIDENTIFIER = NEWID();
     INSERT INTO #r EXEC dbo.usp_crear_sesion_v2
         @idGrupo = @grupo, @nombre = N'D06 V2 Bogota', @fechaHoraInicio = @inicioV2, @fechaHoraFin = @finV2,
@@ -143,11 +145,13 @@ BEGIN TRY
     PRINT 'TEST_PASS:UTC_D06_V2_CREATE_MARK';
 
     -- D06-04: v1 crea INDETERMINADA (NULL) sin cambiar su firma ni resultset.
+    DECLARE @inicioV1 DATETIME2 = DATEADD(HOUR, 13, CAST(CAST(DATEADD(DAY, 34, SYSUTCDATETIME()) AS DATE) AS DATETIME2));
+    DECLARE @finV1 DATETIME2 = DATEADD(HOUR, 2, @inicioV1);
     TRUNCATE TABLE #r;
     SET @corr = NEWID();
     INSERT INTO #r EXEC dbo.usp_crear_sesion
         @idGrupo = @grupo, @nombre = N'D06 V1 Legacy',
-        @fechaHoraInicio = '2026-07-20T13:00:00', @fechaHoraFin = '2026-07-20T15:00:00',
+        @fechaHoraInicio = @inicioV1, @fechaHoraFin = @finV1,
         @idCorrelacion = @corr, @idUsuarioEjecutor = @usuarioDocente;
     DECLARE @sesionV1 UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.Sesion WHERE grupo = @grupo AND nombre = N'D06 V1 Legacy');
     IF NOT EXISTS (SELECT 1 FROM #r WHERE estadoResultado = 1)
@@ -156,17 +160,21 @@ BEGIN TRY
     PRINT 'TEST_PASS:UTC_D06_V1_CREATE_NULL';
 
     -- D06-03: v2 PATCH sobre sesion INDETERMINADA la confirma (horas + marca, misma sentencia).
+    -- 2026-12-01: reprogramar a un inicio pasado responde SES_029; el horario confirmado se ancla 32 dias adelante (00:30-02:00Z,
+    -- 19:30-21:00 del dia anterior en Bogota) en lugar de la fecha fija 2026-07-21, que ya paso.
+    DECLARE @inicioConfirmada DATETIME2 = DATEADD(MINUTE, 30, DATEADD(DAY, 32, @baseD06));
+    DECLARE @finConfirmada DATETIME2 = DATEADD(HOUR, 2, DATEADD(DAY, 32, @baseD06));
     TRUNCATE TABLE #r;
     SET @corr = NEWID();
     INSERT INTO #r EXEC dbo.usp_actualizar_sesion_v2
         @idSesion = @sesionV1, @nombre = N'D06 V1 Confirmada',
-        @fechaHoraInicio = '2026-07-21T00:30:00', @fechaHoraFin = '2026-07-21T02:00:00',
+        @fechaHoraInicio = @inicioConfirmada, @fechaHoraFin = @finConfirmada,
         @idCorrelacion = @corr, @idUsuarioEjecutor = @usuarioDocente;
     IF NOT EXISTS (SELECT 1 FROM #r WHERE estadoResultado = 1)
        OR NOT EXISTS (
             SELECT 1 FROM dbo.Sesion
             WHERE id = @sesionV1 AND procedenciaTemporal = N'UTC_V2' AND nombre = N'D06 V1 Confirmada'
-              AND fechaHoraInicio = '2026-07-21T00:30:00' AND fechaHoraFin = '2026-07-21T02:00:00')
+              AND fechaHoraInicio = @inicioConfirmada AND fechaHoraFin = @finConfirmada)
         THROW 53024, 'TEST FAILED: UTC_D06_V2_UPDATE_MARK PATCH v2 no confirmo horas+marca.', 1;
     PRINT 'TEST_PASS:UTC_D06_V2_UPDATE_MARK';
 
@@ -205,11 +213,11 @@ BEGIN TRY
     SET @corr = NEWID();
     INSERT INTO #r EXEC dbo.usp_actualizar_sesion
         @idSesion = @sesionV1, @nombre = N'D06 V1 Confirmada',
-        @fechaHoraInicio = '2026-07-21T00:30:00', @fechaHoraFin = '2026-07-21T02:00:00',
+        @fechaHoraInicio = @inicioConfirmada, @fechaHoraFin = @finConfirmada,
         @idCorrelacion = @corr, @idUsuarioEjecutor = @usuarioDocente;
     IF NOT EXISTS (SELECT 1 FROM #r WHERE estadoResultado = 1)
        OR NOT EXISTS (SELECT 1 FROM dbo.uv_sesion_v2 WHERE id = @sesionV1 AND procedenciaTemporal IS NULL
-                      AND fechaHoraInicio = '2026-07-21T00:30:00')
+                      AND fechaHoraInicio = @inicioConfirmada)
         THROW 53027, 'TEST FAILED: UTC_D06_V1_UPDATE_INVALIDATES v1 no invalido la marca confirmada.', 1;
     PRINT 'TEST_PASS:UTC_D06_V1_UPDATE_INVALIDATES';
 
@@ -218,8 +226,8 @@ BEGIN TRY
     DECLARE @iCorr UNIQUEIDENTIFIER, @iUsr NVARCHAR(4000), @iTec NVARCHAR(4000), @iEst BIT;
     DECLARE @conteoGrupo INT = (SELECT COUNT(*) FROM dbo.Sesion WHERE grupo = @grupo);
     EXEC dbo.usp_crear_sesion_interno
-        @idGrupo = @grupo, @nombre = N'D06 Owner Falso', @fechaHoraInicio = '2026-07-22T13:00:00',
-        @fechaHoraFin = '2026-07-22T14:00:00', @idCorrelacion = @corr, @idUsuarioEjecutor = @usuarioDocente,
+        @idGrupo = @grupo, @nombre = N'D06 Owner Falso', @fechaHoraInicio = @inicioV1,
+        @fechaHoraFin = @finV1, @idCorrelacion = @corr, @idUsuarioEjecutor = @usuarioDocente,
         @procedenciaTemporal = N'UTC_OWNER', @idCorrelacionResultado = @iCorr OUTPUT,
         @mensajeUsuarioResultado = @iUsr OUTPUT, @mensajeTecnicoResultado = @iTec OUTPUT, @estadoResultado = @iEst OUTPUT;
     IF @iEst <> 0 OR @conteoGrupo <> (SELECT COUNT(*) FROM dbo.Sesion WHERE grupo = @grupo)
@@ -330,10 +338,10 @@ BEGIN TRY
     DECLARE @hash CHAR(64) = '3f79bb7b435b05321651daefd374cdc681dc06faa65e374e38337b88ca046dea';
     DECLARE @histA UNIQUEIDENTIFIER, @histB UNIQUEIDENTIFIER;
     TRUNCATE TABLE #r;
-    INSERT INTO #r EXEC dbo.usp_crear_sesion @idGrupo = @grupo, @nombre = N'D06 Hist A',
-        @fechaHoraInicio = '2026-03-02T13:00:00', @fechaHoraFin = '2026-03-02T15:00:00', @idCorrelacion = @corr, @idUsuarioEjecutor = @usuarioDocente;
-    INSERT INTO #r EXEC dbo.usp_crear_sesion @idGrupo = @grupo, @nombre = N'D06 Hist B',
-        @fechaHoraInicio = '2026-03-03T13:00:00', @fechaHoraFin = '2026-03-03T15:00:00', @idCorrelacion = @corr, @idUsuarioEjecutor = @usuarioDocente;
+    -- E2E H-02: usp_crear_sesion ya no admite sesiones pasadas (SES_029); las sesiones historicas v1 (procedenciaTemporal NULL) se siembran directo.
+    INSERT INTO dbo.Sesion (id, nombre, numero, codigo, numeroSemana, grupo, fechaHoraInicio, fechaHoraFin, procedenciaTemporal)
+    VALUES (NEWID(), N'D06 Hist A', 9911, N'D06-HA', 1, @grupo, '2026-03-02T13:00:00', '2026-03-02T15:00:00', NULL),
+           (NEWID(), N'D06 Hist B', 9912, N'D06-HB', 1, @grupo, '2026-03-03T13:00:00', '2026-03-03T15:00:00', NULL);
     SET @histA = (SELECT id FROM dbo.Sesion WHERE grupo = @grupo AND nombre = N'D06 Hist A');
     SET @histB = (SELECT id FROM dbo.Sesion WHERE grupo = @grupo AND nombre = N'D06 Hist B');
 
@@ -400,11 +408,14 @@ BEGIN TRY
     EXEC #culm001_b2_crear_toma @idSesion = @sesionV2, @idToma = @culmb2Toma OUTPUT;
     INSERT INTO dbo.DetalleAsistencia (id, codigo, asistencia, asistio, razonCausa, fechaHoraInicio, fechaHoraFin, toma)
     VALUES (NEWID(), 990000 + ABS(CHECKSUM(NEWID()) % 9999), @asis, 1, @razon, @inicioV2, @finV2, @culmb2Toma);
+    -- 2026-12-01: la sesion se mueve a un inicio futuro (un dia despues de su horario) en lugar de la fecha fija 2026-07-17, que ya paso.
+    DECLARE @inicioMovida DATETIME2 = DATEADD(HOUR, 1, DATEADD(DAY, 31, @baseD06));
+    DECLARE @finMovida DATETIME2 = DATEADD(HOUR, 3, DATEADD(DAY, 31, @baseD06));
     TRUNCATE TABLE #r;
     SET @corr = NEWID();
     INSERT INTO #r EXEC dbo.usp_actualizar_sesion_v2
         @idSesion = @sesionV2, @nombre = N'D06 Movida',
-        @fechaHoraInicio = '2026-07-17T01:00:00', @fechaHoraFin = '2026-07-17T03:00:00',
+        @fechaHoraInicio = @inicioMovida, @fechaHoraFin = @finMovida,
         @idCorrelacion = @corr, @idUsuarioEjecutor = @usuarioDocente;
     IF NOT EXISTS (SELECT 1 FROM #r WHERE estadoResultado = 1)
        OR NOT EXISTS (SELECT 1 FROM dbo.DetalleAsistencia WHERE asistencia = @asis AND fechaHoraInicio = @inicioV2 AND fechaHoraFin = @finV2)
@@ -501,9 +512,9 @@ WHERE g.grupoEstaHablitado = 1 ORDER BY g.cuposDisponibles DESC;
 
 CREATE TABLE #r2 (idCorrelacion UNIQUEIDENTIFIER, mensajeUsuarioResultado NVARCHAR(4000), mensajeTecnicoResultado NVARCHAR(4000), estadoResultado BIT);
 DECLARE @corr UNIQUEIDENTIFIER = NEWID();
-INSERT INTO #r2 EXEC dbo.usp_crear_sesion_v2 @idGrupo = @grupo, @nombre = N'D06 Directo',
-    @fechaHoraInicio = '2026-09-01T08:00:00', @fechaHoraFin = '2026-09-01T09:00:00',
-    @idCorrelacion = @corr, @idUsuarioEjecutor = @usuarioDocente;
+-- E2E H-02: usp_crear_sesion_v2 ya no admite sesiones pasadas (SES_029); la fixture v2 se siembra directo con su marca UTC_V2.
+INSERT INTO dbo.Sesion (id, nombre, numero, codigo, numeroSemana, grupo, fechaHoraInicio, fechaHoraFin, procedenciaTemporal)
+VALUES (NEWID(), N'D06 Directo', 9913, N'D06-DIR', 1, @grupo, '2026-09-01T08:00:00', '2026-09-01T09:00:00', N'UTC_V2');
 DECLARE @sesion UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.Sesion WHERE grupo = @grupo AND nombre = N'D06 Directo');
 DECLARE @falla NVARCHAR(400) = NULL;
 BEGIN TRY

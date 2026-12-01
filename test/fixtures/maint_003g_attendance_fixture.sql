@@ -38,6 +38,11 @@ DECLARE @finDiaLocalUtc DATETIME2 = DATEADD(SECOND, -1, CAST(DATEADD(DAY, 1, CAS
     AT TIME ZONE @zonaFixture AT TIME ZONE 'UTC' AS DATETIME2));
 DECLARE @sessionStartUtc DATETIME2 = IIF(DATEADD(MINUTE, -30, SYSUTCDATETIME()) < @inicioDiaLocalUtc, @inicioDiaLocalUtc, DATEADD(MINUTE, -30, SYSUTCDATETIME()));
 DECLARE @sessionEndUtc DATETIME2 = IIF(DATEADD(HOUR, 2, SYSUTCDATETIME()) > @finDiaLocalUtc, @finDiaLocalUtc, DATEADD(HOUR, 2, SYSUTCDATETIME()));
+-- E2E H-02: usp_crear_sesion_v2 solo admite sesiones que aun no empiezan (SES_029). La fixture la crea en un dia lejano (05:00 local, sin
+-- clases) y despues, como dueno de la tabla, mueve la sesion a la ventana abierta de arriba reafirmando la marca UTC_V2 en el mismo UPDATE.
+DECLARE @createStartUtc DATETIME2 = CAST(DATEADD(HOUR, 5, CAST(CAST(DATEADD(DAY, 400, SYSUTCDATETIME()) AS DATE) AS DATETIME2))
+    AT TIME ZONE @zonaFixture AT TIME ZONE 'UTC' AS DATETIME2);
+DECLARE @createEndUtc DATETIME2 = DATEADD(HOUR, 1, @createStartUtc);
 DECLARE @result TABLE (
     idCorrelacion UNIQUEIDENTIFIER,
     mensajeUsuarioResultado NVARCHAR(4000),
@@ -126,8 +131,8 @@ INSERT INTO @result
 EXEC dbo.usp_crear_sesion_v2
     @idGrupo = @group,
     @nombre = @fixtureName,
-    @fechaHoraInicio = @sessionStartUtc,
-    @fechaHoraFin = @sessionEndUtc,
+    @fechaHoraInicio = @createStartUtc,
+    @fechaHoraFin = @createEndUtc,
     @idCorrelacion = @correlation,
     @idUsuarioEjecutor = @teacherUser;
 
@@ -137,6 +142,9 @@ IF NOT EXISTS (SELECT 1 FROM @result WHERE estadoResultado = 1)
 SELECT @session = id FROM dbo.uv_sesion WHERE nombre = @fixtureName;
 IF @session IS NULL
     THROW 52203, 'MAINT-003G fixture session was not persisted.', 1;
+UPDATE dbo.Sesion
+SET fechaHoraInicio = @sessionStartUtc, fechaHoraFin = @sessionEndUtc, procedenciaTemporal = N'UTC_V2'
+WHERE id = @session;
 
 -- CULM-001 / DEC-065 (2): usp_crear_sesion_v2 deja la sesion con una solicitud PENDIENTE de aprobacion del coordinador y una sesion
 -- pendiente no admite asistencia (SES_023). La fixture la deja APROBADA (SQL dinamico: la tabla no existe antes de la migracion 30).

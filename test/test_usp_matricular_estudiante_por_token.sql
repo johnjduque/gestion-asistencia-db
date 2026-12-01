@@ -141,11 +141,12 @@ BEGIN TRY
     PRINT 'TEST_PASS:T-12';
 
     -- =========================================================================
-    -- T-11: documento o correo ya existentes en modo publico (MQR_005)
+    -- T-11 (H-40): documento o correo ya existentes en modo publico -> respuesta neutra, sin error ni escrituras
     -- =========================================================================
-    PRINT '-> T-11: persona ya registrada en modo publico -> MQR_005';
+    PRINT '-> T-11: persona ya registrada en modo publico -> exito neutro sin matricula (no revela la cuenta)';
     DECLARE @numeroOtro INT = @numero + 5;
     DECLARE @usrAntes2 INT = (SELECT COUNT(*) FROM dbo.Usuario);
+    DECLARE @totalMatriculasAntes INT = (SELECT totalMatriculas FROM dbo.TokenMatriculaGrupo WHERE id = @idV);
     DELETE FROM #m;
     INSERT INTO #m
     EXEC dbo.usp_registrar_estudiante_por_token_publico
@@ -153,10 +154,8 @@ BEGIN TRY
         @idTipoIdentificacion = @tipoCC, @numeroIdentificacion = @numeroOtro,
         @primerNombre = N'Otra', @segundoNombre = N'Persona', @primerApellido = N'Mismo', @segundoApellido = N'Correo',
         @correo = @correo, @password = @pass, @idCorrelacion = @corr;
-    EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'MQR_005',
-        @mensajeUsuarioResultado = @msgU OUTPUT, @mensajeTecnicoResultado = @msgT OUTPUT;
-    IF (SELECT COUNT(*) FROM #m WHERE estadoResultado = 0 AND mensajeUsuarioResultado = @msgU) <> 1
-        THROW 56440, 'TEST FAILED T-11: un correo ya registrado debe recibir MQR_005.', 1;
+    IF (SELECT COUNT(*) FROM #m WHERE estadoResultado = 1 AND idEstudiante IS NULL AND idUsuario = @idUsuarioNuevo AND idGrupo = @grupo) <> 1
+        THROW 56440, 'TEST FAILED T-11: un correo ya registrado debe responder exito neutro (idEstudiante NULL, idUsuario del titular, idGrupo).', 1;
 
     -- Mismo documento con otro correo
     DELETE FROM #m;
@@ -166,10 +165,23 @@ BEGIN TRY
         @idTipoIdentificacion = @tipoCC, @numeroIdentificacion = @numero,
         @primerNombre = N'Otra', @segundoNombre = N'Persona', @primerApellido = N'Mismo', @segundoApellido = N'Documento',
         @correo = @correoOtro, @password = @pass, @idCorrelacion = @corr;
-    IF (SELECT COUNT(*) FROM #m WHERE estadoResultado = 0 AND mensajeUsuarioResultado = @msgU) <> 1
-        THROW 56441, 'TEST FAILED T-11: un documento ya registrado debe recibir MQR_005.', 1;
+    IF (SELECT COUNT(*) FROM #m WHERE estadoResultado = 1 AND idEstudiante IS NULL AND idUsuario = @idUsuarioNuevo AND idGrupo = @grupo) <> 1
+        THROW 56441, 'TEST FAILED T-11: un documento ya registrado debe responder exito neutro con el idUsuario del titular.', 1;
     IF (SELECT COUNT(*) FROM dbo.Usuario) <> @usrAntes2
-        THROW 56442, 'TEST FAILED T-11: el rechazo no debe crear usuarios.', 1;
+       OR (SELECT COUNT(*) FROM dbo.EstudianteGrupo WHERE grupo = @grupo) <> @egAntes + 1
+       OR (SELECT totalMatriculas FROM dbo.TokenMatriculaGrupo WHERE id = @idV) <> @totalMatriculasAntes
+        THROW 56442, 'TEST FAILED T-11: la cuenta existente no debe crear usuarios ni matriculas ni incrementar totalMatriculas.', 1;
+
+    -- Un correo no institucional con un documento existente sigue siendo VCE_001 (no distingue cuentas existentes)
+    DELETE FROM #m;
+    INSERT INTO #m
+    EXEC dbo.usp_registrar_estudiante_por_token_publico
+        @tokenHash = @hash, @pin = NULL,
+        @idTipoIdentificacion = @tipoCC, @numeroIdentificacion = @numero,
+        @primerNombre = N'Otra', @segundoNombre = N'Persona', @primerApellido = N'Mismo', @segundoApellido = N'Documento',
+        @correo = N'hu176b.sonda@gmail.com', @password = @pass, @idCorrelacion = @corr;
+    IF (SELECT COUNT(*) FROM #m WHERE estadoResultado = 0 AND idUsuario IS NULL) <> 1
+        THROW 56445, 'TEST FAILED T-11: un correo no institucional con documento existente debe rechazarse (VCE_001) sin revelar la cuenta.', 1;
     PRINT 'TEST_PASS:T-11';
 
     -- =========================================================================

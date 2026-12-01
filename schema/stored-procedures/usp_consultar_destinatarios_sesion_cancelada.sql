@@ -13,12 +13,16 @@ GO
 -- la sesion, solo si la sesion esta cancelada (si no, 0 filas). RBAC DOCENTE + titularidad 'SESION' dentro del SP
 -- (THROW 51000 con el mensaje tecnico si falla). Mismo formato que usp_consultar_destinatarios_reclamo_asistencia: el
 -- correo es de uso interno del NotificacionPort; el backend no lo expone por HTTP ni lo escribe en logs.
+-- E2E H-23: @estaCancelada = 0 devuelve los mismos destinatarios de una sesion NO cancelada y ya aprobada (aviso SESION_REPROGRAMADA
+-- del cambio de fecha u hora; motivoCancelacion llega NULL; una solicitud pendiente no se avisa). El valor por defecto (1) conserva el
+-- contrato de la cancelacion.
 -- ============================================================================
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_destinatarios_sesion_cancelada]
 (
     @idUsuarioEjecutor UNIQUEIDENTIFIER,
     @idCorrelacion     UNIQUEIDENTIFIER,
-    @idSesion          UNIQUEIDENTIFIER
+    @idSesion          UNIQUEIDENTIFIER,
+    @estaCancelada     BIT = 1
 )
 AS
 BEGIN
@@ -62,7 +66,8 @@ BEGIN
     INNER JOIN dbo.uv_estudiante_identidad ei ON ei.id = eg.idEstudiante
     INNER JOIN dbo.uv_usuario u             ON u.id = ei.idUsuario
     WHERE se.idSesion = @idSesionDefecto
-      AND se.estaCancelada = 1
+      AND se.estaCancelada = @estaCancelada
+      AND (@estaCancelada = 1 OR ISNULL(se.pendienteAprobacion, 0) = 0)
     ORDER BY ei.nombreCompleto, eg.idEstudiante;
 END;
 GO

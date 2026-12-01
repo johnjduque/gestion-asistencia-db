@@ -82,7 +82,7 @@ BEGIN
     WHERE a.estaActivaAsignatura = 1
       AND EXISTS (SELECT 1 FROM dbo.uv_asignatura_plan_estudio v WHERE v.idAsignatura = a.id AND v.estaActivoVinculo = 1 AND v.idInstitucion = @idInstitucion)
       AND NOT EXISTS (SELECT 1 FROM dbo.uv_asignatura_plan_estudio v WHERE v.idAsignatura = a.id AND v.estaActivoVinculo = 1 AND v.idPlanEstudio = @idPlanEstudio)
-      AND (@patron IS NULL OR UPPER(a.nombre) LIKE @patron ESCAPE N'\' OR UPPER(a.codigo) LIKE @patron ESCAPE N'\')
+      AND (@patron IS NULL OR UPPER(a.nombre) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\' OR UPPER(a.codigo) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\')
     ORDER BY a.nombre ASC, a.codigo ASC, a.id ASC
     OFFSET @offset ROWS FETCH NEXT @tamano ROWS ONLY;
 END;

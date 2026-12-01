@@ -62,6 +62,7 @@ AS
     DECLARE @totalEstudiantes              INT = 0;
     DECLARE @totalFinalizados              INT = 0;
     DECLARE @totalCancelados               INT = 0;
+    DECLARE @totalMaterias                 INT = 0;
     DECLARE @revisionesPendientes          INT = 0;
     DECLARE @perdidasSinRevision           INT = 0;
     DECLARE @transaccionPropia             BIT = 0;
@@ -276,6 +277,11 @@ BEGIN
                 FROM dbo.EstudianteGrupo eg INNER JOIN dbo.Grupo g ON g.id = eg.grupo
                 WHERE g.periodoAcademico = @idPeriodoTarget AND eg.estado = @idEstadoCanceladoInasistencia;
 
+                -- Materias consolidadas del acta (H-08): asignaturas distintas con al menos una matricula cerrada (F o CI) en el periodo
+                SELECT @totalMaterias = COUNT(DISTINCT g.asignatura)
+                FROM dbo.EstudianteGrupo eg INNER JOIN dbo.Grupo g ON g.id = eg.grupo
+                WHERE g.periodoAcademico = @idPeriodoTarget AND eg.estado IN (@idEstadoFinalizado, @idEstadoCanceladoInasistencia);
+
                 -- (4b) PRU-15: el periodo queda CERRADO (rechaza tomas, lotes y reclamos de sus sesiones y un segundo cierre)
                 UPDATE dbo.PeriodoAcademico SET fechaCierreUtc = SYSUTCDATETIME() WHERE id = @idPeriodoTarget;
 
@@ -297,7 +303,7 @@ BEGIN
                     'POST',
                     '/api/v1/admin/cierre-masivo',
                     200,
-                    (SELECT procesados = @totalEstudiantes, finalizados = @totalFinalizados, canceladosPorInasistencia = @totalCancelados,
+                    (SELECT procesados = @totalEstudiantes, finalizados = @totalFinalizados, canceladosPorInasistencia = @totalCancelados, materiasAfectadas = @totalMaterias,
                             motorHabilitado = @motorHabilitado, umbralesValidos = @umbralesValidos,
                             perdidasSinRevision = @perdidasSinRevision, revisionesPendientes = @revisionesPendientes
                      FOR JSON PATH, WITHOUT_ARRAY_WRAPPER)
