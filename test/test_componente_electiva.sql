@@ -8,13 +8,13 @@ GO
 
 -- ============================================================================
 -- COMP-ELE (migracion 60, docs/work-items/COMP-ELE-componente-electiva/PLAN.md): componente de formacion "electivas" (ELE).
---   COMP_ELE_01  la fila ELE existe una sola vez, con el nombre 'electivas', y uv_componente la expone.
+--   COMP_ELE_01  la fila ELE existe una sola vez, con el nombre 'Electivas' (migracion 86), y uv_componente la expone.
 --   COMP_ELE_02  usp_resolver_area_componente_asignatura_interno resuelve ELE por codigo y por nombre (sin distinguir
 --                mayusculas ni espacios extremos), igual que BAS/INS/ESP.
 -- ============================================================================
 DECLARE @idEle UNIQUEIDENTIFIER = '9A0EFAA3-9840-4FE3-BC04-048FD0E83C4E';
 IF (SELECT COUNT(1) FROM dbo.Componente WHERE codigo = N'ELE') <> 1
-   OR NOT EXISTS (SELECT 1 FROM dbo.Componente WHERE id = @idEle AND codigo = N'ELE' AND nombre = N'electivas')
+   OR NOT EXISTS (SELECT 1 FROM dbo.Componente WHERE id = @idEle AND codigo = N'ELE' AND nombre COLLATE Latin1_General_BIN2 = N'Electivas')
    OR NOT EXISTS (SELECT 1 FROM dbo.uv_componente WHERE id = @idEle)
     THROW 52950, 'TEST FAILED: COMP_ELE_01 la fila ELE no existe, esta repetida o uv_componente no la expone.', 1;
 PRINT 'TEST_PASS:COMP_ELE_01_FILA_ELE';

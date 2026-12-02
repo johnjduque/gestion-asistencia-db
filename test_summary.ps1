@@ -836,6 +836,16 @@ try {
 catch {
     $resultFailures += "E2EG_MIG85_RUNNER $($_.Exception.Message)"
 }
+# E2E H-75: migracion 86 (up/down/up) en test/test_e2e_h75_migracion_86.ps1.
+try {
+    $e2eH75Mig86Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_h75_migracion_86.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eH75Mig86Output) { Write-Host $line }
+    if ($e2eH75Mig86Output -contains 'TEST_PASS:E2EH75_MIG86_UP_DOWN_UP') { $clientPassed += 'E2EH75_MIG86_UP_DOWN_UP' }
+    else { $resultFailures += 'E2EH75_MIG86_UP_DOWN_UP not reported by test_e2e_h75_migracion_86.ps1' }
+}
+catch {
+    $resultFailures += "E2EH75_MIG86_RUNNER $($_.Exception.Message)"
+}
 # Migracion 77 (parametros tecnicos no editables, up/down/up) en test/test_param_migracion_77.ps1.
 try {
     $paramMig77Output = @(& (Join-Path $PSScriptRoot 'test/test_param_migracion_77.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
@@ -1122,6 +1132,8 @@ $criticalIds = @(
     'E2EB_05_APROBAR_VENCIDA', 'E2EB_06_CONTADORES_SIN_PENDIENTES', 'E2EB_07_DESTINATARIOS_REPROGRAMACION', 'E2EB_08_REPROGRAMAR_AL_PASADO', 'E2EB_TRANCOUNT_ZERO',
     # E2E 2026-11-30 paquete G (test/test_e2e_g_datos.sql): lecturas del docente en grupo cerrado, tieneAsistencia y etiquetas de cuenta (migracion 85)
     'E2EG_01_LECTURAS_DOCENTE_GRUPO_CERRADO', 'E2EG_02_TIENE_ASISTENCIA_REGLA_CANCELACION', 'E2EG_03_ETIQUETAS_ESTADO_CUENTA', 'E2EG_TRANCOUNT_ZERO',
+    # E2E 2026-11-30 H-75 (test/test_e2e_h75_catalogo.sql): nombres del catalogo con tilde y resolucion sin tildes (migracion 86)
+    'E2EH75_01_NOMBRES_PULIDOS', 'E2EH75_02_COMPONENTE_SIN_TILDES', 'E2EH75_03_AREA_SIN_TILDES', 'E2EH75_04_INEXISTENTE_RECHAZADO', 'E2EH75_TRANCOUNT_ZERO',
     # VAL oleada 3: PRU-14 bordes del umbral de horas (test/test_val_umbral_horas_bordes.sql), OBS-03 lista blanca de @idCorrelacion
     # (test/test_val_obs03_id_correlacion.sql) y F12-12 tarea de migracion (test/test_val_migrar.ps1)
     'VAL_PRU14_01_PORCENTAJE_FRONTERA', 'VAL_PRU14_02_CLASIFICACION_FRONTERA', 'VAL_PRU14_03_PARAMETRO_AUSENTE', 'VAL_PRU14_04_MAXIMO',
@@ -1362,7 +1374,7 @@ $criticalIds = @(
     'AUDBD_MIG70_UP_DOWN_UP',
     # Regresion P3 2026-11-22 (test/test_p3_regresion_2026_11_22.sql)
     'P3R_D1_01_ADMIN_PROGRAMAS_SOLO_VINCULADOS', 'P3R_D1_02_ADMIN_SIN_VINCULO_SIN_PROGRAMAS', 'P3R_D1_03_ADMIN_FILTRO_FACULTAD_VINCULADA',
-    'P3R_D1_04_DECANO_SOLO_VINCULADOS', 'P3R_D2_01_MENSAJE_ESTADO_CANCELADA', 'P3R_TRANCOUNT_ZERO', 'P3R_MIG72_UP_DOWN_UP', 'DEC081_MIG75_UP_DOWN_UP', 'PARAM_MIG77_UP_DOWN_UP', 'H62_MIG81_UP_DOWN_UP', 'E2E_C_MIG82_UP_DOWN_UP', 'E2EG_MIG85_UP_DOWN_UP',
+    'P3R_D1_04_DECANO_SOLO_VINCULADOS', 'P3R_D2_01_MENSAJE_ESTADO_CANCELADA', 'P3R_TRANCOUNT_ZERO', 'P3R_MIG72_UP_DOWN_UP', 'DEC081_MIG75_UP_DOWN_UP', 'PARAM_MIG77_UP_DOWN_UP', 'H62_MIG81_UP_DOWN_UP', 'E2E_C_MIG82_UP_DOWN_UP', 'E2EG_MIG85_UP_DOWN_UP', 'E2EH75_MIG86_UP_DOWN_UP',
     # Campana E2E 2026-11-30, paquete D (test/test_e2e_d_padron_busquedas.sql)
     'E2ED_H24_01_ADMIN_SIN_GRUPOS', 'E2ED_H24_02_COORDINADOR_PADRON_SIN_GRUPOS', 'E2ED_H24_03_DECANO_SIN_GRUPOS', 'E2ED_H24_04_UV_ESTUDIANTE_SIN_GRUPO',
     'E2ED_H59_01_KPI_UNIVERSO_LISTADOS', 'E2ED_H28_01_ESTUDIANTES_TILDES', 'E2ED_H28_02_DOCENTES_ASIGNATURAS_TILDES', 'E2ED_H28_03_PADRON_GRUPO_TILDES',
