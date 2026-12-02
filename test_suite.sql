@@ -209,6 +209,8 @@ PRINT '======================================================================';
 :r /tmp/test/test_e2e_parametros_editables.sql
 -- E2E 2026-11-30 paquete G (lecturas del docente en grupo cerrado, tieneAsistencia y etiquetas de cuenta, migracion 85): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_e2e_g_datos.sql
+-- E2E 2026-11-30 H-75 (nombres del catalogo con tilde y resolucion sin tildes de area y componente, migracion 86): registro por nombre exacto (DEC-028, sin comodin)
+:r /tmp/test/test_e2e_h75_catalogo.sql
 -- H-62 (filtro de accion de la auditoria por fragmento, migracion 81): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_h62_auditoria_filtro_accion.sql
 -- CULM-001 / DEC-064 (sesiones manuales: destinatarios y cancelacion por el coordinador, migracion 29): registro por nombre exacto (DEC-028, sin comodin)

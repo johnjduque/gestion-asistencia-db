@@ -109,7 +109,7 @@ PROGRAMAS = [  # (clave, id, facultad, tipo, nombre, coordinador, modalidad, jor
     ("P-ESP", None, "F-ECA", "POS", "Especialización en Gerencia de Proyectos", "C-ESP", "HIB", "FDS", 2, None),
     ("P-PSI", None, "F-SOC", "PRE", "Psicología", "C-PSI", "PRE", "DIU", 10, None),
 ]
-AREAS = [("ISW", "Ingenieria de Software", "C1D2E3F4-0000-0000-0000-000000000001"),
+AREAS = [("ISW", "Ingeniería de Software", "C1D2E3F4-0000-0000-0000-000000000001"),
          ("CBA", "Ciencias Básicas", None), ("HUM", "Humanidades", None), ("ADM", "Administración", None),
          ("CON", "Contabilidad y Finanzas", None), ("IND", "Producción y Operaciones", None),
          ("PSI", "Psicología", None), ("PRY", "Gerencia de Proyectos", None)]

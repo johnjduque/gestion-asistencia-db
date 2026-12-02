@@ -575,6 +575,9 @@
       { "objeto": "dbo.usp_cancelar_sesion", "contiene": "ELSE IF dbo.ufn_sesion_tiene_asistencia(@idSesionDefecto) = 1" },
       { "objeto": "dbo.usp_validar_grupo_exista_por_id_interno", "contiene": "@exigirHabilitado        BIT = 1" },
       { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'CTA_001'" }
+    ],
+    "86_e2e_h75_catalogo": [
+      { "objeto": "dbo.usp_resolver_area_componente_asignatura_interno", "contiene": "Latin1_General_CI_AI" }
     ]
   }
 }
