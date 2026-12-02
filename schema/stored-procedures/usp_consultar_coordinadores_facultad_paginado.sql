@@ -98,10 +98,10 @@ BEGIN
             AND (@sinPrograma IS NULL OR (@sinPrograma = 1 AND c.idPrograma IS NULL) OR (@sinPrograma = 0 AND c.idPrograma IS NOT NULL))
             AND (
                 @busquedaFiltro IS NULL
-                OR CHARINDEX(@busquedaFiltro, c.nombreCompleto) > 0
+                OR CHARINDEX(@busquedaFiltro, c.nombreCompleto COLLATE Latin1_General_100_CI_AI) > 0
                 OR CHARINDEX(@busquedaFiltro, CONVERT(NVARCHAR(20), c.numeroIdentificacion)) > 0
-                OR CHARINDEX(@busquedaFiltro, c.correo) > 0
-                OR CHARINDEX(@busquedaFiltro, c.nombrePrograma) > 0
+                OR CHARINDEX(@busquedaFiltro, c.correo COLLATE Latin1_General_100_CI_AI) > 0
+                OR CHARINDEX(@busquedaFiltro, c.nombrePrograma COLLATE Latin1_General_100_CI_AI) > 0
             )
         ORDER BY c.nombreCompleto ASC, c.id ASC
         OFFSET @offset ROWS

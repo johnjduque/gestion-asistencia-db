@@ -131,7 +131,7 @@ BEGIN
             AND (@estaActivo IS NULL OR d.estaActivoUsuario = @estaActivo)
             AND (
                 @busquedaFiltro IS NULL
-                OR CHARINDEX(@busquedaFiltro, d.nombreCompleto) > 0
+                OR CHARINDEX(@busquedaFiltro, d.nombreCompleto COLLATE Latin1_General_100_CI_AI) > 0
                 OR CHARINDEX(@busquedaFiltro, CONVERT(NVARCHAR(20), d.numeroIdentificacion)) > 0
             )
         ORDER BY d.nombreCompleto ASC, d.idDocente ASC

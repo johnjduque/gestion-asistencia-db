@@ -186,6 +186,8 @@ BEGIN TRY
         (@p5, @f4, @tipoProg, CONCAT(N'KPI P5 ', @sufijo), @c3, 1);
     INSERT INTO dbo.Administrador (id, usuario, institucion) VALUES (@adm1, @uA1, @i1), (@adm2, @uA2, @i2);
     INSERT INTO dbo.Docente (id, usuario) VALUES (@doc2, @uDoc2);
+    -- H-59 (E2E 2026-11-30): la base de "docentes registrados" es el universo del listado de docentes (vinculo activo a un programa de la institucion).
+    INSERT INTO dbo.DocentePrograma (id, docente, programa, estado, fechaVinculacionUtc) VALUES (NEWID(), @doc, @p1, 1, SYSUTCDATETIME()), (NEWID(), @doc2, @px, 1, SYSUTCDATETIME());
     INSERT INTO dbo.PeriodoAcademico (id, institucion, nombre, codigo, fechaInicio, fechaFin, anio)
     VALUES (@perPast, @i1, CONCAT(N'QA KPI PAST ', @sufijo), 950000 + ABS(CHECKSUM(NEWID()) % 9999), DATEADD(DAY, -400, @hoy), DATEADD(DAY, -300, @hoy), YEAR(@hoy) - 1);
     INSERT INTO dbo.Grupo (id, asignatura, periodoAcademico, codigo, nombre, cantidadEstudiantes, cantidadEstudiantesFinalizaron, cantidadEstudiantesCancelaronVoluntadPropia, cantidadEstudiantesCancelaronAutomaticamente, docente)

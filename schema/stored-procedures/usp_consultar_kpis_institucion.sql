@@ -10,10 +10,10 @@ GO
 -- Mismas definiciones que las olas 1 y 2: persona = peor clasificacion de sus matriculas activas; ausentismo ponderado por
 -- matricula activa (sesionesEjecutadas = suma por matricula); retencion = (regular + riesgo) / total.
 -- Cumplimiento (HU138) = sesiones vencidas con registro / sesiones vencidas. Censo (HU135/HU136): con matricula o grupo activo
--- en el periodo y registrados (usuario activo; docentes = titulares de al menos un grupo de la institucion, sin depender del periodo).
+-- en el periodo y registrados (H-59: el universo de su listado, activos e inactivos; estudiantes = con programa; docentes = con vinculo activo a un programa).
 -- Lo que no puede calcularse es NULL; nunca un valor por defecto.
--- CIERRE-W3I: columnas nuevas AL FINAL: facultadesActivas, totalDecanos y decanosActivos (decanos de las facultades de la institucion; un decano sin
--- facultad no tiene institucion resoluble y no se cuenta, igual que el directorio de estudiantes).
+-- CIERRE-W3I: columnas nuevas AL FINAL: facultadesActivas, totalDecanos y decanosActivos (decanos de las facultades de la institucion; H-59: tambien
+-- los decanos aun sin facultad, porque Personas > Decanos los lista).
 -- ============================================================================
 -- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera (los que dependen del ambito resuelto se asignan con SET en su paso) y
 -- TRY/CATCH de lectura que relanza. Mismas consultas y mismas pistas de consulta. Mismo resultado.
@@ -54,18 +54,18 @@ BEGIN
             FROM dbo.uv_estudiante_programa ep
             INNER JOIN dbo.uv_programa p ON p.id = ep.idPrograma
             INNER JOIN dbo.uv_estudiante_identidad ei ON ei.id = ep.idEstudiante
-            WHERE p.idInstitucion = @idInstitucion AND ei.estaActivoUsuario = 1);
+            WHERE p.idInstitucion = @idInstitucion);
+        -- H-59: la base de cada tarjeta es el universo de su listado (Personas > Estudiantes / Docentes / Decanos). Estudiantes: con vinculo a un
+        -- programa (EstudiantePrograma); docentes: con vinculo activo a un programa (DocentePrograma.estado = 1, el listado por defecto); en ambos,
+        -- activos e inactivos (el listado los muestra con su estado). Decanos: todos los de la institucion y los aun sin facultad (el listado los incluye).
         SET @docentesRegistrados = (
-            SELECT COUNT(DISTINCT g.idDocente)
-            FROM dbo.uv_grupo g
-            INNER JOIN dbo.uv_grupo_programa gp ON gp.idGrupo = g.id
-            INNER JOIN dbo.uv_programa p ON p.id = gp.idPrograma
-            INNER JOIN dbo.uv_docente_identidad di ON di.id = g.idDocente
-            WHERE p.idInstitucion = @idInstitucion AND di.estaActivoUsuario = 1);
+            SELECT COUNT(DISTINCT dp.idDocente)
+            FROM dbo.uv_docente_programa dp
+            WHERE dp.idInstitucion = @idInstitucion AND dp.estaActivoVinculacion = 1);
 
-        SET @totalDecanos = (SELECT COUNT(DISTINCT d.id) FROM dbo.uv_decano d WHERE d.idInstitucion = @idInstitucion);
+        SET @totalDecanos = (SELECT COUNT(DISTINCT d.id) FROM dbo.uv_decano d WHERE d.idInstitucion = @idInstitucion OR d.idInstitucion IS NULL);
         SET @facultadesActivas = (SELECT COUNT(*) FROM dbo.uv_facultad f WHERE f.idInstitucion = @idInstitucion AND f.estaActivaFacultad = 1);
-        SET @decanosActivos = (SELECT COUNT(DISTINCT d.id) FROM dbo.uv_decano d WHERE d.idInstitucion = @idInstitucion AND d.estaActivoDecano = 1);
+        SET @decanosActivos = (SELECT COUNT(DISTINCT d.id) FROM dbo.uv_decano d WHERE (d.idInstitucion = @idInstitucion OR d.idInstitucion IS NULL) AND d.estaActivoDecano = 1);
 
         -- PASO 3: Calcular los indicadores del periodo (ISNULL sobre agregacion (permitido): SUM sin filas es NULL y el KPI es 0)
         IF @idPeriodo IS NOT NULL
@@ -83,9 +83,14 @@ BEGIN
                  ) x
             OPTION (NO_PERFORMANCE_SPOOL); -- 2026-11-24: sin esta opcion el plan re-evalua las horas por matricula con un spool (~240 s con 6.3 mil matriculas; ~3 s con ella)
 
+            -- 2026-11-30: ver usp_consultar_kpis_decano; las seis sumas juntas llevan a un plan de ~120 s, por separado ~0.1 s cada grupo.
             SELECT  @sesiones = ISNULL(SUM(r.sesionesEjecutadas), 0),
-                    @faltas = ISNULL(SUM(r.faltasSinJustaCausa), 0),
-                    @tomasDictadas = ISNULL(SUM(r.tomasDictadas), 0),
+                    @faltas = ISNULL(SUM(r.faltasSinJustaCausa), 0)
+            FROM    dbo.uv_resumen_asistencia_estudiante_grupo r
+            WHERE   EXISTS (SELECT 1 FROM dbo.uv_estudiante_grupo_programa egp INNER JOIN dbo.uv_programa p ON p.id = egp.idPrograma WHERE egp.id = r.idEstudianteGrupo AND p.idInstitucion = @idInstitucion) AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante = N'A'
+            OPTION (NO_PERFORMANCE_SPOOL);
+
+            SELECT  @tomasDictadas = ISNULL(SUM(r.tomasDictadas), 0),
                     @horasDictadas = ISNULL(SUM(r.horasDictadas), 0),
                     @horasFalta = ISNULL(SUM(r.horasFalta), 0),
                     @horasPeriodo = ISNULL(SUM(r.horasPeriodo), 0)

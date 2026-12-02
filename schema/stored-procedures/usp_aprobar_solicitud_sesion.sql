@@ -16,6 +16,8 @@ GO
 --     (SEC_002) - usp_validar_coordinador_sesion_interno;
 --   * observacion opcional recortada <= SESION/OBSERVACION_CANCELACION_COORDINADOR_MAXIMA (SES_021);
 --   * la sesion debe tener una solicitud (SES_025), en estado en espera (SES_024 si ya fue resuelta) y no estar cancelada (SES_011);
+--   * E2E H-02: una solicitud cuyo inicio ya paso esta vencida y no se aprueba (SES_031, sin escribir ni avisar); el docente debe solicitar
+--     una nueva fecha. Rechazarla si sigue permitido (usp_rechazar_solicitud_sesion);
 --   * la solicitud pasa al estado final con esAprobada = 1 (catalogo EstadoSolicitudSesion), con usuario, fecha y observacion.
 --     Desde ese momento la sesion admite tomas y asistencia, y los estudiantes la ven. El aviso a los estudiantes y al docente lo
 --     publica el backend (usp_consultar_destinatarios_solicitud_sesion).
@@ -50,6 +52,7 @@ AS
     DECLARE @codigoMatriculaActiva NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_INSCRITA') AS NVARCHAR(10));
     DECLARE @idGrupo           UNIQUEIDENTIFIER;
     DECLARE @fechaHoraInicio   DATETIME2;
+    DECLARE @procedenciaTemporal NVARCHAR(24);
     DECLARE @existeSolicitud   BIT = 0;
     DECLARE @solicitudFinal    BIT = 0;
     DECLARE @idEstadoAprobada  UNIQUEIDENTIFIER;
@@ -115,7 +118,7 @@ BEGIN
                 SET @savepointCreado = 1;
             END
 
-            SELECT @fechaHoraInicio = s.fechaHoraInicio
+            SELECT @fechaHoraInicio = s.fechaHoraInicio, @procedenciaTemporal = s.procedenciaTemporal
             FROM dbo.Sesion s WITH (UPDLOCK, HOLDLOCK)
             WHERE s.id = @idSesionDefecto;
 
@@ -135,6 +138,10 @@ BEGIN
             ELSE IF EXISTS (SELECT 1 FROM dbo.uv_sesion_cancelacion sc WHERE sc.idSesion = @idSesionDefecto)
             BEGIN
                 SET @codigoRechazo = 'SES_011';
+            END
+            ELSE IF ISNULL(dbo.ufn_sesion_inicio_ya_paso(@fechaHoraInicio, @procedenciaTemporal), 1) = 1
+            BEGIN
+                SET @codigoRechazo = 'SES_031';
             END
 
             IF @codigoRechazo IS NULL

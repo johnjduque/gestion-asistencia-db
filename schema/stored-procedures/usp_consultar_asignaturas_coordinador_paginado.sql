@@ -98,7 +98,7 @@ BEGIN
           AND v.idPrograma IN (SELECT cp.idPrograma FROM dbo.ufn_programas_coordinador(@idUsuarioEjecutor) cp WHERE @idPrograma IS NULL OR cp.idPrograma = @idPrograma)
           AND (@estaActiva IS NULL OR v.estaActivaAsignatura = @estaActiva)
           AND (NULLIF(TRIM(@codigoCaracter), N'') IS NULL OR v.codigoCaracter = TRIM(@codigoCaracter))
-          AND (@patron IS NULL OR UPPER(v.nombreAsignatura) LIKE @patron ESCAPE N'\' OR UPPER(v.codigoAsignatura) LIKE @patron ESCAPE N'\')
+          AND (@patron IS NULL OR UPPER(v.nombreAsignatura) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\' OR UPPER(v.codigoAsignatura) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\')
         ORDER BY v.nombrePrograma ASC, v.numeroSemestre ASC, v.nombreAsignatura ASC, v.idAsignatura ASC, v.idPlanEstudio ASC
         OFFSET @offset ROWS FETCH NEXT @tamano ROWS ONLY;
     END TRY

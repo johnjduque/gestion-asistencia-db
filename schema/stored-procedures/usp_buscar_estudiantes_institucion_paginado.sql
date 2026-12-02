@@ -10,7 +10,7 @@ GO
 --
 -- Una fila por estudiante de la institucion del administrador ejecutor con las facultades y programas en que esta
 -- matriculado y su numero de grupos. Es la entrada a la ficha unificada (usp_consultar_historial_estudiante).
--- @busqueda compara contra nombre y documento; @idFacultad y @estaActivo acotan el resultado.
+-- @busqueda compara contra nombre, documento y correo, sin distinguir mayusculas ni tildes (H-28, H-30); @idFacultad y @estaActivo acotan el resultado.
 --
 -- Resultset: READ_QUERY_RESULTSET (filas + totalRegistros), NO el resultset canonico de 4 columnas
 -- de los comandos. Las fallas de validacion se propagan con THROW (VAL_001 / SEC_001 / PAG_001).
@@ -19,6 +19,8 @@ GO
 -- SESSION_CONTEXT: se captura el previo y SIEMPRE se restaura (exito y error).
 -- P3 regresion 2026-11-22 (D1): facultades y programas salen solo de los EstudiantePrograma del estudiante (tieneVinculoPrograma = 1);
 -- uv_estudiante expande cada grupo a TODOS los programas de su asignatura compartida y inflaba la lista. totalGrupos sigue contando sus grupos.
+-- H-24 (E2E 2026-11-30): el universo es todo estudiante con EstudiantePrograma en la institucion, tenga o no grupos (uv_estudiante aporta una
+-- fila sin grupo por cada programa donde el estudiante no tiene matriculas); un estudiante sin grupos aparece con totalGrupos = 0.
 -- ============================================================================
 -- SKILLS-BD lote 7 (2026-11-26): PASO n y comentario del CATCH de lectura; mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_buscar_estudiantes_institucion_paginado]
@@ -101,8 +103,9 @@ BEGIN
             (@estaActivo IS NULL OR c.estaActivoUsuario = @estaActivo)
             AND (
                 @busquedaFiltro IS NULL
-                OR CHARINDEX(@busquedaFiltro, c.nombreCompleto) > 0
+                OR CHARINDEX(@busquedaFiltro, c.nombreCompleto COLLATE Latin1_General_100_CI_AI) > 0
                 OR CHARINDEX(@busquedaFiltro, CONVERT(NVARCHAR(20), c.numeroIdentificacion)) > 0
+                OR CHARINDEX(@busquedaFiltro, u.correo COLLATE Latin1_General_100_CI_AI) > 0
             )
         ORDER BY c.nombreCompleto ASC, c.id ASC
         OFFSET @offset ROWS

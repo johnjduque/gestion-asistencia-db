@@ -96,8 +96,8 @@ BEGIN
             AND (@estaActiva IS NULL OR a.estaActivaAsignatura = @estaActiva)
             AND (
                 @busquedaFiltro IS NULL
-                OR CHARINDEX(@busquedaFiltro, a.codigo) > 0
-                OR CHARINDEX(@busquedaFiltro, a.nombre) > 0
+                OR CHARINDEX(@busquedaFiltro, a.codigo COLLATE Latin1_General_100_CI_AI) > 0
+                OR CHARINDEX(@busquedaFiltro, a.nombre COLLATE Latin1_General_100_CI_AI) > 0
             )
         ORDER BY a.nombre ASC, a.codigo ASC, a.id ASC
         OFFSET @offset ROWS

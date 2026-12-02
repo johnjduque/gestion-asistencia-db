@@ -173,7 +173,7 @@ BEGIN
             WHERE e.id IN (SELECT amb.idEstudiante FROM ambito amb)
               AND (@idTipoIdentificacion IS NULL OR u.idTipoIdentificacion = @idTipoIdentificacion)
               AND (@numeroIdentificacion IS NULL OR u.numeroIdentificacion = @numeroIdentificacion)
-              AND (@patronNombre IS NULL OR UPPER(u.nombreCompleto) LIKE @patronNombre ESCAPE N'\')
+              AND (@patronNombre IS NULL OR UPPER(u.nombreCompleto) COLLATE Latin1_General_100_CI_AI LIKE @patronNombre ESCAPE N'\')
               AND (@patronCorreo IS NULL OR LOWER(u.correo) LIKE @patronCorreo ESCAPE N'\')
               AND (@activo IS NULL OR u.estaActivoUsuario = @activo)
               AND (@filtroAcademico = 0 OR EXISTS (

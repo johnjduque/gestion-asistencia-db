@@ -15,7 +15,8 @@ GO
 --   * ejecutor obligatorio (GEN_002);
 --   * perfil DOCENTE (SEC_001, usp_validar_permiso_rbac_usuario_interno);
 --   * solo si @validarPaginacion = 1: pagina >= 1 y tamano entre 1 y PAGINACION/TAMANO_MAXIMO (PAG_001);
---   * el grupo existe (usp_validar_grupo_exista_por_id_interno);
+--   * el grupo existe (usp_validar_grupo_exista_por_id_interno con @exigirHabilitado = 0: una consulta de solo lectura no exige que el grupo
+--     este en su ventana de matricula, E2E H-50: un grupo de un periodo cerrado se sigue consultando);
 --   * titularidad del docente sobre el grupo (usp_validar_titularidad_jerarquica_interno, SEC_002).
 -- El primer fallo gana (el orden es el de los SP publicos). Solo lectura: sin transaccion.
 -- ============================================================================
@@ -83,7 +84,7 @@ BEGIN
         IF @estadoResultado = 1
         BEGIN
             EXEC dbo.usp_validar_grupo_exista_por_id_interno
-                @idGrupo = @idGrupoDefecto, @idCorrelacion = @idCorrelacionDefecto,
+                @idGrupo = @idGrupoDefecto, @idCorrelacion = @idCorrelacionDefecto, @exigirHabilitado = 0,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
                 @estadoResultado = @estadoResultado OUTPUT;
         END

@@ -95,7 +95,7 @@ BEGIN
             AND (@estaActivo IS NULL OR p.estaActivoPrograma = @estaActivo)
             AND (
                 @busquedaFiltro IS NULL
-                OR CHARINDEX(@busquedaFiltro, p.nombrePrograma) > 0
+                OR CHARINDEX(@busquedaFiltro, p.nombrePrograma COLLATE Latin1_General_100_CI_AI) > 0
                 OR CHARINDEX(@busquedaFiltro, CONVERT(NVARCHAR(20), pe.inp)) > 0
             )
         ORDER BY p.nombrePrograma ASC, p.id ASC, pe.inp DESC, pe.id ASC

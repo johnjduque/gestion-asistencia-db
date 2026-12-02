@@ -107,7 +107,7 @@ BEGIN
             COUNT(*) OVER() AS totalRegistros
         FROM dbo.uv_auth_programa p
         WHERE
-            (@nombreFiltro IS NULL OR CHARINDEX(@nombreFiltro, p.nombrePrograma) > 0)
+            (@nombreFiltro IS NULL OR CHARINDEX(@nombreFiltro, p.nombrePrograma COLLATE Latin1_General_100_CI_AI) > 0)
             AND (@estaActivo IS NULL OR p.estaActivoPrograma = @estaActivo)
             AND (@idTipoPrograma IS NULL OR p.idTipoPrograma = @idTipoPrograma)
         ORDER BY p.nombrePrograma ASC, p.id ASC

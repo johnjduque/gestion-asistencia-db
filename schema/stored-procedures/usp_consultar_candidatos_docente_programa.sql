@@ -111,7 +111,7 @@ BEGIN
               AND NOT EXISTS (SELECT 1 FROM dbo.uv_docente_programa x WHERE x.idDocente = d.idDocente AND x.idPrograma = @idProgramaDefecto)
               AND (
                     (@soloDigitos = 1 AND CAST(d.numeroIdentificacion AS NVARCHAR(12)) LIKE @patron ESCAPE '\')
-                    OR (@soloDigitos = 0 AND d.nombreCompleto LIKE @patron ESCAPE '\')
+                    OR (@soloDigitos = 0 AND d.nombreCompleto COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE '\')
                   )
         ) c
         ORDER BY c.nombreCompleto ASC, c.idDocente ASC;

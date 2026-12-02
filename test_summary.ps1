@@ -816,6 +816,36 @@ try {
 catch {
     $resultFailures += "DEC081_MIG75_RUNNER $($_.Exception.Message)"
 }
+# H-62: migracion 81 (up/down/up) en test/test_h62_migracion_81.ps1.
+try {
+    $h62Mig81Output = @(& (Join-Path $PSScriptRoot 'test/test_h62_migracion_81.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $h62Mig81Output) { Write-Host $line }
+    if ($h62Mig81Output -contains 'TEST_PASS:H62_MIG81_UP_DOWN_UP') { $clientPassed += 'H62_MIG81_UP_DOWN_UP' }
+    else { $resultFailures += 'H62_MIG81_UP_DOWN_UP not reported by test_h62_migracion_81.ps1' }
+}
+catch {
+    $resultFailures += "H62_MIG81_RUNNER $($_.Exception.Message)"
+}
+# E2E paquete G: migracion 85 (up/down/up) en test/test_e2e_g_migracion_85.ps1.
+try {
+    $e2eGMig85Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_g_migracion_85.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eGMig85Output) { Write-Host $line }
+    if ($e2eGMig85Output -contains 'TEST_PASS:E2EG_MIG85_UP_DOWN_UP') { $clientPassed += 'E2EG_MIG85_UP_DOWN_UP' }
+    else { $resultFailures += 'E2EG_MIG85_UP_DOWN_UP not reported by test_e2e_g_migracion_85.ps1' }
+}
+catch {
+    $resultFailures += "E2EG_MIG85_RUNNER $($_.Exception.Message)"
+}
+# E2E H-75: migracion 86 (up/down/up) en test/test_e2e_h75_migracion_86.ps1.
+try {
+    $e2eH75Mig86Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_h75_migracion_86.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eH75Mig86Output) { Write-Host $line }
+    if ($e2eH75Mig86Output -contains 'TEST_PASS:E2EH75_MIG86_UP_DOWN_UP') { $clientPassed += 'E2EH75_MIG86_UP_DOWN_UP' }
+    else { $resultFailures += 'E2EH75_MIG86_UP_DOWN_UP not reported by test_e2e_h75_migracion_86.ps1' }
+}
+catch {
+    $resultFailures += "E2EH75_MIG86_RUNNER $($_.Exception.Message)"
+}
 # Migracion 77 (parametros tecnicos no editables, up/down/up) en test/test_param_migracion_77.ps1.
 try {
     $paramMig77Output = @(& (Join-Path $PSScriptRoot 'test/test_param_migracion_77.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
@@ -837,6 +867,26 @@ try {
 }
 catch {
     $resultFailures += "PERF_MIG76_RUNNER $($_.Exception.Message)"
+}
+# E2E paquete C: migracion 82 (tolerancia QR 60 -> 10 y parametros del PIN de matricula, up/down/up) en test/test_e2e_c_migracion_82.ps1.
+try {
+    $e2eCMig82Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_c_migracion_82.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eCMig82Output) { Write-Host $line }
+    if ($e2eCMig82Output -contains 'TEST_PASS:E2E_C_MIG82_UP_DOWN_UP') { $clientPassed += 'E2E_C_MIG82_UP_DOWN_UP' }
+    else { $resultFailures += 'E2E_C_MIG82_UP_DOWN_UP not reported by test_e2e_c_migracion_82.ps1' }
+}
+catch {
+    $resultFailures += "E2E_C_MIG82_RUNNER $($_.Exception.Message)"
+}
+# Migracion 80 (padron y busquedas, campana E2E paquete D, up/down/up) en test/test_e2e_d_migracion_80.ps1.
+try {
+    $e2edMig80Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_d_migracion_80.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2edMig80Output) { Write-Host $line }
+    if ($e2edMig80Output -contains 'TEST_PASS:E2ED_MIG80_UP_DOWN_UP') { $clientPassed += 'E2ED_MIG80_UP_DOWN_UP' }
+    else { $resultFailures += 'E2ED_MIG80_UP_DOWN_UP not reported by test_e2e_d_migracion_80.ps1' }
+}
+catch {
+    $resultFailures += "E2ED_MIG80_RUNNER $($_.Exception.Message)"
 }
 # SKILLS-BD lote 2: migracion 78 (retiro de los usp_internal_*, up/down/up y up desde el estado anterior) en test/test_skills_lote2_migracion_78.ps1.
 try {
@@ -1037,7 +1087,7 @@ $criticalIds = @(
     'HU136_ADMIN_TEACHERS_INSTITUTION',
     'STUDENT_SUCCESS', 'STUDENT_DUPLICATE', 'STUDENT_GROUP_NOT_FOUND', 'STUDENT_GROUP_DISABLED', 'STUDENT_CAPACITY_EXCEEDED',
     'OWNERSHIP_STUDENT', 'OWNERSHIP_DEAN', 'OWNERSHIP_COORDINATOR',
-    'GROUP_CREATE', 'GROUP_UPDATE', 'GROUP_CAPACITY_REJECT',
+    'GROUP_CREATE', 'GROUP_UPDATE', 'GROUP_CAPACITY_REJECT', 'GROUP_CODE_DUPLICATE_GRUP_004',
     'TEACHER_SCHEDULE_CREATE_ALLOWED', 'TEACHER_SCHEDULE_CONFLICT_REJECTED', 'TEACHER_SCHEDULE_ADJACENT_ALLOWED',
     'TEACHER_SCHEDULE_OTHER_DAY_ALLOWED', 'TEACHER_SCHEDULE_OTHER_PERIOD_ALLOWED', 'TEACHER_SCHEDULE_SAME_TITULAR_ALLOWED',
     'GROUP_SCHEDULE_SAVE_SUCCESS', 'GROUP_SCHEDULE_REPLACE', 'GROUP_SCHEDULE_OVERLAP_REJECTED', 'GROUP_SCHEDULE_ADJACENT_ALLOWED',
@@ -1109,6 +1159,15 @@ $criticalIds = @(
     # DEC-073 (test/test_dec073_validaciones.sql): reglas de formularios en la BD (migracion 43)
     'DEC073_SESSION_SAME_DAY_OK', 'DEC073_SESSION_CROSSES_MIDNIGHT', 'DEC073_STAFF_EMAIL_REJECTED', 'DEC073_STAFF_EMAIL_ACCEPTED',
     'DEC073_CLAIM_RESPONSE_LENGTH', 'DEC073_CLAIM_RESPONSE_VALID', 'DEC073_SUBJECT_CREDITS_MAX', 'DEC073_GROUP_CODE_POSITIVE',
+    # E2E 2026-11-30 (test/test_e2e_parametros_editables.sql): parametros de las correcciones editables (migracion 83)
+    'E2EP_01_LISTA_BLANCA', 'E2EP_02_EDICION_Y_RANGO', 'E2EP_03_TOLERANCIA_MENOR_QUE_ROTACION', 'E2EP_TRANCOUNT_ZERO',
+    # E2E 2026-11-30 paquete B (test/test_e2e_b_sesiones.sql): sesiones extraordinarias (migracion 78)
+    'E2EB_01_INICIO_YA_PASO', 'E2EB_02_CREAR_PASADA_RECHAZADA', 'E2EB_03_CREAR_DURACION_MAXIMA', 'E2EB_04_ACTUALIZAR_DURACION_MAXIMA',
+    'E2EB_05_APROBAR_VENCIDA', 'E2EB_06_CONTADORES_SIN_PENDIENTES', 'E2EB_07_DESTINATARIOS_REPROGRAMACION', 'E2EB_08_REPROGRAMAR_AL_PASADO', 'E2EB_TRANCOUNT_ZERO',
+    # E2E 2026-11-30 paquete G (test/test_e2e_g_datos.sql): lecturas del docente en grupo cerrado, tieneAsistencia y etiquetas de cuenta (migracion 85)
+    'E2EG_01_LECTURAS_DOCENTE_GRUPO_CERRADO', 'E2EG_02_TIENE_ASISTENCIA_REGLA_CANCELACION', 'E2EG_03_ETIQUETAS_ESTADO_CUENTA', 'E2EG_TRANCOUNT_ZERO',
+    # E2E 2026-11-30 H-75 (test/test_e2e_h75_catalogo.sql): nombres del catalogo con tilde y resolucion sin tildes (migracion 86)
+    'E2EH75_01_NOMBRES_PULIDOS', 'E2EH75_02_COMPONENTE_SIN_TILDES', 'E2EH75_03_AREA_SIN_TILDES', 'E2EH75_04_INEXISTENTE_RECHAZADO', 'E2EH75_TRANCOUNT_ZERO',
     # VAL oleada 3: PRU-14 bordes del umbral de horas (test/test_val_umbral_horas_bordes.sql), OBS-03 lista blanca de @idCorrelacion
     # (test/test_val_obs03_id_correlacion.sql) y F12-12 tarea de migracion (test/test_val_migrar.ps1)
     'VAL_PRU14_01_PORCENTAJE_FRONTERA', 'VAL_PRU14_02_CLASIFICACION_FRONTERA', 'VAL_PRU14_03_PARAMETRO_AUSENTE', 'VAL_PRU14_04_MAXIMO',
@@ -1349,7 +1408,11 @@ $criticalIds = @(
     'AUDBD_MIG70_UP_DOWN_UP',
     # Regresion P3 2026-11-22 (test/test_p3_regresion_2026_11_22.sql)
     'P3R_D1_01_ADMIN_PROGRAMAS_SOLO_VINCULADOS', 'P3R_D1_02_ADMIN_SIN_VINCULO_SIN_PROGRAMAS', 'P3R_D1_03_ADMIN_FILTRO_FACULTAD_VINCULADA',
-    'P3R_D1_04_DECANO_SOLO_VINCULADOS', 'P3R_D2_01_MENSAJE_ESTADO_CANCELADA', 'P3R_TRANCOUNT_ZERO', 'P3R_MIG72_UP_DOWN_UP', 'DEC081_MIG75_UP_DOWN_UP', 'PERF_HINTS_KPI', 'PERF_MIG76_UP_DOWN_UP', 'PARAM_MIG77_UP_DOWN_UP',
+    'P3R_D1_04_DECANO_SOLO_VINCULADOS', 'P3R_D2_01_MENSAJE_ESTADO_CANCELADA', 'P3R_TRANCOUNT_ZERO', 'P3R_MIG72_UP_DOWN_UP', 'DEC081_MIG75_UP_DOWN_UP', 'PERF_HINTS_KPI', 'PERF_MIG76_UP_DOWN_UP', 'PARAM_MIG77_UP_DOWN_UP', 'H62_MIG81_UP_DOWN_UP', 'E2E_C_MIG82_UP_DOWN_UP', 'E2EG_MIG85_UP_DOWN_UP', 'E2EH75_MIG86_UP_DOWN_UP',
+    # Campana E2E 2026-11-30, paquete D (test/test_e2e_d_padron_busquedas.sql)
+    'E2ED_H24_01_ADMIN_SIN_GRUPOS', 'E2ED_H24_02_COORDINADOR_PADRON_SIN_GRUPOS', 'E2ED_H24_03_DECANO_SIN_GRUPOS', 'E2ED_H24_04_UV_ESTUDIANTE_SIN_GRUPO',
+    'E2ED_H59_01_KPI_UNIVERSO_LISTADOS', 'E2ED_H28_01_ESTUDIANTES_TILDES', 'E2ED_H28_02_DOCENTES_ASIGNATURAS_TILDES', 'E2ED_H28_03_PADRON_GRUPO_TILDES',
+    'E2ED_H30_01_BUSQUEDA_POR_CORREO', 'E2ED_TRANCOUNT_ZERO', 'E2ED_MIG80_UP_DOWN_UP',
     # SKILLS-BD lote 1 2026-11-25 (test/test_skills_lote1_cobertura.sql)
     'SKL1_F01_VALIDAR_CORREO', 'SKL1_F02_VALIDAR_NUMERO', 'SKL1_F03_VALIDAR_TEXTO', 'SKL1_F04_IDENTIDAD_USUARIO_JSON',
     'SKL1_F05_PROGRAMAS_AMBITO_EJECUTOR', 'SKL1_V01_CATALOGOS_REFLEJAN_TABLA', 'SKL1_V02_FORMA_VISTAS', 'SKL1_V03_AUDITORIA_EVENTO',
@@ -1392,6 +1455,8 @@ $criticalIds = @(
     'T-091-13',
     # P3 fase F5 (migracion 71 en test/test_p3_f5_notificaciones_migracion_71.ps1)
     'P3F5_MIG71_UP_DOWN_UP',
+    # H-62 (test/test_h62_auditoria_filtro_accion.sql): filtro de accion de la auditoria por fragmento
+    'H62_01_ACCION_CONTIENE_SIN_MAYUSCULAS_NI_TILDES', 'H62_02_COMODINES_LITERALES', 'H62_03_EXACTO_Y_COMBINADO', 'H62_TRANCOUNT_ZERO',
     # AUD-BD M-9: ids que las pruebas ya emitian y el resumen no exigia (todos pasan en una corrida completa del gate; scripts/check-test-summary-parity.ps1)
     'ATTENDANCE_SINGLE_INVALID', 'ATTENDANCE_SINGLE_SUCCESS', 'CANDIDATOS_AMBITO', 'CANDIDATOS_TOPE_PARAMETRO', 'COMP_ELE_01_FILA_ELE',
     'COMP_ELE_02_RESOLVER_ELE', 'COORDINATOR_CREATE_SETS_FACULTY', 'COORDINATOR_SCHEMA_COLUMNS', 'COORDINATOR_STATE_ACTIVE_PROGRAM_BLOCK',

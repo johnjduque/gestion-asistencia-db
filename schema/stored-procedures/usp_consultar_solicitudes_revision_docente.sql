@@ -153,10 +153,10 @@ BEGIN
           AND (@busquedaFiltro IS NULL
                OR CHARINDEX(@busquedaFiltro, CONCAT_WS(N' ',
                       NULLIF(TRIM(usu.primerNombre), N''), NULLIF(TRIM(usu.segundoNombre), N''),
-                      NULLIF(TRIM(usu.primerApellido), N''), NULLIF(TRIM(usu.segundoApellido), N''))) > 0
-               OR CHARINDEX(@busquedaFiltro, asg.nombre) > 0
-               OR CHARINDEX(@busquedaFiltro, asg.codigo) > 0
-               OR CHARINDEX(@busquedaFiltro, CAST(sra.justificacionSolicitud AS NVARCHAR(MAX))) > 0)
+                      NULLIF(TRIM(usu.primerApellido), N''), NULLIF(TRIM(usu.segundoApellido), N'')) COLLATE Latin1_General_100_CI_AI) > 0
+               OR CHARINDEX(@busquedaFiltro, asg.nombre COLLATE Latin1_General_100_CI_AI) > 0
+               OR CHARINDEX(@busquedaFiltro, asg.codigo COLLATE Latin1_General_100_CI_AI) > 0
+               OR CHARINDEX(@busquedaFiltro, CAST(sra.justificacionSolicitud AS NVARCHAR(MAX)) COLLATE Latin1_General_100_CI_AI) > 0)
         ORDER BY sra.fecha DESC, sra.nombre ASC, sra.id ASC
         OFFSET @offset ROWS
         FETCH NEXT @tamano ROWS ONLY;

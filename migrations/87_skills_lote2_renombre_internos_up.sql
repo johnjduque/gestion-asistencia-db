@@ -12,7 +12,7 @@
 --   asociar_asignatura_plan, cancelar_sesiones_receso, cargar_dias_festivos, cerrar_toma, marcar_ausentes_toma, matricular_por_token,
 --   radicar_solicitud_revision, reactivar_matricula_retirada, resolver_token_asistencia, resolver_token_matricula, rotar_token_asistencia,
 --   rotar_token_matricula, validar_plazo_justificacion.
--- Sin cambios de tablas ni de datos. Idempotente. Down: 78_skills_lote2_renombre_internos_down.sql.
+-- Sin cambios de tablas ni de datos. Idempotente. Down: 87_skills_lote2_renombre_internos_down.sql.
 -- ============================================================================
 :on error exit
 USE [gestionasistenciadb];

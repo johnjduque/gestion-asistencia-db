@@ -100,7 +100,7 @@ BEGIN
         WHERE EXISTS (SELECT 1 FROM dbo.uv_grupo_programa gp INNER JOIN dbo.uv_programa p ON p.id = gp.idPrograma
                       WHERE gp.idGrupo = g.id AND p.idFacultad = @idFacultad AND (@idPrograma IS NULL OR p.id = @idPrograma))
           AND (@idPeriodoAcademico IS NULL OR g.idPeriodoAcademico = @idPeriodoAcademico)
-          AND (@patron IS NULL OR UPPER(g.nombre) LIKE @patron ESCAPE N'\' OR UPPER(g.nombreAsignatura) LIKE @patron ESCAPE N'\' OR UPPER(CAST(g.codigo AS NVARCHAR(20))) LIKE @patron ESCAPE N'\')
+          AND (@patron IS NULL OR UPPER(g.nombre) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\' OR UPPER(g.nombreAsignatura) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\' OR UPPER(CAST(g.codigo AS NVARCHAR(20))) LIKE @patron ESCAPE N'\')
         ORDER BY g.nombreAsignatura ASC, g.codigo ASC, g.id ASC
         OFFSET @offset ROWS FETCH NEXT @tamano ROWS ONLY;
     END TRY

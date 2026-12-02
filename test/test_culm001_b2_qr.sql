@@ -19,7 +19,7 @@ IF OBJECT_ID(N'dbo.usp_abrir_qr_toma', N'P') IS NULL OR OBJECT_ID(N'dbo.usp_rota
    OR OBJECT_ID(N'dbo.usp_resolver_token_asistencia_interno', N'P') IS NULL OR OBJECT_ID(N'dbo.usp_registrar_asistencia_por_token', N'P') IS NULL
     THROW 57400, 'TEST FAILED CULM001_B2_QR_00: faltan los SP del QR de asistencia.', 1;
 IF dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA_QR', 'ROTACION_SEGUNDOS') <> 60
-   OR dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA_QR', 'TOLERANCIA_SEGUNDOS') <> 60
+   OR dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA_QR', 'TOLERANCIA_SEGUNDOS') <> 10
    OR dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA_QR', 'LOTE_ROTACION') <> 200
    OR dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA_QR', 'LIMITE_FALLIDOS_IP_POR_MINUTO') <> 600
    OR dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA_QR', 'LIMITE_TOKEN_POR_MINUTO') <> 120

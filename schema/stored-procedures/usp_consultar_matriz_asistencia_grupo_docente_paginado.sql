@@ -69,7 +69,7 @@ BEGIN
             INNER JOIN dbo.uv_estudiante_identidad ei ON ei.id = eg.idEstudiante
             WHERE eg.idGrupo = @idGrupoDefecto
               AND (@busquedaFiltro IS NULL
-                   OR CHARINDEX(@busquedaFiltro, ei.nombreCompleto) > 0
+                   OR CHARINDEX(@busquedaFiltro, ei.nombreCompleto COLLATE Latin1_General_100_CI_AI) > 0
                    OR CHARINDEX(@busquedaFiltro, CONVERT(NVARCHAR(20), ei.numeroIdentificacion)) > 0)
             ORDER BY eg.nombreCompletoEstudiante ASC, eg.idEstudiante ASC
             OFFSET @offset ROWS FETCH NEXT @tamanoPagina ROWS ONLY

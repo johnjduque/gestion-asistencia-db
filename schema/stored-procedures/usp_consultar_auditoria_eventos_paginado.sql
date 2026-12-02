@@ -11,7 +11,7 @@ GO
 -- Eventos de auditoria (quien, cuando, accion, recurso y resultado) de mas reciente a mas antiguo. No hay valores
 -- antes/despues: AuditoriaEvento no los guarda (decision de John, 2026-11-04: se consulta el rastro existente).
 -- Filtros: rango [@desdeUtc, @hastaUtc) obligatorio (el backend lo acota a 90 dias y por defecto a los ultimos 7),
--- accion, tipo e id de recurso, usuario, resultado y @soloAsistencia (1 = solo acciones de asistencia).
+-- accion (fragmento que la contiene, sin distinguir mayusculas ni tildes; H-62), tipo e id de recurso, usuario, resultado y @soloAsistencia (1 = solo acciones de asistencia).
 -- CULM-001 D.6 (CONTRACT v2 §7.3): al final @idCorrelacionEvento (eventos de una correlacion) y @soloAdministracion
 -- (1 = solo rutas que empiezan por AUDITORIA/PREFIJO_RUTA_ADMINISTRACION). @soloAsistencia conserva su defecto 1; T-SQL no
 -- distingue un defecto de un valor pasado, asi que el backend envia SIEMPRE los dos parametros explicitos y el SP rechaza
@@ -47,6 +47,9 @@ AS
     DECLARE @offset                  INT;
     DECLARE @idCorrelacionDefecto    UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @accionFiltro            VARCHAR(120) = NULLIF(TRIM(@accion), '');
+    -- H-62: la accion se busca por fragmento ("contiene"), sin distinguir mayusculas ni tildes; % _ [ y \ del texto buscado son literales
+    DECLARE @accionPatron            NVARCHAR(400) = CASE WHEN @accionFiltro IS NULL THEN NULL
+                                                          ELSE N'%' + REPLACE(REPLACE(REPLACE(REPLACE(@accionFiltro, N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'[', N'\[') + N'%' END;
     DECLARE @tipoRecursoFiltro       VARCHAR(120) = NULLIF(TRIM(@tipoRecurso), '');
     DECLARE @idRecursoFiltro         NVARCHAR(120) = NULLIF(TRIM(@idRecurso), '');
     DECLARE @resultadoFiltro         VARCHAR(20) = NULLIF(TRIM(@resultado), '');
@@ -145,7 +148,7 @@ BEGIN
             AND (IIF(@soloAdministracion IS NULL, 0, @soloAdministracion) = 0 OR (@prefijoAdministracion IS NOT NULL AND LEN(@prefijoAdministracion) > 0
                                                          AND LEFT(a.path, LEN(@prefijoAdministracion)) = @prefijoAdministracion))
             AND (@idCorrelacionEvento IS NULL OR a.correlationId = @idCorrelacionEvento)
-            AND (@accionFiltro IS NULL OR a.action = @accionFiltro)
+            AND (@accionPatron IS NULL OR a.action COLLATE Latin1_General_100_CI_AI LIKE @accionPatron ESCAPE N'\')
             AND (@tipoRecursoFiltro IS NULL OR a.resourceType = @tipoRecursoFiltro)
             AND (@idRecursoFiltro IS NULL OR a.resourceId = @idRecursoFiltro)
             AND (@idActorFiltro IS NULL OR a.actorId = @idActorFiltro)

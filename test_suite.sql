@@ -211,6 +211,8 @@ PRINT '======================================================================';
 :r /tmp/test/test_pc_toma_en_bandeja_reclamos.sql
 -- DEC-073 (validaciones de formularios, migracion 43): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_dec073_validaciones.sql
+-- E2E 2026-11-30 paquete B (sesiones extraordinarias, migracion 78): registro por nombre exacto (DEC-028, sin comodin)
+:r /tmp/test/test_e2e_b_sesiones.sql
 -- CIERRE-W1A (busqueda y filtro de grupo en reclamos del docente; busqueda en el padron): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_cierre_w1a_docente_reclamos_padron.sql
 -- DEC-074 (retiro de la carga masiva, migracion 44): registro por nombre exacto (DEC-028, sin comodin)
@@ -232,6 +234,15 @@ PRINT '======================================================================';
 :r /tmp/test/test_auditoria_bd_2026_11_22.sql
 -- Regresion P3 (D1 y D2, 2026-11-22): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_p3_regresion_2026_11_22.sql
+:r /tmp/test/test_e2e_d_padron_busquedas.sql
+-- E2E 2026-11-30 (parametros de las correcciones editables por el administrador, migracion 83): registro por nombre exacto (DEC-028, sin comodin)
+:r /tmp/test/test_e2e_parametros_editables.sql
+-- E2E 2026-11-30 paquete G (lecturas del docente en grupo cerrado, tieneAsistencia y etiquetas de cuenta, migracion 85): registro por nombre exacto (DEC-028, sin comodin)
+:r /tmp/test/test_e2e_g_datos.sql
+-- E2E 2026-11-30 H-75 (nombres del catalogo con tilde y resolucion sin tildes de area y componente, migracion 86): registro por nombre exacto (DEC-028, sin comodin)
+:r /tmp/test/test_e2e_h75_catalogo.sql
+-- H-62 (filtro de accion de la auditoria por fragmento, migracion 81): registro por nombre exacto (DEC-028, sin comodin)
+:r /tmp/test/test_h62_auditoria_filtro_accion.sql
 -- CULM-001 / DEC-064 (sesiones manuales: destinatarios y cancelacion por el coordinador, migracion 29): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_sesiones_manuales_notificacion.sql
 -- FIX-CIERRE-001 (cierre masivo sin caer al periodo mas reciente): registro por nombre exacto (DEC-028, sin comodin)

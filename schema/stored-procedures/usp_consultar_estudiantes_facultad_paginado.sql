@@ -133,7 +133,7 @@ BEGIN
             (@estaActivo IS NULL OR es.estaActivoUsuario = @estaActivo)
             AND (
                 @busquedaFiltro IS NULL
-                OR CHARINDEX(@busquedaFiltro, es.nombreCompleto) > 0
+                OR CHARINDEX(@busquedaFiltro, es.nombreCompleto COLLATE Latin1_General_100_CI_AI) > 0
                 OR CHARINDEX(@busquedaFiltro, CONVERT(NVARCHAR(20), es.numeroIdentificacion)) > 0
             )
         ORDER BY es.nombreCompleto ASC, es.id ASC

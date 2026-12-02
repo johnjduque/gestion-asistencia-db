@@ -537,7 +537,49 @@
       { "tabla": "dbo.CatalogoParametroEdicion", "donde": "esEditable = 0 AND parametro IN (SELECT id FROM dbo.CatalogoParametro WHERE grupo = 'ASISTENCIA_QR' AND clave = 'LIMITE_FALLIDOS_IP_POR_MINUTO')" },
       { "tabla": "dbo.CatalogoParametroEdicion", "donde": "esEditable = 0 AND parametro IN (SELECT id FROM dbo.CatalogoParametro WHERE grupo = 'FESTIVOS' AND clave = 'MAXIMO_POR_ANIO') AND NOT EXISTS (SELECT 1 FROM dbo.CatalogoParametroEdicion e2 INNER JOIN dbo.CatalogoParametro p ON p.id = e2.parametro WHERE e2.esEditable = 1 AND ((p.grupo = 'ASISTENCIA_QR' AND p.clave IN ('LIMITE_ESTUDIANTE_POR_MINUTO', 'LIMITE_IP_POR_MINUTO', 'LIMITE_FALLIDOS_IP_POR_MINUTO', 'LIMITE_TOKEN_POR_MINUTO')) OR (p.grupo = 'MATRICULA_QR' AND p.clave IN ('LIMITE_IP_POR_MINUTO', 'LIMITE_REGISTROS_TOKEN_POR_MINUTO')) OR (p.grupo = 'ARCHIVOS' AND p.clave = 'LIMITE_SUBIDAS_POR_MINUTO') OR (p.grupo = 'FESTIVOS' AND p.clave IN ('PROVEEDOR_PRINCIPAL', 'TIMEOUT_SEGUNDOS', 'MINIMO_POR_ANIO', 'MAXIMO_POR_ANIO'))))" }
     ],
-    "78_skills_lote2_renombre_internos": [
+    "78_e2e_b_sesiones": [
+      { "objeto": "dbo.usp_validar_sesion_extraordinaria_interno" },
+      { "objeto": "dbo.usp_crear_sesion_interno", "contiene": "usp_validar_sesion_extraordinaria_interno" },
+      { "objeto": "dbo.uv_sesion_estado", "contiene": "solicitudRechazada" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'SES_031'" }
+    ],
+    "79_e2e_a_errores_cierre": [
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'GRUP_004'" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'MQR_009'" },
+      { "objeto": "dbo.usp_crear_grupo", "contiene": "GRUP_004" },
+      { "objeto": "dbo.usp_actualizar_grupo", "contiene": "GRUP_004" },
+      { "objeto": "dbo.usp_ejecutar_cierre_masivo_periodo", "contiene": "materiasAfectadas = @totalMaterias" }
+    ],
+    "82_e2e_c_matricula_qr": [
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'MATRICULA_QR' AND clave = 'PIN_MAX_FALLOS'" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'MQR_010'" },
+      { "objeto": "dbo.usp_internal_matricular_por_token", "contiene": "H-40: con una cuenta existente no se escribe nada" }
+    ],
+    "80_e2e_d_padron_busquedas": [
+      { "objeto": "dbo.uv_estudiante", "contiene": "CAST(NULL AS UNIQUEIDENTIFIER)," },
+      { "objeto": "dbo.usp_buscar_estudiantes_institucion_paginado", "contiene": "u.correo COLLATE Latin1_General_100_CI_AI" }
+    ],
+    "81_h62_auditoria_filtro_accion": [
+      { "objeto": "dbo.usp_consultar_auditoria_eventos_paginado", "contiene": "Latin1_General_100_CI_AI" }
+    ],
+    "83_e2e_parametros_editables": [
+      { "tabla": "dbo.CatalogoParametroEdicion", "donde": "esEditable = 1 AND parametro IN (SELECT id FROM dbo.CatalogoParametro WHERE grupo = 'MATRICULA_QR' AND clave = 'PIN_MAX_FALLOS')" },
+      { "tabla": "dbo.CatalogoParametroEdicion", "donde": "valorMaximo = 30 AND parametroDebeSerMenorQue IS NOT NULL AND parametro IN (SELECT id FROM dbo.CatalogoParametro WHERE grupo = 'ASISTENCIA_QR' AND clave = 'TOLERANCIA_SEGUNDOS')" }
+    ],
+    "84_e2e_reprogramar_pasado": [
+      { "objeto": "dbo.usp_actualizar_sesion_interno", "contiene": "@exigirInicioFuturo = @exigirInicioFuturo" }
+    ],
+    "85_e2e_g_datos": [
+      { "objeto": "dbo.ufn_sesion_tiene_asistencia" },
+      { "objeto": "dbo.uv_sesion_estado", "contiene": "tieneAsistencia = dbo.ufn_sesion_tiene_asistencia(s.id)" },
+      { "objeto": "dbo.usp_cancelar_sesion", "contiene": "ELSE IF dbo.ufn_sesion_tiene_asistencia(@idSesionDefecto) = 1" },
+      { "objeto": "dbo.usp_validar_grupo_exista_por_id_interno", "contiene": "@exigirHabilitado        BIT = 1" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'CTA_001'" }
+    ],
+    "86_e2e_h75_catalogo": [
+      { "objeto": "dbo.usp_resolver_area_componente_asignatura_interno", "contiene": "Latin1_General_CI_AI" }
+    ],
+    "87_skills_lote2_renombre_internos": [
       { "objeto": "dbo.usp_cerrar_toma_interno" },
       { "objeto": "dbo.usp_cerrar_toma_asistencia", "contiene": "usp_cerrar_toma_interno" },
       { "objeto": "dbo.usp_registrar_estudiante_en_grupo_interno", "contiene": "usp_reactivar_matricula_retirada_interno" }

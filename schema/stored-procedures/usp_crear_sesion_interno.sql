@@ -19,6 +19,7 @@ GO
 -- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE del CATCH a la cabecera, PASO n, IF con BEGIN/END, IIF en lugar de COALESCE sobre variables y grupo, periodo y
 -- zona horaria por vistas uv_* (antes, las tablas); el correlativo con UPDLOCK y los INSERT siguen en las tablas.
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
+-- E2E H-02 / H-21 (PASO 2.7): una sesion que ya empezo se rechaza con SES_029 y una que supera SESION/DURACION_MAXIMA_HORAS con SES_030, sin escribir.
 CREATE OR ALTER PROCEDURE [dbo].[usp_crear_sesion_interno]
 (
     @idGrupo                 UNIQUEIDENTIFIER,
@@ -113,6 +114,20 @@ BEGIN
             EXEC dbo.usp_validar_sesion_mismo_dia_interno
                 @fechaHoraInicio = @fechaHoraInicio,
                 @fechaHoraFin = @fechaHoraFin,
+                @idCorrelacion = @idCorrelacionDefecto,
+                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
+                @estadoResultado = @estadoResultado OUTPUT;
+        END
+
+        -- PASO 2.7 (E2E H-02 / H-21): la sesion extraordinaria empieza en el futuro (SES_029) y no dura mas de SESION/DURACION_MAXIMA_HORAS (SES_030)
+        IF @estadoResultado = 1
+        BEGIN
+            EXEC dbo.usp_validar_sesion_extraordinaria_interno
+                @fechaHoraInicio = @fechaHoraInicio,
+                @fechaHoraFin = @fechaHoraFin,
+                @procedenciaTemporal = @procedenciaTemporal,
+                @exigirInicioFuturo = 1,
                 @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

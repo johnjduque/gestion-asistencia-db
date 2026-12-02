@@ -12,7 +12,7 @@ generated-by: scripts/generar-catalogo-mensajes.ps1
 
 Uso en SP: `EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = '<CODIGO>', @p_param1 = ...`. Los marcadores `{}` / `{0}` se reemplazan con los parámetros. El mensaje técnico se entrega como `DBCODE=<CODIGO>|<texto>` (ver `docs/contracts/DB_BASELINE_CONTRACT.md`).
 
-Total de códigos: **549**.
+Total de códigos: **558**.
 
 ## ACC
 
@@ -155,6 +155,14 @@ Total de códigos: **549**.
 | Código | Tipo | Severidad | Mensaje usuario | Mensaje técnico | Seed |
 |---|---|---|---|---|---|
 | `CORR_001` | BUSINESS_ERROR | ALTO | El identificador de correlación no está presente o está vacío. | Validación fallida: idCorrelacion no está presente o no es un UUID válido. Transacción no procesable. | `04_mensaje.sql` |
+
+## CTA
+
+| Código | Tipo | Severidad | Mensaje usuario | Mensaje técnico | Seed |
+|---|---|---|---|---|---|
+| `CTA_001` | INFORMATIVO | BAJO | Activa | Etiqueta del estado de cuenta ACTIVA: la cuenta de acceso existe y esta habilitada. | `85_e2e_g_mensajes.sql` |
+| `CTA_002` | INFORMATIVO | BAJO | Pendiente de verificación | Etiqueta del estado de cuenta PENDIENTE_VERIFICACION: cuenta nueva deshabilitada hasta que el titular active su cuenta con el enlace del correo. | `85_e2e_g_mensajes.sql` |
+| `CTA_003` | INFORMATIVO | BAJO | Pendiente de sincronización | Etiqueta del estado de cuenta PENDIENTE_SINCRONIZACION: el proveedor de identidad fallo; la base de datos quedo confirmada y el desfase se repara al repetir. | `85_e2e_g_mensajes.sql` |
 
 ## DEC
 
@@ -365,6 +373,7 @@ Total de códigos: **549**.
 | `GRUP_001` | BUSINESS_ERROR | MEDIO | El grupo seleccionado no existe o no se encuentra habilitado. | Error de búsqueda: Grupo inexistente o deshabilitado en uv_grupo: {}. | `04_mensaje.sql` |
 | `GRUP_002` | BUSINESS_ERROR | ALTO | El grupo ha alcanzado o superado la capacidad máxima de estudiantes permitida. | Límite alcanzado: Capacidad máxima superada para el grupo seleccionado: {}. | `04_mensaje.sql` |
 | `GRUP_003` | BUSINESS_ERROR | ALTO | No se encontró un programa académico asociado a este grupo. | Inconsistencia de trazabilidad: Grupo {} sin programa académico vinculado. | `04_mensaje.sql` |
+| `GRUP_004` | BUSINESS_ERROR | MEDIO | Ya existe un grupo con ese código para la asignatura en el período académico. | Regla de unicidad: ya existe en uv_grupo un grupo con el mismo codigo, asignatura y periodo academico. | `79_e2e_a_mensajes.sql` |
 
 ## HOR
 
@@ -426,6 +435,8 @@ Total de códigos: **549**.
 | `MQR_006` | BUSINESS_ERROR | BAJO | No fue posible generar un código único. Inténtalo de nuevo. | Unicidad: el PIN ya está en uso por el token vigente o anterior de otra ventana activa. | `29_mensajes_matricula_qr.sql` |
 | `MQR_007` | BUSINESS_ERROR | MEDIO | Debes indicar el código QR o el PIN, pero no ambos. | Validación: debe indicarse exactamente uno entre tokenHash y pin. | `29_mensajes_matricula_qr.sql` |
 | `MQR_008` | BUSINESS_ERROR | MEDIO | Este grupo lo comparten varios programas: elige el programa al que perteneces para matricularte. | Regla S3/DEC-078: el grupo tiene varios programas, la ventana no fija programa, el estudiante no eligio uno (@idPrograma) y no pertenece a ninguno del grupo. | `38_mensajes_asignatura_plan.sql` |
+| `MQR_009` | BUSINESS_ERROR | MEDIO | La matrícula por código está deshabilitada por la institución. | Regla: el parametro MATRICULA_QR/HABILITADA es false o no existe (fail-closed); la matricula por QR o PIN esta apagada. | `79_e2e_a_mensajes.sql` |
+| `MQR_010` | SECURITY_ERROR | BAJO | Superaste el número de intentos permitidos con un código de matrícula inválido. Inténtalo de nuevo en {}. | Bloqueo por intentos fallidos de codigo de matricula: el usuario supero MATRICULA_QR/PIN_MAX_FALLOS fallos dentro de MATRICULA_QR/PIN_VENTANA_MINUTOS; espera restante [{}]. | `82_e2e_c_matricula_qr_mensajes.sql` |
 
 ## NOF
 
@@ -673,6 +684,9 @@ Total de códigos: **549**.
 | `SES_026` | SUCCESS | BAJO | La solicitud de sesión extraordinaria fue aprobada. | Solicitud de la sesión [{}] aprobada por el coordinador. | `60_sesiones_manuales_mensajes.sql` |
 | `SES_027` | SUCCESS | BAJO | La solicitud de sesión extraordinaria fue rechazada y la sesión quedó cancelada. | Solicitud de la sesión [{}] rechazada por el coordinador; la sesión quedó cancelada (tipo manual). | `60_sesiones_manuales_mensajes.sql` |
 | `SES_028` | BUSINESS_ERROR | MEDIO | La sesión debe terminar el mismo día en que empieza; no puede pasar de la medianoche. | Regla DEC-072: fechaHoraInicio y fechaHoraFin caen en dias distintos en la zona {}. | `64_dec073_validaciones.sql` |
+| `SES_029` | BUSINESS_ERROR | MEDIO | La sesión debe empezar en una fecha y hora futuras; no se puede programar ni mover una sesión a un momento que ya pasó. | Regla E2E H-02: fechaHoraInicio es anterior o igual a la hora actual (usp_validar_sesion_extraordinaria_interno); la sesion no se crea ni se reprograma. | `77_e2e_b_sesiones.sql` |
+| `SES_030` | BUSINESS_ERROR | MEDIO | La sesión no puede durar más de {} horas. | Regla E2E H-21: la duracion de la sesion supera SESION/DURACION_MAXIMA_HORAS ({} horas); la sesion no se crea ni se reprograma. | `77_e2e_b_sesiones.sql` |
+| `SES_031` | BUSINESS_ERROR | MEDIO | La solicitud venció porque la sesión ya empezó; el docente debe solicitar una nueva fecha. | Regla E2E H-02: usp_aprobar_solicitud_sesion con la sesion {} sin cambios; la solicitud pendiente tiene fechaHoraInicio anterior o igual a la hora actual. | `77_e2e_b_sesiones.sql` |
 
 ## SUC
 

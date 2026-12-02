@@ -8,8 +8,8 @@ GO
 -- ============================================================================
 -- usp_resolver_area_componente_asignatura_interno (P5, 2026-11-04)
 --
--- Resuelve el area y el componente de una asignatura por coincidencia EXACTA (sin distinguir mayusculas ni espacios
--- extremos) con el codigo o el nombre registrados en uv_area y uv_componente. Decision de John (2026-11-04): nunca se
+-- Resuelve el area y el componente de una asignatura por coincidencia EXACTA (sin distinguir mayusculas, tildes ni espacios
+-- extremos: Latin1_General_CI_AI, E2E H-75) con el codigo o el nombre registrados en uv_area y uv_componente. Decision de John (2026-11-04): nunca se
 -- asigna un area o un componente "cualquiera"; si el valor no existe en la tabla se rechaza con GEN_001.
 -- Lo comparten usp_crear_asignatura (ambos obligatorios) y usp_actualizar_asignatura (opcionales: si el valor llega
 -- vacio, no se resuelve y el OUTPUT queda NULL para conservar el actual).
@@ -47,7 +47,8 @@ BEGIN
         IF @areaDefecto IS NOT NULL AND @areaDefecto <> ''
         BEGIN
             SELECT @idArea = a.id FROM dbo.uv_area a
-            WHERE UPPER(TRIM(a.codigo)) = @areaDefecto OR UPPER(TRIM(a.nombre)) = @areaDefecto;
+            WHERE UPPER(TRIM(a.codigo)) COLLATE Latin1_General_CI_AI = @areaDefecto COLLATE Latin1_General_CI_AI
+               OR UPPER(TRIM(a.nombre)) COLLATE Latin1_General_CI_AI = @areaDefecto COLLATE Latin1_General_CI_AI;
         END
         IF @idArea IS NULL AND (@obligatorios = 1 OR (@areaDefecto IS NOT NULL AND @areaDefecto <> ''))
         BEGIN
@@ -58,7 +59,8 @@ BEGIN
         IF @entidadFaltante IS NULL AND @componenteDefecto IS NOT NULL AND @componenteDefecto <> ''
         BEGIN
             SELECT @idComponente = c.id FROM dbo.uv_componente c
-            WHERE UPPER(TRIM(c.codigo)) = @componenteDefecto OR UPPER(TRIM(c.nombre)) = @componenteDefecto;
+            WHERE UPPER(TRIM(c.codigo)) COLLATE Latin1_General_CI_AI = @componenteDefecto COLLATE Latin1_General_CI_AI
+               OR UPPER(TRIM(c.nombre)) COLLATE Latin1_General_CI_AI = @componenteDefecto COLLATE Latin1_General_CI_AI;
         END
         IF @entidadFaltante IS NULL AND @idComponente IS NULL
            AND (@obligatorios = 1 OR (@componenteDefecto IS NOT NULL AND @componenteDefecto <> ''))

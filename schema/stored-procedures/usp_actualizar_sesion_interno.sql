@@ -39,6 +39,7 @@ AS
     DECLARE @idGrupoSesion UNIQUEIDENTIFIER;
     DECLARE @inicioActual  DATETIME2;
     DECLARE @finActual     DATETIME2;
+    DECLARE @exigirInicioFuturo BIT = 0;
 
     -- Ownership transaccional (propia o savepoint bajo transaccion externa)
     DECLARE @transaccionPropia      BIT = 0;
@@ -136,6 +137,21 @@ BEGIN
                 EXEC dbo.usp_validar_sesion_mismo_dia_interno
                     @fechaHoraInicio = @fechaHoraInicio,
                     @fechaHoraFin = @fechaHoraFin,
+                    @idCorrelacion = @idCorrelacionDefecto,
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
+                    @estadoResultado = @estadoResultado OUTPUT;
+
+                -- E2E H-21: el horario nuevo no supera SESION/DURACION_MAXIMA_HORAS (SES_030).
+                -- E2E 2026-12-01 (reprogramar al pasado): si cambia el inicio, el nuevo inicio debe ser futuro (SES_029). Con el mismo inicio
+                -- (renombrar o ajustar solo el fin) una sesion antigua se sigue pudiendo corregir.
+                SET @exigirInicioFuturo = CASE WHEN @inicioActual IS NULL OR @inicioActual <> @fechaHoraInicio THEN 1 ELSE 0 END;
+                IF @estadoResultado = 1
+                EXEC dbo.usp_validar_sesion_extraordinaria_interno
+                    @fechaHoraInicio = @fechaHoraInicio,
+                    @fechaHoraFin = @fechaHoraFin,
+                    @procedenciaTemporal = @procedenciaTemporal,
+                    @exigirInicioFuturo = @exigirInicioFuturo,
                     @idCorrelacion = @idCorrelacionDefecto,
                     @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                     @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

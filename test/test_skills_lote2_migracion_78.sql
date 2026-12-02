@@ -29,7 +29,7 @@ IF EXISTS (SELECT 1 FROM #mig78 m WHERE OBJECT_ID(N'dbo.usp_' + m.nombre + N'_in
                                      OR OBJECT_ID(N'dbo.usp_internal_' + m.nombre, N'P') IS NOT NULL)
     THROW 59780, 'TEST FAILED: SKL2_MIG78 la base inicial no tiene los 16 nucleos usp_*_interno o conserva nombres viejos (desplegar schema/ de la rama primero).', 1;
 GO
-:r $(MIGDIR)/78_skills_lote2_renombre_internos_up.sql
+:r $(MIGDIR)/87_skills_lote2_renombre_internos_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella78 h LEFT JOIN sys.sql_modules sm ON sm.object_id = h.object_id
            WHERE sm.object_id IS NULL OR HASHBYTES('SHA2_256', sm.definition) <> h.huella)
@@ -37,7 +37,7 @@ IF EXISTS (SELECT 1 FROM #huella78 h LEFT JOIN sys.sql_modules sm ON sm.object_i
     THROW 59781, 'TEST FAILED: SKL2_MIG78 el up sobre la base desplegada cambio definiciones o dejo nombres viejos.', 1;
 PRINT 'SKL2_MIG78_UP1_OK';
 GO
-:r $(MIGDIR)/78_skills_lote2_renombre_internos_down.sql
+:r $(MIGDIR)/87_skills_lote2_renombre_internos_down.sql
 GO
 IF (SELECT COUNT(*) FROM #mig78 m WHERE OBJECT_ID(N'dbo.usp_internal_' + m.nombre, N'P') IS NOT NULL) <> 16
    OR EXISTS (SELECT 1 FROM #mig78 m
@@ -66,7 +66,7 @@ BEGIN
     END
 END;
 GO
-:r $(MIGDIR)/78_skills_lote2_renombre_internos_up.sql
+:r $(MIGDIR)/87_skills_lote2_renombre_internos_up.sql
 GO
 DECLARE @def NVARCHAR(MAX) = OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_zz_skl2_mig78_llamador'));
 IF OBJECT_ID(N'dbo.usp_cerrar_toma_interno', N'P') IS NULL
@@ -83,7 +83,7 @@ GO
 IF OBJECT_ID('tempdb..#huella78b') IS NOT NULL DROP TABLE #huella78b;
 SELECT sm.object_id, HASHBYTES('SHA2_256', sm.definition) AS huella INTO #huella78b FROM sys.sql_modules sm;
 GO
-:r $(MIGDIR)/78_skills_lote2_renombre_internos_up.sql
+:r $(MIGDIR)/87_skills_lote2_renombre_internos_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella78b h LEFT JOIN sys.sql_modules sm ON sm.object_id = h.object_id
            WHERE sm.object_id IS NULL OR HASHBYTES('SHA2_256', sm.definition) <> h.huella)
