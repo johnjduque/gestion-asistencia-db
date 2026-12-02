@@ -52,9 +52,9 @@ IF @prog1 IS NULL OR @coord1 IS NULL OR @estudiante IS NULL OR @decano IS NULL O
 
 DECLARE @sufijo NVARCHAR(32) = REPLACE(CONVERT(NVARCHAR(36), NEWID()), '-', '');
 DECLARE @corr UNIQUEIDENTIFIER, @expU NVARCHAR(4000), @expT NVARCHAR(4000), @ok BIT;
-DECLARE @inp1 INT = 4000 + ABS(CHECKSUM(NEWID()) % 4000);
-DECLARE @inp2 INT = @inp1 + 5000;
-DECLARE @inp3 INT = @inp2 + 1, @inp4 INT = @inp2 + 2, @inp5 INT = @inp2 + 11;
+DECLARE @inp1 INT = (1990 + ABS(CHECKSUM(NEWID()) % 10)) * 10 + 1; -- E2E H-31: el INP es YYYYP (anio 1990..1999, periodo 1)
+DECLARE @inp2 INT = @inp1 + 1;
+DECLARE @inp3 INT = @inp1 + 2, @inp4 INT = @inp1 + 10, @inp5 INT = @inp1 + 20, @inpBoom INT = @inp1 + 40;
 DECLARE @planRnd UNIQUEIDENTIFIER = NEWID(), @progRnd UNIQUEIDENTIFIER = NEWID();
 DECLARE @plan1 UNIQUEIDENTIFIER = NEWID(), @planB UNIQUEIDENTIFIER = NEWID(), @planDup UNIQUEIDENTIFIER = NEWID();
 DECLARE @conteo1 INT, @tranAntes INT, @firmaPlanAntes INT;
@@ -246,7 +246,7 @@ BEGIN TRY
     PRINT 'TEST_STATE_PASS:PLAN_PUBLIC_DUPLICATE_BUSINESS_KEY';
 
     -- Actualizar a un inp ya usado por otro plan del mismo programa (crear primero otro plan en prog1)
-    DECLARE @planOtro UNIQUEIDENTIFIER = NEWID(), @inpOtro INT = @inp2 + 7;
+    DECLARE @planOtro UNIQUEIDENTIFIER = NEWID(), @inpOtro INT = @inp1 + 30;
     CREATE TABLE #r2 (idCorrelacion UNIQUEIDENTIFIER, mensajeUsuarioResultado NVARCHAR(4000), mensajeTecnicoResultado NVARCHAR(4000), estadoResultado BIT);
     INSERT #r2 EXEC dbo.usp_registrar_o_actualizar_plan_estudio
         @idPlanEstudio = @planOtro, @idPrograma = @prog1, @inp = @inpOtro, @idCorrelacion = @corr, @idUsuarioEjecutor = @coord1;
@@ -282,14 +282,15 @@ BEGIN TRY
     PRINT 'TEST_STATE_PASS:PLAN_PUBLIC_FOREIGN_PLAN';
 
     -- ===== ROLLBACK con transaccion externa: fallo forzado en el INSERT (constraint temporal) =====
-    EXEC ('ALTER TABLE dbo.PlanEstudio WITH NOCHECK ADD CONSTRAINT CK_qa_cc003g01_plan CHECK (inp <> 98765)');
+    DECLARE @sqlBoom NVARCHAR(400) = CONCAT(N'ALTER TABLE dbo.PlanEstudio WITH NOCHECK ADD CONSTRAINT CK_qa_cc003g01_plan CHECK (inp <> ', @inpBoom, N')');
+    EXEC (@sqlBoom);
     SET @corr = NEWID();
     DECLARE @planBoom UNIQUEIDENTIFIER = NEWID();
     PRINT CONCAT('TEST_EXPECTED_USER:PLAN_PUBLIC_ROLLBACK_SAVEPOINT|', @sys001);
     PRINT 'TEST_EXPECTED_TECH_REGEX:PLAN_PUBLIC_ROLLBACK_SAVEPOINT|(?s)^.+$';
     PRINT 'TEST_RESULT_BEGIN:PLAN_PUBLIC_ROLLBACK_SAVEPOINT';
     EXEC dbo.usp_registrar_o_actualizar_plan_estudio
-        @idPlanEstudio = @planBoom, @idPrograma = @prog1, @inp = 98765, @idCorrelacion = @corr, @idUsuarioEjecutor = @coord1;
+        @idPlanEstudio = @planBoom, @idPrograma = @prog1, @inp = @inpBoom, @idCorrelacion = @corr, @idUsuarioEjecutor = @coord1;
     PRINT 'TEST_RESULT_END:PLAN_PUBLIC_ROLLBACK_SAVEPOINT';
     IF @@TRANCOUNT <> @tranAntes THROW 53235, 'TEST FAILED: PLAN_PUBLIC_ROLLBACK_SAVEPOINT altero la transaccion externa.', 1;
     IF EXISTS (SELECT 1 FROM dbo.PlanEstudio WHERE id = @planBoom) OR @conteoGlobal <> (SELECT COUNT(*) FROM dbo.PlanEstudio)
@@ -322,7 +323,8 @@ DECLARE @coord1 UNIQUEIDENTIFIER = (
     SELECT TOP 1 ci.idUsuario FROM dbo.uv_programa p JOIN dbo.uv_coordinador_identidad ci ON ci.id = p.idCoordinador
     WHERE p.id = @prog1 AND ci.estaActivoUsuario = 1);
 DECLARE @planOk UNIQUEIDENTIFIER = NEWID(), @planBoom UNIQUEIDENTIFIER = NEWID();
-DECLARE @inpOk INT = 20000 + ABS(CHECKSUM(NEWID()) % 5000);
+DECLARE @inpOk INT = (2000 + ABS(CHECKSUM(NEWID()) % 10)) * 10 + 1, @inpBoom2 INT;
+SET @inpBoom2 = @inpOk + 10;
 DECLARE @corr UNIQUEIDENTIFIER = NEWID();
 DECLARE @sys001 NVARCHAR(4000) = (SELECT contenido FROM dbo.uv_mensaje_usuario WHERE codigo = 'SYS_001');
 IF @@TRANCOUNT <> 0 THROW 53240, 'TEST FAILED: precondicion sin transaccion externa.', 1;
@@ -341,13 +343,14 @@ BEGIN TRY
     DROP TABLE #r;
     PRINT 'TEST_PASS:PLAN_PUBLIC_COMMIT_OWN_TRANSACTION';
 
-    EXEC ('ALTER TABLE dbo.PlanEstudio WITH NOCHECK ADD CONSTRAINT CK_qa_cc003g01_plan_own CHECK (inp <> 98766)');
+    DECLARE @sqlBoom2 NVARCHAR(400) = CONCAT(N'ALTER TABLE dbo.PlanEstudio WITH NOCHECK ADD CONSTRAINT CK_qa_cc003g01_plan_own CHECK (inp <> ', @inpBoom2, N')');
+    EXEC (@sqlBoom2);
     SET @corr = NEWID();
     PRINT CONCAT('TEST_EXPECTED_USER:PLAN_PUBLIC_ROLLBACK_OWN_TRANSACTION|', @sys001);
     PRINT 'TEST_EXPECTED_TECH_REGEX:PLAN_PUBLIC_ROLLBACK_OWN_TRANSACTION|(?s)^.+$';
     PRINT 'TEST_RESULT_BEGIN:PLAN_PUBLIC_ROLLBACK_OWN_TRANSACTION';
     EXEC dbo.usp_registrar_o_actualizar_plan_estudio
-        @idPlanEstudio = @planBoom, @idPrograma = @prog1, @inp = 98766, @idCorrelacion = @corr, @idUsuarioEjecutor = @coord1;
+        @idPlanEstudio = @planBoom, @idPrograma = @prog1, @inp = @inpBoom2, @idCorrelacion = @corr, @idUsuarioEjecutor = @coord1;
     PRINT 'TEST_RESULT_END:PLAN_PUBLIC_ROLLBACK_OWN_TRANSACTION';
     IF @@TRANCOUNT <> 0 THROW 53245, 'TEST FAILED: PLAN_PUBLIC_ROLLBACK_OWN_TRANSACTION dejo una transaccion abierta.', 1;
     IF EXISTS (SELECT 1 FROM dbo.PlanEstudio WHERE id = @planBoom)

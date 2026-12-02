@@ -455,12 +455,16 @@ WHERE ci.estaActivoUsuario = 1 ORDER BY p.id;
     # VAL ROL-05 (migracion 39): las carreras (1) y (2) sobre usp_sincronizar_usuario se retiraron con el SP.
 
     # (3) Plan: mismo (programa, inp) con ids distintos desde dos sesiones => un solo plan por inp
-    $ccInpBase = 40000 + (Get-Random -Minimum 1 -Maximum 5000) * 10
+    # E2E H-31: el INP es YYYY o YYYYP dentro del rango de PLAN_ESTUDIO/INP_*. Carrera (3): periodo 1 de $ccCount anios seguidos desde $ccAnio0;
+    # carrera (4): periodo 2 de los mismos anios (valores distintos, sin chocar con los planes del fixture).
+    $ccAnio0 = 1990 + (Get-Random -Minimum 0 -Maximum 10)
+    $ccInpsA = @(1..$ccCount | ForEach-Object { ($ccAnio0 + $_ - 1) * 10 + 1 })
+    $ccInpsB = @(1..$ccCount | ForEach-Object { ($ccAnio0 + $_ - 1) * 10 + 2 })
     $planCalls = { (1..$ccCount | ForEach-Object {
-        "EXEC dbo.usp_registrar_o_actualizar_plan_estudio @idPlanEstudio = '$([guid]::NewGuid())', @idPrograma = '$ccPrograma', @inp = $($ccInpBase + $_), @idCorrelacion = '$([guid]::NewGuid())', @idUsuarioEjecutor = '$ccCoord';" }) -join "`n" }
+        "EXEC dbo.usp_registrar_o_actualizar_plan_estudio @idPlanEstudio = '$([guid]::NewGuid())', @idPrograma = '$ccPrograma', @inp = $(($ccAnio0 + $_ - 1) * 10 + 1), @idCorrelacion = '$([guid]::NewGuid())', @idUsuarioEjecutor = '$ccCoord';" }) -join "`n" }
     $outPlan = Invoke-Cc003g01WorkerPair -SqlA ("SET NOCOUNT ON;`n" + (& $planCalls)) -SqlB ("SET NOCOUNT ON;`n" + (& $planCalls)) -Label 'plandup'
     $planStates = Get-Cc003g01States $outPlan
-    $planCounts = @(docker exec $ContainerName /opt/mssql-tools18/bin/sqlcmd -S localhost -d gestionasistenciadb -U sa -P $Password -C -b -h -1 -W -Q "SET NOCOUNT ON; SELECT CONCAT(COUNT(*), '|', COUNT(DISTINCT inp)) FROM dbo.PlanEstudio WHERE programa = '$ccPrograma' AND inp BETWEEN $($ccInpBase + 1) AND $($ccInpBase + $ccCount);" 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^\d+\|\d+$' })
+    $planCounts = @(docker exec $ContainerName /opt/mssql-tools18/bin/sqlcmd -S localhost -d gestionasistenciadb -U sa -P $Password -C -b -h -1 -W -Q "SET NOCOUNT ON; SELECT CONCAT(COUNT(*), '|', COUNT(DISTINCT inp)) FROM dbo.PlanEstudio WHERE programa = '$ccPrograma' AND inp IN ($($ccInpsA -join ','));" 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^\d+\|\d+$' })
     $planWins = @($planStates | Where-Object { $_ -eq '1' }).Count
     if ($planStates.Count -ne (2 * $ccCount) -or $planWins -ne $ccCount -or $planCounts.Count -ne 1 -or $planCounts[0] -ne "$ccCount|$ccCount") {
         throw "plan business-key race: wins=$planWins of $($planStates.Count) counts=$($planCounts -join ';')"
@@ -471,7 +475,7 @@ WHERE ci.estaActivoUsuario = 1 ORDER BY p.id;
     # (4) Plan: mismo id + inp desde dos sesiones (reintento simultaneo) => idempotente, una fila, todo exito
     $ccPlanIds = 1..$ccCount | ForEach-Object { [guid]::NewGuid().ToString() }
     $sameIdCalls = { (1..$ccCount | ForEach-Object {
-        "EXEC dbo.usp_registrar_o_actualizar_plan_estudio @idPlanEstudio = '$($ccPlanIds[$_ - 1])', @idPrograma = '$ccPrograma', @inp = $($ccInpBase + 100 + $_), @idCorrelacion = '$([guid]::NewGuid())', @idUsuarioEjecutor = '$ccCoord';" }) -join "`n" }
+        "EXEC dbo.usp_registrar_o_actualizar_plan_estudio @idPlanEstudio = '$($ccPlanIds[$_ - 1])', @idPrograma = '$ccPrograma', @inp = $(($ccAnio0 + $_ - 1) * 10 + 2), @idCorrelacion = '$([guid]::NewGuid())', @idUsuarioEjecutor = '$ccCoord';" }) -join "`n" }
     $outPlanSame = Invoke-Cc003g01WorkerPair -SqlA ("SET NOCOUNT ON;`n" + (& $sameIdCalls)) -SqlB ("SET NOCOUNT ON;`n" + (& $sameIdCalls)) -Label 'planidem'
     $planSameStates = Get-Cc003g01States $outPlanSame
     $idList = ($ccPlanIds | ForEach-Object { "'$_'" }) -join ','
@@ -486,7 +490,7 @@ catch {
     $resultFailures += "CC003G01_CONCURRENCY $($_.Exception.Message)"
 }
 finally {
-    $ccCleanup = "SET NOCOUNT ON; DELETE FROM dbo.Usuario WHERE correo LIKE N'$ccTag.%'; DELETE FROM dbo.PlanEstudio WHERE programa = '$ccPrograma' AND (inp BETWEEN $($ccInpBase + 1) AND $($ccInpBase + $ccCount) OR inp BETWEEN $($ccInpBase + 101) AND $($ccInpBase + 100 + $ccCount));"
+    $ccCleanup = "SET NOCOUNT ON; DELETE FROM dbo.Usuario WHERE correo LIKE N'$ccTag.%'; DELETE FROM dbo.PlanEstudio WHERE programa = '$ccPrograma' AND inp IN ($((@($ccInpsA) + @($ccInpsB)) -join ','));"
     if ($ccPrograma) { docker exec $ContainerName /opt/mssql-tools18/bin/sqlcmd -S localhost -d gestionasistenciadb -U sa -P $Password -C -Q $ccCleanup | Out-Null }
 }
 
@@ -846,6 +850,26 @@ try {
 catch {
     $resultFailures += "E2EH75_MIG86_RUNNER $($_.Exception.Message)"
 }
+# E2E Medias (H-31, H-30): migracion 87 (up/down/up) en test/test_e2e_medias_migracion_87.ps1.
+try {
+    $e2eMediasMig87Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_medias_migracion_87.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eMediasMig87Output) { Write-Host $line }
+    if ($e2eMediasMig87Output -contains 'TEST_PASS:E2EM_MIG87_UP_DOWN_UP') { $clientPassed += 'E2EM_MIG87_UP_DOWN_UP' }
+    else { $resultFailures += 'E2EM_MIG87_UP_DOWN_UP not reported by test_e2e_medias_migracion_87.ps1' }
+}
+catch {
+    $resultFailures += "E2EM_MIG87_RUNNER $($_.Exception.Message)"
+}
+# E2E H-16: migracion 88 (up/down/up) en test/test_e2e_h16_migracion_88.ps1.
+try {
+    $e2eH16Mig88Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_h16_migracion_88.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eH16Mig88Output) { Write-Host $line }
+    if ($e2eH16Mig88Output -contains 'TEST_PASS:E2EH16_MIG88_UP_DOWN_UP') { $clientPassed += 'E2EH16_MIG88_UP_DOWN_UP' }
+    else { $resultFailures += 'E2EH16_MIG88_UP_DOWN_UP not reported by test_e2e_h16_migracion_88.ps1' }
+}
+catch {
+    $resultFailures += "E2EH16_MIG88_RUNNER $($_.Exception.Message)"
+}
 # Migracion 77 (parametros tecnicos no editables, up/down/up) en test/test_param_migracion_77.ps1.
 try {
     $paramMig77Output = @(& (Join-Path $PSScriptRoot 'test/test_param_migracion_77.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
@@ -1134,6 +1158,9 @@ $criticalIds = @(
     'E2EG_01_LECTURAS_DOCENTE_GRUPO_CERRADO', 'E2EG_02_TIENE_ASISTENCIA_REGLA_CANCELACION', 'E2EG_03_ETIQUETAS_ESTADO_CUENTA', 'E2EG_TRANCOUNT_ZERO',
     # E2E 2026-11-30 H-75 (test/test_e2e_h75_catalogo.sql): nombres del catalogo con tilde y resolucion sin tildes (migracion 86)
     'E2EH75_01_NOMBRES_PULIDOS', 'E2EH75_02_COMPONENTE_SIN_TILDES', 'E2EH75_03_AREA_SIN_TILDES', 'E2EH75_04_INEXISTENTE_RECHAZADO', 'E2EH75_TRANCOUNT_ZERO',
+    # E2E 2026-11-30 Medias (test/test_e2e_medias_plan_inp.sql): rango del INP del plan (H-31) y correoConfirmado en el directorio (H-30), migracion 87
+    'E2EH16_01_HORAS_PERIODO_DOCENTE', 'E2EH16_02_HORAS_PERIODO_ESTUDIANTE', 'E2EH16_03_PORCENTAJE_SOBRE_HORAS_PERIODO', 'E2EH16_TRANCOUNT_ZERO',
+    'E2EM_H31_01_INP_FUERA_DE_RANGO_RECHAZADO', 'E2EM_H31_02_INP_VALIDO_ACEPTADO', 'E2EM_H31_03_PARAMETRO_INVALIDO_FAIL_CLOSED', 'E2EM_H30_01_CORREO_CONFIRMADO_EN_LISTA_ADMIN', 'E2EM_TRANCOUNT_ZERO',
     # VAL oleada 3: PRU-14 bordes del umbral de horas (test/test_val_umbral_horas_bordes.sql), OBS-03 lista blanca de @idCorrelacion
     # (test/test_val_obs03_id_correlacion.sql) y F12-12 tarea de migracion (test/test_val_migrar.ps1)
     'VAL_PRU14_01_PORCENTAJE_FRONTERA', 'VAL_PRU14_02_CLASIFICACION_FRONTERA', 'VAL_PRU14_03_PARAMETRO_AUSENTE', 'VAL_PRU14_04_MAXIMO',
@@ -1374,7 +1401,7 @@ $criticalIds = @(
     'AUDBD_MIG70_UP_DOWN_UP',
     # Regresion P3 2026-11-22 (test/test_p3_regresion_2026_11_22.sql)
     'P3R_D1_01_ADMIN_PROGRAMAS_SOLO_VINCULADOS', 'P3R_D1_02_ADMIN_SIN_VINCULO_SIN_PROGRAMAS', 'P3R_D1_03_ADMIN_FILTRO_FACULTAD_VINCULADA',
-    'P3R_D1_04_DECANO_SOLO_VINCULADOS', 'P3R_D2_01_MENSAJE_ESTADO_CANCELADA', 'P3R_TRANCOUNT_ZERO', 'P3R_MIG72_UP_DOWN_UP', 'DEC081_MIG75_UP_DOWN_UP', 'PARAM_MIG77_UP_DOWN_UP', 'H62_MIG81_UP_DOWN_UP', 'E2E_C_MIG82_UP_DOWN_UP', 'E2EG_MIG85_UP_DOWN_UP', 'E2EH75_MIG86_UP_DOWN_UP',
+    'P3R_D1_04_DECANO_SOLO_VINCULADOS', 'P3R_D2_01_MENSAJE_ESTADO_CANCELADA', 'P3R_TRANCOUNT_ZERO', 'P3R_MIG72_UP_DOWN_UP', 'DEC081_MIG75_UP_DOWN_UP', 'PARAM_MIG77_UP_DOWN_UP', 'H62_MIG81_UP_DOWN_UP', 'E2E_C_MIG82_UP_DOWN_UP', 'E2EG_MIG85_UP_DOWN_UP', 'E2EH75_MIG86_UP_DOWN_UP', 'E2EM_MIG87_UP_DOWN_UP', 'E2EH16_MIG88_UP_DOWN_UP',
     # Campana E2E 2026-11-30, paquete D (test/test_e2e_d_padron_busquedas.sql)
     'E2ED_H24_01_ADMIN_SIN_GRUPOS', 'E2ED_H24_02_COORDINADOR_PADRON_SIN_GRUPOS', 'E2ED_H24_03_DECANO_SIN_GRUPOS', 'E2ED_H24_04_UV_ESTUDIANTE_SIN_GRUPO',
     'E2ED_H59_01_KPI_UNIVERSO_LISTADOS', 'E2ED_H28_01_ESTUDIANTES_TILDES', 'E2ED_H28_02_DOCENTES_ASIGNATURAS_TILDES', 'E2ED_H28_03_PADRON_GRUPO_TILDES',

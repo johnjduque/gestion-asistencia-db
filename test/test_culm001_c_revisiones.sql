@@ -369,10 +369,10 @@ BEGIN TRY
     IF EXISTS (SELECT 1 FROM #c1lt)
         THROW 58236, 'TEST FAILED: C-DB-35 un docente sin grupos no ve revisiones ajenas.', 1;
 
-    -- C-DB-32: el resumen del docente conserva sus columnas y agrega las de C al final
+    -- C-DB-32: el resumen del docente conserva sus columnas y agrega las de C al final (y, E2E H-16, horasPeriodo como ultima)
     DECLARE @cols NVARCHAR(MAX) = (SELECT STRING_AGG(CAST(name AS NVARCHAR(MAX)), N',') WITHIN GROUP (ORDER BY column_ordinal)
         FROM sys.dm_exec_describe_first_result_set(N'EXEC dbo.usp_consultar_resumen_asistencia_grupo_docente_paginado @idUsuarioEjecutor = ''00000000-0000-0000-0000-000000000001'', @idCorrelacion = ''00000000-0000-0000-0000-000000000001'', @idGrupo = ''00000000-0000-0000-0000-000000000001''', NULL, 0));
-    IF @cols IS NULL OR @cols NOT LIKE N'idEstudianteGrupo,idEstudiante,idGrupo,idAsignatura,idPeriodoAcademico,codigoEstadoEstudiante,%,nombreCompletoEstudiante,totalRegistros,tieneAdvertenciaVigente,fechaAdvertenciaUtc,tienePerdidaVigente,fechaPerdidaUtc,idRevisionCancelacion,codigoEstadoRevision,nombreEstadoRevision,requiereAccionDocente,codigoPerfilResolutorActual,accionesPermitidasRevision'
+    IF @cols IS NULL OR @cols NOT LIKE N'idEstudianteGrupo,idEstudiante,idGrupo,idAsignatura,idPeriodoAcademico,codigoEstadoEstudiante,%,nombreCompletoEstudiante,totalRegistros,tieneAdvertenciaVigente,fechaAdvertenciaUtc,tienePerdidaVigente,fechaPerdidaUtc,idRevisionCancelacion,codigoEstadoRevision,nombreEstadoRevision,requiereAccionDocente,codigoPerfilResolutorActual,accionesPermitidasRevision,horasPeriodo'
         THROW 58220, 'TEST FAILED: C-DB-32 el resumen del docente debe conservar sus columnas y agregar las de C al final.', 1;
 
     -- Verificaciones de error con THROW 51000 (el SP corre con XACT_ABORT ON: la transaccion de prueba queda sin posibilidad de escribir,

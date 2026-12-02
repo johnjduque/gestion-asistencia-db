@@ -258,7 +258,7 @@ BEGIN TRY
     CREATE TABLE #est (
         idEstudiante UNIQUEIDENTIFIER, idUsuario UNIQUEIDENTIFIER, numeroIdentificacion BIGINT, nombreCompleto NVARCHAR(250),
         correo NVARCHAR(255), estaActivoUsuario BIT, facultades NVARCHAR(MAX), programas NVARCHAR(MAX), totalGrupos INT, totalRegistros INT,
-        primerNombre NVARCHAR(100), segundoNombre NVARCHAR(100), primerApellido NVARCHAR(100), segundoApellido NVARCHAR(100), tipoIdentificacion NVARCHAR(20));
+        primerNombre NVARCHAR(100), segundoNombre NVARCHAR(100), primerApellido NVARCHAR(100), segundoApellido NVARCHAR(100), tipoIdentificacion NVARCHAR(20), correoConfirmado BIT);
     INSERT #est EXEC dbo.usp_buscar_estudiantes_institucion_paginado @idUsuarioEjecutor = @uAdminDoc, @idCorrelacion = @c, @numeroPagina = 1, @tamanoPagina = 100;
     SET @ok = IIF(EXISTS (SELECT 1 FROM #est)
                   AND NOT EXISTS (SELECT 1 FROM #est e INNER JOIN dbo.Usuario u ON u.id = e.idUsuario

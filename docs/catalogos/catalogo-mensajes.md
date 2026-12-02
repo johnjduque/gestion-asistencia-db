@@ -12,7 +12,7 @@ generated-by: scripts/generar-catalogo-mensajes.ps1
 
 Uso en SP: `EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = '<CODIGO>', @p_param1 = ...`. Los marcadores `{}` / `{0}` se reemplazan con los parámetros. El mensaje técnico se entrega como `DBCODE=<CODIGO>|<texto>` (ver `docs/contracts/DB_BASELINE_CONTRACT.md`).
 
-Total de códigos: **558**.
+Total de códigos: **559**.
 
 ## ACC
 
@@ -514,6 +514,7 @@ Total de códigos: **558**.
 | `PLA_004` | BUSINESS_ERROR | MEDIO | El semestre indicado no pertenece al plan de estudios. | Existencia: no hay dbo.SemestrePlanEstudio del plan con el numero de semestre indicado. | `17_mensajes_plan_estudio.sql` |
 | `PLA_005` | BUSINESS_ERROR | MEDIO | Solo se puede quitar el último semestre del plan de estudios. | Regla: el numero de semestre indicado no es el mayor del plan; la malla debe seguir consecutiva. | `17_mensajes_plan_estudio.sql` |
 | `PLA_006` | BUSINESS_ERROR | MEDIO | El semestre tiene asignaturas asociadas. Reubíquelas o elimínelas primero. | Regla: existe dbo.Asignatura que referencia el dbo.SemestrePlanEstudio a quitar. | `17_mensajes_plan_estudio.sql` |
+| `PLA_007` | BUSINESS_ERROR | MEDIO | El INP del plan debe ser un año (por ejemplo 2027) o un año con su periodo (por ejemplo 20271), entre {} y {}. | Regla E2E H-31: usp_registrar_o_actualizar_plan_estudio recibio un inp que no es YYYY ni YYYYP (periodo 1..PLAN_ESTUDIO/INP_PERIODO_MAXIMO) o cuyo anio esta fuera de [PLAN_ESTUDIO/INP_ANIO_MINIMO, anio actual + PLAN_ESTUDIO/INP_ANIOS_FUTURO]; el plan no se crea ni se modifica. | `87_e2e_plan_inp.sql` |
 
 ## PRM
 

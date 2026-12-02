@@ -49,7 +49,7 @@ CREATE TABLE #estudiantes (
     -- CIERRE-W1B (punto 4): nombres separados, al final del resultset.
     primerNombre NVARCHAR(100), segundoNombre NVARCHAR(100), primerApellido NVARCHAR(100), segundoApellido NVARCHAR(100),
     -- Tipo de documento (codigo corto), al final del resultset.
-    tipoIdentificacion NVARCHAR(20));
+    tipoIdentificacion NVARCHAR(20), correoConfirmado BIT);
 CREATE TABLE #historial (
     idEstudiante UNIQUEIDENTIFIER, idUsuario UNIQUEIDENTIFIER, tipoIdentificacion NVARCHAR(50), numeroIdentificacion BIGINT,
     nombreCompleto NVARCHAR(250), correo NVARCHAR(255), estaActivoUsuario BIT, idFacultad UNIQUEIDENTIFIER, nombreFacultad NVARCHAR(100),

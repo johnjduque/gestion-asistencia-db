@@ -37,7 +37,8 @@ function Invoke-SqlFile {
 }
 
 $escapedLogin = $login.Replace(']', ']]')
-$planInp = 30000 + (Get-Random -Minimum 1 -Maximum 9000)
+# E2E H-31: el INP es YYYY o YYYYP (anio 1990..1999 y periodo 1..3), dentro del rango de PLAN_ESTUDIO/INP_*.
+$planInp = (1990 + (Get-Random -Minimum 0 -Maximum 10)) * 10 + (Get-Random -Minimum 1 -Maximum 4)
 $planId = [guid]::NewGuid().ToString()
 try {
     $setup = Invoke-Sql -User 'sa' -Password $AdminPassword -Query @"
