@@ -211,6 +211,8 @@ PRINT '======================================================================';
 :r /tmp/test/test_e2e_g_datos.sql
 -- E2E 2026-11-30 H-75 (nombres del catalogo con tilde y resolucion sin tildes de area y componente, migracion 86): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_e2e_h75_catalogo.sql
+-- E2E 2026-11-30 Medias de la BD (H-31 rango del INP del plan y H-30 correoConfirmado en el directorio, migracion 87): registro por nombre exacto (DEC-028, sin comodin)
+:r /tmp/test/test_e2e_medias_plan_inp.sql
 -- H-62 (filtro de accion de la auditoria por fragmento, migracion 81): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_h62_auditoria_filtro_accion.sql
 -- CULM-001 / DEC-064 (sesiones manuales: destinatarios y cancelacion por el coordinador, migracion 29): registro por nombre exacto (DEC-028, sin comodin)
