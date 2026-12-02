@@ -579,6 +579,10 @@
     "86_e2e_h75_catalogo": [
       { "objeto": "dbo.usp_resolver_area_componente_asignatura_interno", "contiene": "Latin1_General_CI_AI" }
     ],
+    "88_e2e_h16_horas_periodo": [
+      { "objeto": "dbo.usp_consultar_resumen_asistencia_grupo_docente_paginado", "contiene": "horasPeriodo                   = r.horasPeriodo" },
+      { "objeto": "dbo.usp_consultar_resumen_asistencia_estudiante", "contiene": "horasPeriodo                   = r.horasPeriodo" }
+    ],
     "87_e2e_medias": [
       { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'PLAN_ESTUDIO' AND clave = 'INP_ANIO_MINIMO'" },
       { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'PLA_007'" },
