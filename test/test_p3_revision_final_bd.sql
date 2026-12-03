@@ -389,7 +389,7 @@ BEGIN TRY
     CREATE TABLE #g (id UNIQUEIDENTIFIER, codigo INT, nombre NVARCHAR(100), idAsignatura UNIQUEIDENTIFIER, nombreAsignatura NVARCHAR(100),
         idDocente UNIQUEIDENTIFIER, capacidadMaximaPermitida INT, estudiantesActivos INT, cuposDisponibles INT, grupoEstaHablitado BIT,
         fechaInicioPeriodoAcademico DATETIME2, fechaFinPeriodoAcademico DATETIME2, totalRegistros INT, idProgramaResponsable UNIQUEIDENTIFIER,
-        nombreProgramaResponsable NVARCHAR(50), esResponsable BIT, nombreDocente NVARCHAR(300));
+        nombreProgramaResponsable NVARCHAR(50), esResponsable BIT, nombreDocente NVARCHAR(300), idPeriodoAcademico UNIQUEIDENTIFIER, nombrePeriodoAcademico NVARCHAR(100));
     INSERT #g EXEC dbo.usp_consultar_grupos_paginado @idUsuarioEjecutor = @uCB, @idCorrelacion = @c, @idPeriodoAcademico = @perAct, @tamanoPagina = NULL;
     DECLARE @nombreDocT NVARCHAR(300) = (SELECT nombreCompleto FROM dbo.uv_docente_identidad WHERE id = @docT);
     IF @nombreDocT IS NULL OR NOT EXISTS (SELECT 1 FROM #g WHERE id = @grupoG AND esResponsable = 0 AND nombreDocente = @nombreDocT)
