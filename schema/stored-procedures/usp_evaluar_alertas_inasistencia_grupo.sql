@@ -15,6 +15,8 @@ GO
 -- crea la alerta del tipo cuyo umbral se alcanza (una por matricula y tipo), marca SUPERADA/reactiva y, al cruzar la alerta
 -- que crea revision (perdida), crea una sola revision por matricula. Serializa por grupo con EvaluacionAlertaGrupo (marca de
 -- agua capturada al INICIO, O-8). Ningun SP invoca este motor (N-1).
+-- E2E H-19 (2026-12-03): tras un rechazo del coordinador reabre la revision (PENDIENTE_DOCENTE) si el porcentaje supera estrictamente el del rechazo;
+-- cuenta en revisionesCreadas. Misma tupla y mismas columnas.
 -- Codigos: GEN_002, ALR_001 (deshabilitado, sin escrituras), ALR_002 (umbral invalido), ALR_003 (exito), ALR_006.
 -- ============================================================================
 -- SKILLS-BD lote 10 (2026-11-26): PASO n, IF con BEGIN/END, sin ISNULL (condicion e IF equivalentes) y lecturas sin bloqueo por
@@ -211,6 +213,31 @@ BEGIN
                 porcentajeInasistencia, fechaUtc, idCorrelacion)
             SELECT NEWID(), v.idRevision, NULL, @idEstadoRevisionInicial, N'CREAR', NULL, NULL, NULL, NULL, v.porcentaje, @corte, @idCorrelacionDefecto
             FROM #culmc_rev v;
+
+            -- E2E H-19 (2026-12-03, migracion 94): tras un rechazo del coordinador, la revision vuelve a PENDIENTE_DOCENTE (misma fila: UQ por matricula, nunca
+            -- dos abiertas) solo si el porcentaje actual supera ESTRICTAMENTE el que tenia al rechazarla y sigue en perdida (ufn_revision_cancelacion_reabrible).
+            CREATE TABLE #culmc_reab (idRevision UNIQUEIDENTIFIER NOT NULL, idEstadoAnterior UNIQUEIDENTIFIER NOT NULL, idEstudianteGrupo UNIQUEIDENTIFIER NOT NULL, porcentaje DECIMAL(5,2) NOT NULL);
+            INSERT INTO #culmc_reab (idRevision, idEstadoAnterior, idEstudianteGrupo, porcentaje)
+            SELECT rb.idRevision, rb.idEstadoActual, c.idEstudianteGrupo, c.porcentaje
+            FROM #culmc_cand c CROSS APPLY dbo.ufn_revision_cancelacion_reabrible(c.idEstudianteGrupo, c.porcentaje) rb;
+            UPDATE r SET estado = @idEstadoRevisionInicial, porcentajeCreacion = v.porcentaje, fechaCreacionUtc = @corte, idCorrelacionCreacion = @idCorrelacionDefecto,
+                         codigoDecisionDocente = NULL, motivoDocente = NULL, usuarioDecisionDocente = NULL, porcentajeDecisionDocente = NULL, fechaDecisionDocenteUtc = NULL,
+                         codigoPerfilResolutorActual = NULL, huellaResolutoresActual = NULL, fechaEscalamientoUtc = NULL,
+                         codigoDecisionResolucion = NULL, motivoResolucion = NULL, usuarioResolucion = NULL, codigoPerfilResolucion = NULL,
+                         programaResolucion = NULL, porcentajeResolucion = NULL, fechaResolucionUtc = NULL, fechaActualizacionUtc = @corte
+            FROM dbo.RevisionCancelacion r WITH (UPDLOCK, HOLDLOCK)
+            INNER JOIN #culmc_reab v ON v.idRevision = r.id AND r.estado = v.idEstadoAnterior;
+            DELETE v FROM #culmc_reab v WHERE NOT EXISTS (SELECT 1 FROM dbo.RevisionCancelacion r WHERE r.id = v.idRevision AND r.estado = @idEstadoRevisionInicial);
+            SET @revisionesCreadas = @revisionesCreadas + (SELECT COUNT(1) FROM #culmc_reab);
+            INSERT INTO dbo.RevisionCancelacionHistorial (id, revision, estadoAnterior, estadoNuevo, codigoEvento, motivo, usuarioActor, codigoPerfilActor, codigoPerfilResolutor,
+                porcentajeInasistencia, fechaUtc, idCorrelacion)
+            SELECT NEWID(), v.idRevision, v.idEstadoAnterior, @idEstadoRevisionInicial, N'REABRIR', NULL, NULL, NULL, NULL, v.porcentaje, @corte, @idCorrelacionDefecto
+            FROM #culmc_reab v;
+            INSERT INTO dbo.AuditoriaEvento (id, occurredAt, actorId, actorType, action, resourceType, resourceId, result, correlationId, httpMethod, path, httpStatus, metadata)
+            SELECT NEWID(), SYSDATETIMEOFFSET(), N'SISTEMA', 'SYSTEM', 'REVISION_CANCELACION_REABIERTA', 'RevisionCancelacion', CONVERT(NVARCHAR(36), v.idRevision), 'SUCCESS',
+                   @idCorrelacionDefecto, 'JOB', N'/jobs/alertas-inasistencia', 200,
+                   (SELECT idEstudianteGrupo = v.idEstudianteGrupo, porcentajeInasistencia = v.porcentaje FOR JSON PATH, WITHOUT_ARRAY_WRAPPER)
+            FROM #culmc_reab v;
 
             -- Auditoria (SYSTEM)
             INSERT INTO dbo.AuditoriaEvento (id, occurredAt, actorId, actorType, action, resourceType, resourceId, result, correlationId, httpMethod, path, httpStatus, metadata)
