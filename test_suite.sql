@@ -257,6 +257,8 @@ PRINT '======================================================================';
 :r /tmp/test/test_fix_cierre_002_periodo_no_terminado.sql
 -- VAL-pendientes-john PRU-13 (borde exacto del plazo de reclamo): ultimo minuto valido contra primer minuto vencido, en hora local y con N parametrizado
 :r /tmp/test/test_val_pru13_borde_plazo_reclamo.sql
+-- E2E H-47 (plazo del reclamo: N dias naturales hasta el final del dia N, migracion 91): registro por nombre exacto (DEC-028, sin comodin)
+:r /tmp/test/test_e2e_h47_plazo_reclamo.sql
 -- VAL-pendientes-john PRU-15 (periodo cerrado): tomas, lotes y reclamos de un periodo cerrado => PER_008; doble cierre => PER_009
 :r /tmp/test/test_val_pru15_periodo_cerrado.sql
 -- CIERRE-W1B (directorios de personas con ambito y paginacion): RBAC por perfil exacto, coordinadores paginados del decano y nombres separados
