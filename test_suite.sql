@@ -261,6 +261,8 @@ PRINT '======================================================================';
 :r /tmp/test/test_e2e_h47_plazo_reclamo.sql
 -- E2E H-32/H-33 (grupos del coordinador con periodo, busqueda y filtro por caracter en la base, migracion 92): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_e2e_h32_h33_grupos_periodo_caracter.sql
+-- E2E Medias 2 (mensaje de perdida de las alertas del estudiante, H-16, y nombre Retirado de la matricula, H-25, migracion 93): registro por nombre exacto (DEC-028, sin comodin)
+:r /tmp/test/test_e2e_medias2_alertas_padron.sql
 -- VAL-pendientes-john PRU-15 (periodo cerrado): tomas, lotes y reclamos de un periodo cerrado => PER_008; doble cierre => PER_009
 :r /tmp/test/test_val_pru15_periodo_cerrado.sql
 -- CIERRE-W1B (directorios de personas con ambito y paginacion): RBAC por perfil exacto, coordinadores paginados del decano y nombres separados
