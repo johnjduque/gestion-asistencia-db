@@ -69,8 +69,8 @@ IF OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_consultar_resumen_asistencia_estudiante
    OR OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_crear_asignatura')) LIKE N'%SKILLS-BD integracion (SK-06%'
    OR OBJECT_ID(N'dbo.usp_cerrar_toma_interno', N'P') IS NULL
     THROW 59904, 'TEST FAILED: SKBD_MIG90 el down no devolvio los SP de develop (con H-16 y los nombres de la 89).', 1;
-IF EXISTS (SELECT 1 FROM sys.sql_modules sm
-           WHERE REPLACE(sm.definition, N'antes usp_internal_', N'') LIKE N'%usp[_]internal[_]%')
+-- Llamadas reales (dependencias), no texto: un comentario de develop parte un nombre viejo en dos lineas y la 89 tampoco lo toca.
+IF EXISTS (SELECT 1 FROM sys.sql_expression_dependencies d WHERE d.referenced_entity_name LIKE N'usp[_]internal[_]%')
     THROW 59905, 'TEST FAILED: SKBD_MIG90 tras el down hay modulos que llaman a nombres usp_internal_* retirados por la 89.', 1;
 IF EXISTS (SELECT 1 FROM sys.sql_expression_dependencies d INNER JOIN #vistas90 v ON v.nombre = d.referenced_entity_name COLLATE DATABASE_DEFAULT)
     THROW 59906, 'TEST FAILED: SKBD_MIG90 tras el down hay modulos que dependen de una vista borrada.', 1;

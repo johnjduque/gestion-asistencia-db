@@ -3,6 +3,8 @@
 --   Los lotes reescribieron en schema/ 279 procedimientos (estructura PASO n, DECLARE en cabecera, IF con BEGIN/END, lecturas por
 --   vistas uv_*, TRY/CATCH) y agregaron 32 vistas internas uv_*. Solo deploy_schema.ps1 los instalaba: una BD que se actualiza
 --   con migrar.ps1 se quedaba con los cuerpos anteriores. Esta migracion deja esa BD igual al schema/ integrado:
+--     0. recrea 2 vistas de develop que la cadena de migraciones no actualizaba (uv_resumen_asistencia_estudiante_programa_grupo con
+--        horasPeriodo, uv_usuario_autenticacion sin Usuario.password): sin ellas los SP no compilan en una BD hecha solo con migraciones;
 --     1. crea las 32 vistas nuevas (CREATE OR ALTER, en orden de dependencia entre ellas);
 --     2. recompila los 279 procedimientos con el cuerpo de schema/ (CREATE OR ALTER: conserva los permisos). Incluye los 16 nucleos
 --        que la 89 renombro de usp_internal_<x> a usp_<x>_interno y las correcciones de develop 79 a 88 ya llevadas a los cuerpos
@@ -25,6 +27,71 @@ PRINT 'MIGRACION 90 UP: recompilar objetos de SKILLS-BD (lotes 2 a 16)';
 GO
 IF OBJECT_ID(N'dbo.usp_cerrar_toma_interno', N'P') IS NULL OR OBJECT_ID(N'dbo.usp_internal_cerrar_toma', N'P') IS NOT NULL
     THROW 57900, 'MIGRACION 90: falta aplicar la 89 (renombre de los usp_internal_*).', 1;
+GO
+-- ---------------------------------------------------------------------------- 0. Vistas existentes que la cadena de migraciones no traia
+-- Copia literal de schema/ (igual en develop): una BD construida solo con migraciones (VAL_MDET_06, desde el estado 16) las tiene
+-- sin horasPeriodo o leyendo Usuario.password, y los SP de abajo no compilan contra ellas. En una BD desplegada no cambian nada.
+-- >>> schema/views/uv_resumen_asistencia_estudiante_programa_grupo.sql
+USE [gestionasistenciadb];
+GO
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
+GO
+
+-- CULM-001 B2NM (R9): resumen por (matricula, programa) para los KPI por programa; las columnas son las de
+-- uv_resumen_asistencia_estudiante_grupo (B.2) mas idPrograma, solo para estudiantes con vinculo en ese programa.
+-- ATA D2: horasPeriodo (denominador de la perdida, horas de todas las sesiones del periodo) se propaga AL FINAL.
+CREATE OR ALTER VIEW [dbo].[uv_resumen_asistencia_estudiante_programa_grupo]
+AS
+SELECT  r.idEstudianteGrupo,
+        r.idEstudiante,
+        r.idGrupo,
+        r.idAsignatura,
+        idPrograma = egp.idPrograma,
+        r.idPeriodoAcademico,
+        r.codigoEstadoEstudiante,
+        r.sesionesEjecutadas,
+        r.asistencias,
+        r.faltasSinJustaCausa,
+        r.excusas,
+        r.porcentajeInasistencia,
+        r.codigoPermanencia,
+        r.tomasDictadas,
+        r.horasDictadas,
+        r.horasAsistidas,
+        r.horasFalta,
+        r.horasExcusa,
+        r.horasSinRegistro,
+        r.porcentajeAsistenciaHoras,
+        r.porcentajeExcusaHoras,
+        r.porcentajeSinRegistroHoras,
+        r.porcentajeInasistenciaSesiones,
+        r.umbralAdvertencia,
+        r.umbralPerdida,
+        r.sesionesAsistidas,
+        r.sesionesConFaltaSinJustaCausa,
+        r.sesionesConExcusa,
+        r.horasPeriodo
+FROM    uv_resumen_asistencia_estudiante_grupo r
+INNER JOIN uv_estudiante_grupo_programa egp ON egp.id = r.idEstudianteGrupo
+GO
+-- >>> schema/views/uv_usuario_autenticacion.sql
+USE [gestionasistenciadb];
+GO
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
+GO
+
+CREATE OR ALTER  VIEW [dbo].[uv_usuario_autenticacion]
+AS
+SELECT		idUsuario = u.id,
+			correo = u.correo,
+			correoConfirmado = u.correoConfirmado,
+			estaActivoUsuario = u.estado
+
+FROM		Usuario u
 GO
 -- ---------------------------------------------------------------------------- 1. Vistas nuevas (32)
 -- >>> schema/views/uv_administrador_registro.sql
