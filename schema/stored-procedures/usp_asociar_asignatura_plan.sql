@@ -12,8 +12,11 @@ GO
 -- un programa de la misma institucion (si no, GEN_001) y esta activa (HU074, migracion 58: si no, ASI_010). Reglas de vinculo en usp_asociar_asignatura_plan_interno
 -- (PLA_004, ASI_003, ASI_007). Salida canonica (idCorrelacion, mensajeUsuarioResultado, mensajeTecnicoResultado, estadoResultado).
 -- SKILLS-BD lote 2 (2026-11-25): PASO n, IF con BEGIN/END, plan e institucion por vistas (uv_plan_estudio, uv_programa) y
--- XACT_STATE() en el CATCH.
+-- @@TRANCOUNT en el CATCH.
 -- =============================================================================
+-- SKILLS-BD integracion (SK-06, 2026-12-02): el CATCH revierte con IF @@TRANCOUNT > 0 AND @transaccionPropia = 1 (regla de
+-- AGENTS.md 3.3). Se conserva @transaccionPropia: el SP se ejecuta tambien dentro de la transaccion de un llamador (e INSERT ... EXEC),
+-- y un ROLLBACK sin esa condicion revertiria la transaccion ajena (error 266/3915). Equivale al XACT_STATE() <> 0 anterior.
 CREATE OR ALTER PROCEDURE [dbo].[usp_asociar_asignatura_plan]
 (
     @idAsignatura       UNIQUEIDENTIFIER,
@@ -137,7 +140,7 @@ BEGIN
     END TRY
     BEGIN CATCH
         -- PASO 6: error no controlado (SYS_001); revierte solo la transaccion propia
-        IF @transaccionPropia = 1 AND XACT_STATE() <> 0
+        IF @@TRANCOUNT > 0 AND @transaccionPropia = 1
         BEGIN
             ROLLBACK TRANSACTION;
         END

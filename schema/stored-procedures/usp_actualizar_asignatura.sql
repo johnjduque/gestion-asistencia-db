@@ -6,7 +6,10 @@ SET QUOTED_IDENTIFIER ON;
 GO
 
 -- usp_actualizar_asignatura: actualiza el catalogo de la asignatura y el semestre/caracter de su vinculo en el plan indicado.
--- SKILLS-BD lote 2 (2026-11-25): IF con BEGIN/END, PASO 5/6 y XACT_STATE() en el CATCH (sin cambio de firma ni de resultset).
+-- SKILLS-BD lote 2 (2026-11-25): IF con BEGIN/END, PASO 5/6 y @@TRANCOUNT en el CATCH (sin cambio de firma ni de resultset).
+-- SKILLS-BD integracion (SK-06, 2026-12-02): el CATCH revierte con IF @@TRANCOUNT > 0 AND @transaccionPropia = 1 (regla de
+-- AGENTS.md 3.3). Se conserva @transaccionPropia: el SP se ejecuta tambien dentro de la transaccion de un llamador (e INSERT ... EXEC),
+-- y un ROLLBACK sin esa condicion revertiria la transaccion ajena (error 266/3915). Equivale al XACT_STATE() <> 0 anterior.
 CREATE OR ALTER PROCEDURE [dbo].[usp_actualizar_asignatura]
 (
     @idAsignatura       UNIQUEIDENTIFIER,
@@ -244,7 +247,7 @@ BEGIN
     END TRY
     BEGIN CATCH
         -- PASO 6: error no controlado (SYS_001); revierte solo la transaccion propia
-        IF @transaccionPropia = 1 AND XACT_STATE() <> 0
+        IF @@TRANCOUNT > 0 AND @transaccionPropia = 1
         BEGIN
             ROLLBACK TRANSACTION;
         END

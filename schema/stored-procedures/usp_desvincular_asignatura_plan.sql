@@ -13,9 +13,12 @@ GO
 -- o matriculas activas de esos grupos cuyo unico programa comun con el grupo es este. Si pasa: estaActivo = 0 y
 -- fechaDesvinculacionUtc = ahora (los grupos pasados conservan el programa por la regla S1).
 -- SKILLS-BD lote 2 (2026-11-25): PASO n, IF con BEGIN/END, sin COALESCE (zona horaria por ufn_obtener_parametro), lecturas por
--- vistas (uv_plan_estudio, uv_semestre_plan_estudio, uv_grupo, uv_estudiante_grupo, uv_estudiante_programa), XACT_STATE() en el
+-- vistas (uv_plan_estudio, uv_semestre_plan_estudio, uv_grupo, uv_estudiante_grupo, uv_estudiante_programa), @@TRANCOUNT en el
 -- CATCH. El vinculo activo se comprueba en la tabla con UPDLOCK/HOLDLOCK (excepcion de lecturas con bloqueo).
 -- =============================================================================
+-- SKILLS-BD integracion (SK-06, 2026-12-02): el CATCH revierte con IF @@TRANCOUNT > 0 AND @transaccionPropia = 1 (regla de
+-- AGENTS.md 3.3). Se conserva @transaccionPropia: el SP se ejecuta tambien dentro de la transaccion de un llamador (e INSERT ... EXEC),
+-- y un ROLLBACK sin esa condicion revertiria la transaccion ajena (error 266/3915). Equivale al XACT_STATE() <> 0 anterior.
 CREATE OR ALTER PROCEDURE [dbo].[usp_desvincular_asignatura_plan]
 (
     @idAsignatura       UNIQUEIDENTIFIER,
@@ -161,7 +164,7 @@ BEGIN
     END TRY
     BEGIN CATCH
         -- PASO 6: error no controlado (SYS_001); revierte solo la transaccion propia
-        IF @transaccionPropia = 1 AND XACT_STATE() <> 0
+        IF @@TRANCOUNT > 0 AND @transaccionPropia = 1
         BEGIN
             ROLLBACK TRANSACTION;
         END
