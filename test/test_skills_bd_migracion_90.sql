@@ -1,7 +1,7 @@
 -- SKILLS-BD (integracion 2026-12-02, SK-05): migracion 90 (recompilar objetos de los lotes 2 a 16) up -> down -> up. Lo ejecuta
 -- test/test_skills_bd_migracion_90.ps1 con sqlcmd y la variable MIGDIR. Parte de una BD ya desplegada desde schema/ (deploy_schema.ps1).
 -- Todo ocurre dentro de UNA transaccion que se revierte al final.
---   SKBD_MIG90_UP1_OK       el up sobre la base desplegada no cambia ninguna definicion (texto identico a schema/) y deja las 32 vistas
+--   SKBD_MIG90_UP1_OK       el up (seguido de la 91, que schema/ ya incluye) sobre la base desplegada no cambia ninguna definicion (texto identico a schema/) y deja las 32 vistas
 --                           internas con DENY SELECT (sin GRANT) para rol_asistencias_runtime
 --   SKBD_MIG90_DOWN_OK      el down borra las 32 vistas, devuelve los SP a develop (resumen del estudiante por dbo.Estudiante), ningun modulo
 --                           llama a un usp_internal_* ni depende de una vista borrada
@@ -44,6 +44,15 @@ BEGIN TRANSACTION;
 GO
 :r $(MIGDIR)/90_skills_bd_recompilar_objetos_up.sql
 GO
+-- E2E H-47: schema/ ya incluye la 91 (plazo del reclamo); la 90 deja esos 6 objetos como estaban antes, asi que se aplica la 91 encima.
+:r $(MIGDIR)/91_e2e_h47_plazo_reclamo_up.sql
+GO
+-- E2E H-32/H-33: schema/ tambien incluye la 92 (grupos con periodo y filtro por caracter); se aplica encima de la 91.
+:r $(MIGDIR)/92_e2e_h32_h33_grupos_periodo_caracter_up.sql
+GO
+-- E2E Medias 2: schema/ ya incluye la 93 (alertas de perdida); la 90 deja usp_consultar_alertas_estudiante como antes, asi que se aplica la 93 encima.
+:r $(MIGDIR)/93_e2e_medias2_alertas_padron_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -59,6 +68,13 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
                            AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')))
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
+GO
+-- El down se aplica en orden inverso: primero la 93, luego la 92, la 91 y al final la 90.
+:r $(MIGDIR)/93_e2e_medias2_alertas_padron_down.sql
+GO
+:r $(MIGDIR)/92_e2e_h32_h33_grupos_periodo_caracter_down.sql
+GO
+:r $(MIGDIR)/91_e2e_h47_plazo_reclamo_down.sql
 GO
 :r $(MIGDIR)/90_skills_bd_recompilar_objetos_down.sql
 GO
@@ -79,6 +95,14 @@ GO
 :r $(MIGDIR)/90_skills_bd_recompilar_objetos_up.sql
 GO
 :r $(MIGDIR)/90_skills_bd_recompilar_objetos_up.sql
+GO
+:r $(MIGDIR)/91_e2e_h47_plazo_reclamo_up.sql
+GO
+-- E2E H-32/H-33: schema/ tambien incluye la 92 (grupos con periodo y filtro por caracter); se aplica encima de la 91.
+:r $(MIGDIR)/92_e2e_h32_h33_grupos_periodo_caracter_up.sql
+GO
+-- E2E Medias 2: schema/ ya incluye la 93 (alertas de perdida); la 90 deja usp_consultar_alertas_estudiante como antes, asi que se aplica la 93 encima.
+:r $(MIGDIR)/93_e2e_medias2_alertas_padron_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)

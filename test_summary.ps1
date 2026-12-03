@@ -922,6 +922,36 @@ try {
 catch {
     $resultFailures += "SKL2_MIG78_RUNNER $($_.Exception.Message)"
 }
+# E2E H-47: migracion 91 (plazo del reclamo hasta el final del dia N, up/down/up) en test/test_e2e_h47_migracion_91.ps1.
+try {
+    $e2eH47Mig91Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_h47_migracion_91.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eH47Mig91Output) { Write-Host $line }
+    if ($e2eH47Mig91Output -contains 'TEST_PASS:E2EH47_MIG91_UP_DOWN_UP') { $clientPassed += 'E2EH47_MIG91_UP_DOWN_UP' }
+    else { $resultFailures += 'E2EH47_MIG91_UP_DOWN_UP not reported by test_e2e_h47_migracion_91.ps1' }
+}
+catch {
+    $resultFailures += "E2EH47_MIG91_RUNNER $($_.Exception.Message)"
+}
+# E2E H-32/H-33: migracion 92 (grupos con periodo y filtro por caracter, up/down/up) en test/test_e2e_h32_h33_migracion_92.ps1.
+try {
+    $e2eH32Mig92Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_h32_h33_migracion_92.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eH32Mig92Output) { Write-Host $line }
+    if ($e2eH32Mig92Output -contains 'TEST_PASS:E2EH32_MIG92_UP_DOWN_UP') { $clientPassed += 'E2EH32_MIG92_UP_DOWN_UP' }
+    else { $resultFailures += 'E2EH32_MIG92_UP_DOWN_UP not reported by test_e2e_h32_h33_migracion_92.ps1' }
+}
+catch {
+    $resultFailures += "E2EH32_MIG92_RUNNER $($_.Exception.Message)"
+}
+# E2E Medias 2: migracion 93 (alertas de perdida del estudiante y nombre Retirado, up/down/up) en test/test_e2e_medias2_migracion_93.ps1.
+try {
+    $e2eM2Mig93Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_medias2_migracion_93.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eM2Mig93Output) { Write-Host $line }
+    if ($e2eM2Mig93Output -contains 'TEST_PASS:E2EM2_MIG93_UP_DOWN_UP') { $clientPassed += 'E2EM2_MIG93_UP_DOWN_UP' }
+    else { $resultFailures += 'E2EM2_MIG93_UP_DOWN_UP not reported by test_e2e_medias2_migracion_93.ps1' }
+}
+catch {
+    $resultFailures += "E2EM2_MIG93_RUNNER $($_.Exception.Message)"
+}
 # SKILLS-BD integracion (SK-05): migracion 90 (recompilar los objetos de los lotes 2 a 16, up/down/up) en test/test_skills_bd_migracion_90.ps1.
 try {
     $skbdMig90Output = @(& (Join-Path $PSScriptRoot 'test/test_skills_bd_migracion_90.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
@@ -1204,6 +1234,14 @@ $criticalIds = @(
     'E2EH75_01_NOMBRES_PULIDOS', 'E2EH75_02_COMPONENTE_SIN_TILDES', 'E2EH75_03_AREA_SIN_TILDES', 'E2EH75_04_INEXISTENTE_RECHAZADO', 'E2EH75_TRANCOUNT_ZERO',
     # E2E 2026-11-30 Medias (test/test_e2e_medias_plan_inp.sql): rango del INP del plan (H-31) y correoConfirmado en el directorio (H-30), migracion 87
     'E2EH16_01_HORAS_PERIODO_DOCENTE', 'E2EH16_02_HORAS_PERIODO_ESTUDIANTE', 'E2EH16_03_PORCENTAJE_SOBRE_HORAS_PERIODO', 'E2EH16_TRANCOUNT_ZERO',
+    # E2E H-47 (test/test_e2e_h47_plazo_reclamo.sql): plazo del reclamo de N dias naturales hasta el final del dia N (migracion 91)
+    'E2EH47_01_FN_FIN_DEL_QUINTO_DIA', 'E2EH47_02_SESION_NOCTURNA_DIA_LOCAL', 'E2EH47_03_PARAMETROS_DIAS_Y_ZONA', 'E2EH47_04_SP_BORDE_QUINTO_DIA',
+    'E2EH47_05_SESION_REPROGRAMADA', 'E2EH47_06_VISTA_MUESTRA_N_DIAS', 'E2EH47_TRANCOUNT_ZERO', 'E2EH47_MIG91_UP_DOWN_UP',
+    # E2E H-32/H-33 (test/test_e2e_h32_h33_grupos_periodo_caracter.sql): periodo en el listado de grupos, filtros y caracter en la base (migracion 92)
+    'E2EH32_01_COLUMNAS_PERIODO', 'E2EH32_02_FILTRO_PERIODO', 'E2EH32_03_BUSQUEDA_SIN_TILDES', 'E2EH33_01_FILTRO_CARACTER', 'E2EH33_02_CARACTER_VACIO',
+    'E2EH33_03_CARACTER_DEL_PROGRAMA', 'E2EH32_04_PAGINACION_TOTAL', 'E2EH32_TRANCOUNT_ZERO', 'E2EH32_MIG92_UP_DOWN_UP',
+    # E2E Medias 2 (test/test_e2e_medias2_alertas_padron.sql): mensaje de perdida de las alertas (H-16) y nombre Retirado de la matricula (H-25), migracion 93
+    'E2EM2_H16_01_ADVERTENCIA_EN_PERDIDA_DICE_PERDIDA', 'E2EM2_H16_02_ADVERTENCIA_BAJO_UMBRAL_CONSERVA', 'E2EM2_H25_01_RETIRADA_SE_LLAMA_RETIRADO', 'E2EM2_TRANCOUNT_ZERO', 'E2EM2_MIG93_UP_DOWN_UP',
     'E2EM_H31_01_INP_FUERA_DE_RANGO_RECHAZADO', 'E2EM_H31_02_INP_VALIDO_ACEPTADO', 'E2EM_H31_03_PARAMETRO_INVALIDO_FAIL_CLOSED', 'E2EM_H30_01_CORREO_CONFIRMADO_EN_LISTA_ADMIN', 'E2EM_TRANCOUNT_ZERO',
     # VAL oleada 3: PRU-14 bordes del umbral de horas (test/test_val_umbral_horas_bordes.sql), OBS-03 lista blanca de @idCorrelacion
     # (test/test_val_obs03_id_correlacion.sql) y F12-12 tarea de migracion (test/test_val_migrar.ps1)

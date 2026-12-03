@@ -11,7 +11,7 @@ GO
 -- esta en test_culm001_d1_migraciones.sql). Cada caso corre dentro de UNA transaccion con ROLLBACK final: no deja datos.
 -- Las sesiones se construyen relativas a la fecha LOCAL de hoy (TIEMPO/ZONA_HORARIA_SQLSERVER) para que la prueba no
 -- dependa del dia en que corre. N = ASISTENCIA/DIAS_LIMITE_JUSTIFICACION (5 en la semilla).
---   limite (exclusivo) = medianoche local del dia  fecha-local-de-fin + N + 1
+--   limite (inclusivo, E2E H-47) = 23:59:59.9999999 locales del dia  fecha-local-de-fin + N
 -- ============================================================================
 IF OBJECT_ID('tempdb..#d1_expect') IS NOT NULL DROP PROCEDURE #d1_expect;
 GO
@@ -102,12 +102,12 @@ BEGIN TRY
         (@sAjena, N'QA D1 ajena', @num2, LEFT(REPLACE(CONVERT(VARCHAR(36), NEWID()), '-', ''), 8), 1, @group2, DATEADD(HOUR, -1, @finVencida), @finVencida);
 
     -- ---------------------------------------------------------------- D1-07 funcion (ejemplo de §0 [SUPUESTO-D-01])
-    -- Fin 2026-11-04 08:00 Bogota (13:00 UTC), N = 5 => limite 2026-11-10 00:00 Bogota (05:00 UTC). A las 23:30 locales
+    -- Fin 2026-11-04 08:00 Bogota (13:00 UTC), N = 5 => limite 2026-11-09 23:59:59.9999999 Bogota (2026-11-10 04:59:59.9999999 UTC). A las 23:30 locales
     -- (2026-11-05 04:30 UTC) y a las 21:00 locales (2026-11-05 02:00 UTC) el dia local es el mismo => mismo limite.
     EXEC sys.sp_executesql N'SELECT @r = dbo.ufn_calcular_fecha_limite_justificacion(@fin)', N'@fin DATETIME2(7), @r DATETIME2(7) OUTPUT',
         @fin = '2026-11-04T13:00:00', @r = @limite OUTPUT;
-    SET @esperado = CAST(CAST(DATEADD(DAY, @n + 1, CAST('2026-11-04' AS DATETIME2(7))) AS DATETIME2(7)) AT TIME ZONE @tz AT TIME ZONE 'UTC' AS DATETIME2(7));
-    SET @ok = IIF(@limite = @esperado AND (@n <> 5 OR @limite = '2026-11-10T05:00:00'), 1, 0);
+    SET @esperado = CAST(DATEADD(NANOSECOND, -100, CAST(DATEADD(DAY, @n + 1, CAST('2026-11-04' AS DATETIME2(7))) AS DATETIME2(7))) AT TIME ZONE @tz AT TIME ZONE 'UTC' AS DATETIME2(7));
+    SET @ok = IIF(@limite = @esperado AND (@n <> 5 OR @limite = '2026-11-10T04:59:59.9999999'), 1, 0);
     EXEC #d1_expect 'D1_07_FUNCION_EJEMPLO', @ok;
     EXEC sys.sp_executesql N'SELECT @r = dbo.ufn_calcular_fecha_limite_justificacion(@fin)', N'@fin DATETIME2(7), @r DATETIME2(7) OUTPUT',
         @fin = '2026-11-05T04:30:00', @r = @limite OUTPUT;

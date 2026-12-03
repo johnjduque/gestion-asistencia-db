@@ -33,7 +33,7 @@ SELECT  idAsistencia = a.id,
         esReclamable = CAST(IIF(rc.codigo = N'SJC'
                                 AND sol.idSolicitud IS NULL
                                 AND pc.estaSesionCancelada = 0
-                                AND SYSUTCDATETIME() < lim.fechaLimiteUtc, 1, 0) AS BIT),
+                                AND SYSUTCDATETIME() <= lim.fechaLimiteUtc, 1, 0) AS BIT),
         idEstudiante = eg.estudiante,
         codigoEstadoTomaEstudiante = CAST(CASE rc.codigo WHEN N'AN' THEN N'PRESENTE'
                                                          WHEN N'SJC' THEN N'AUSENTE'

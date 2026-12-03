@@ -11,10 +11,10 @@ GO
 --
 -- Nucleo interno: NO se concede a ningun rol. Valida que la radicacion de una excusa este dentro del plazo de la sesion.
 --   * limite NULL (falta ASISTENCIA/DIAS_LIMITE_JUSTIFICACION o TIEMPO/ZONA_HORARIA_SQLSERVER, o la sesion no existe) => REV_025
---   * SYSUTCDATETIME() >= limite                                                                                       => REV_020
+--   * SYSUTCDATETIME() > limite (limite inclusivo: ultimo instante del dia N; H-47)                                    => REV_020
 -- Devuelve el limite en @fechaLimiteUtc (NULL si no se pudo calcular). Sin escrituras ni transacciones: lo invocan los
 -- SP de radicacion v1 y v2, que deciden el commit o rollback. En exito deja intactos los mensajes y @estadoResultado.
--- REV_020 informa la ULTIMA fecha local admitida (yyyy-MM-dd); su mensaje tecnico lleva instante, limite y N.
+-- REV_020 informa la ULTIMA fecha local admitida (yyyy-MM-dd, la fecha local del limite); su mensaje tecnico lleva instante, limite y N.
 -- ============================================================================
 -- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE en la cabecera (uno por variable), PASO n, fin de la
 -- sesion por uv_sesion_registro (antes, la tabla) y TRY/CATCH que solo relanza (antes, sin TRY; mismo flujo de error).
@@ -58,10 +58,10 @@ BEGIN
         END
 
         -- PASO 3: plazo vencido (REV_020)
-        IF @ahora >= @fechaLimiteUtc
+        IF @ahora > @fechaLimiteUtc
         BEGIN
             SET @dias = CONVERT(NVARCHAR(20), dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'DIAS_LIMITE_JUSTIFICACION'));
-            SET @ultimoDia = CONVERT(NVARCHAR(10), DATEADD(DAY, -1, CAST((@fechaLimiteUtc AT TIME ZONE 'UTC') AT TIME ZONE @zona AS DATE)), 23);
+            SET @ultimoDia = CONVERT(NVARCHAR(10), CAST((@fechaLimiteUtc AT TIME ZONE 'UTC') AT TIME ZONE @zona AS DATE), 23);
             SET @instante = CONVERT(NVARCHAR(40), @ahora, 126);
             SET @limiteTexto = CONVERT(NVARCHAR(40), @fechaLimiteUtc, 126);
             -- El mensaje de usuario usa solo {1} (ultimo dia local); el tecnico usa {1}=instante, {2}=limite, {3}=N.

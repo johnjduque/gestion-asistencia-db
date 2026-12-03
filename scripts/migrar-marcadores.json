@@ -599,6 +599,18 @@
       { "objeto": "dbo.uv_asistencia_registro" },
       { "objeto": "dbo.usp_consultar_resumen_asistencia_estudiante", "contiene": "INNER JOIN dbo.uv_estudiante_identidad e ON e.id = r.idEstudiante" },
       { "objeto": "dbo.usp_crear_asignatura", "contiene": "SKILLS-BD integracion (SK-06, 2026-12-02)" }
+    ],
+    "91_e2e_h47_plazo_reclamo": [
+      { "objeto": "dbo.ufn_calcular_fecha_limite_justificacion_conjunto", "contiene": "DATEADD(NANOSECOND, -100" },
+      { "objeto": "dbo.ufn_calcular_fecha_limite_justificacion", "contiene": "ufn_calcular_fecha_limite_justificacion_conjunto" },
+      { "objeto": "dbo.usp_validar_plazo_justificacion_interno", "contiene": "IF @ahora > @fechaLimiteUtc" }
+    ],
+    "92_e2e_h32_h33_grupos_periodo_caracter": [
+      { "objeto": "dbo.usp_consultar_grupos_paginado", "contiene": "@caracterNormalizado" }
+    ],
+    "93_e2e_medias2_alertas_padron": [
+      { "objeto": "dbo.usp_consultar_alertas_estudiante", "contiene": "tp.codigoMensajeUsuario" },
+      { "tabla": "dbo.EstadoEstudianteGrupo", "donde": "nombre = N'Retirado'" }
     ]
   }
 }
