@@ -607,6 +607,10 @@
     ],
     "92_e2e_h32_h33_grupos_periodo_caracter": [
       { "objeto": "dbo.usp_consultar_grupos_paginado", "contiene": "@caracterNormalizado" }
+    ],
+    "93_e2e_medias2_alertas_padron": [
+      { "objeto": "dbo.usp_consultar_alertas_estudiante", "contiene": "tp.codigoMensajeUsuario" },
+      { "tabla": "dbo.EstadoEstudianteGrupo", "donde": "nombre = N'Retirado'" }
     ]
   }
 }
