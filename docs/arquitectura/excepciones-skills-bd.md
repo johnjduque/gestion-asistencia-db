@@ -137,6 +137,21 @@ Decisión de John (2026-11-26): dejar la vista como está y documentar la excepc
   `test/test_culm001_a_correcciones.sql` (F-A-S03);
 - la institución es una sola en la UCO; si algún día hay varias, se necesitará guardar la institución del decano para cerrar este caso.
 
+## E10. Rollback del CATCH condicionado a la transacción propia
+
+**Regla afectada:** AGENTS.md §3.3 (`IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;` en el CATCH).
+
+**Por qué:** `usp_crear_asignatura`, `usp_actualizar_asignatura`, `usp_desvincular_asignatura_plan` y `usp_asociar_asignatura_plan` abren
+su transacción solo si no hay una (`IF @@TRANCOUNT = 0 BEGIN TRANSACTION; SET @transaccionPropia = 1;`), porque también corren dentro
+de la transacción de un llamador (por ejemplo, la carga masiva o un `INSERT ... EXEC`). Un `ROLLBACK` incondicional revertiría la
+transacción ajena y daría los errores 266 o 3915. Integración SKILLS-BD del 2026-12-02 (SK-06): el CATCH usa
+`IF @@TRANCOUNT > 0 AND @transaccionPropia = 1 ROLLBACK TRANSACTION;` (antes `@transaccionPropia = 1 AND XACT_STATE() <> 0`, equivalente).
+
+**Condiciones:**
+- la guarda `@@TRANCOUNT > 0` va siempre; `@transaccionPropia` solo restringe el rollback a la transacción que abrió el SP;
+- con transacción del llamador el SP no confirma ni revierte: devuelve `SYS_001` y el llamador decide;
+- la migración 90 (`90_skills_bd_recompilar_objetos`) lleva estos cuerpos a las BD que se actualizan con `migrar.ps1`.
+
 ## Lo que ya no es excepción
 
-- **Familia `usp_internal_*`:** renombrada a `usp_..._interno` en el lote 2 (decisión de John, D3). La migración 78 retira los nombres viejos.
+- **Familia `usp_internal_*`:** renombrada a `usp_..._interno` en el lote 2 (decisión de John, D3). La migración 89 (numerada 78 en la rama) retira los nombres viejos.

@@ -922,6 +922,16 @@ try {
 catch {
     $resultFailures += "SKL2_MIG78_RUNNER $($_.Exception.Message)"
 }
+# SKILLS-BD integracion (SK-05): migracion 90 (recompilar los objetos de los lotes 2 a 16, up/down/up) en test/test_skills_bd_migracion_90.ps1.
+try {
+    $skbdMig90Output = @(& (Join-Path $PSScriptRoot 'test/test_skills_bd_migracion_90.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $skbdMig90Output) { Write-Host $line }
+    if ($skbdMig90Output -contains 'TEST_PASS:SKBD_MIG90_UP_DOWN_UP') { $clientPassed += 'SKBD_MIG90_UP_DOWN_UP' }
+    else { $resultFailures += 'SKBD_MIG90_UP_DOWN_UP not reported by test_skills_bd_migracion_90.ps1' }
+}
+catch {
+    $resultFailures += "SKBD_MIG90_RUNNER $($_.Exception.Message)"
+}
 # SKILLS-BD lote 1 (2026-11-25): pruebas de concurrencia real que antes solo se corrian a mano.
 #   T-091-13: dos vinculos simultaneos del mismo (docente, programa) => uno OK y otro DOC_006 (test/test_docente_programa_concurrencia.ps1).
 #   test/test_lb004d_concurrency.ps1 queda MANUAL: depende del tiempo y en el runner de GitHub fallo D2-11 de forma intermitente.
@@ -1447,7 +1457,7 @@ $criticalIds = @(
     'SKL1_S02_ASOCIAR_INSERTA_Y_REACTIVA', 'SKL1_S03_CERRAR_TOMA', 'SKL1_TRANCOUNT_ZERO',
     # SKILLS-BD lote 2 2026-11-25 (test/test_skills_lote2_caracterizacion.sql; migracion 89 en test/test_skills_lote2_migracion_78.ps1)
     'SKL2_N01_NOMBRES_INTERNOS', 'SKL2_R01_RESOLVER_TOKEN_ASISTENCIA', 'SKL2_R02_RESOLVER_TOKEN_MATRICULA', 'SKL2_R03_RESUMEN_SESIONES_DOCENTE',
-    'SKL2_R04_RADICAR_V4_SIN_TOMA', 'SKL2_R05_CONTACTO_NOTIFICACION', 'SKL2_R06_RECHAZOS_LECTURA', 'SKL2_TRANCOUNT_ZERO', 'SKL2_MIG78_UP_DOWN_UP',
+    'SKL2_R04_RADICAR_V4_SIN_TOMA', 'SKL2_R05_CONTACTO_NOTIFICACION', 'SKL2_R06_RECHAZOS_LECTURA', 'SKL2_TRANCOUNT_ZERO', 'SKL2_MIG78_UP_DOWN_UP', 'SKBD_MIG90_UP_DOWN_UP',
     # SKILLS-BD lote 3 2026-11-25 (test/test_skills_lote3_caracterizacion.sql)
     'SKL3_N01_ESTRUCTURA', 'SKL3_R01_MENSAJE_CATALOGO', 'SKL3_R02_CONTEXTO_EJECUTOR', 'SKL3_R03_VALIDAR_CORRELACION', 'SKL3_R04_VALIDADORES_USUARIO',
     'SKL3_R05_ACTUALIZAR_DATOS', 'SKL3_R06_CAMBIAR_ESTADO', 'SKL3_R07_CORREGIR_DOCUMENTO', 'SKL3_R08_CORREGIR_IDENTIDAD', 'SKL3_R09_PERFIL_POR_ROL',

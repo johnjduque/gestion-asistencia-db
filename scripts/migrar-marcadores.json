@@ -593,6 +593,12 @@
       { "objeto": "dbo.usp_cerrar_toma_interno" },
       { "objeto": "dbo.usp_cerrar_toma_asistencia", "contiene": "usp_cerrar_toma_interno" },
       { "objeto": "dbo.usp_registrar_estudiante_en_grupo_interno", "contiene": "usp_reactivar_matricula_retirada_interno" }
+    ],
+    "90_skills_bd_recompilar_objetos": [
+      { "objeto": "dbo.uv_toma_asistencia_registro" },
+      { "objeto": "dbo.uv_asistencia_registro" },
+      { "objeto": "dbo.usp_consultar_resumen_asistencia_estudiante", "contiene": "INNER JOIN dbo.uv_estudiante_identidad e ON e.id = r.idEstudiante" },
+      { "objeto": "dbo.usp_crear_asignatura", "contiene": "SKILLS-BD integracion (SK-06, 2026-12-02)" }
     ]
   }
 }
