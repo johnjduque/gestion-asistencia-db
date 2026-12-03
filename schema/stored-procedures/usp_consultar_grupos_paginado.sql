@@ -27,6 +27,11 @@ GO
 -- BD-9 (2026-11-22, cambio aditivo): nombreDocente AL FINAL = nombre completo del titular del grupo (uv_docente_identidad), para que el
 -- coordinador de OTRO programa de un grupo compartido vea al titular aunque este no este vinculado a su programa (NULL si no hay titular).
 --
+-- E2E H-32 / H-33 (migracion 92, cambios aditivos): @codigoCaracter AL FINAL de los parametros filtra por el caracter de la asignatura en los
+-- planes de los programas que coordina el ejecutor (el mismo codigo que usp_consultar_asignaturas_coordinador_paginado); idPeriodoAcademico y
+-- nombrePeriodoAcademico AL FINAL del resultset (despues de nombreDocente) para que las pantallas muestren y filtren por periodo.
+-- La busqueda de texto (nombre del grupo, codigo o asignatura) ya no distingue tildes ni mayusculas.
+--
 -- SESSION_CONTEXT es estado de la conexion fisica: este SP captura el contexto
 -- previo, aplica el del usuario ejecutor solo durante la consulta y SIEMPRE
 -- restaura el previo (en exito y ante excepcion).
@@ -41,7 +46,8 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_grupos_paginado]
     @idAsignatura       UNIQUEIDENTIFIER = NULL,
     @filtroTexto        NVARCHAR(100)    = NULL,
     @numeroPagina       INT              = 1,
-    @tamanoPagina       INT              = 10
+    @tamanoPagina       INT              = 10,
+    @codigoCaracter     NVARCHAR(50)     = NULL
 )
 AS
     -- 1. Normalizacion de parametros con funciones de catalogo (sin valores quemados ni ISNULL)
@@ -56,6 +62,9 @@ AS
 
     -- Normalizacion de filtro de texto
     DECLARE @filtroNormalizado NVARCHAR(102) = IIF(TRIM(@filtroTexto) IS NULL OR TRIM(@filtroTexto) = '', NULL, CONCAT('%', TRIM(@filtroTexto), '%'));
+
+    -- Normalizacion del caracter (vacio = sin filtro)
+    DECLARE @caracterNormalizado NVARCHAR(50) = NULLIF(TRIM(@codigoCaracter), N'');
 
     -- 2. Variables de diagnostico y validacion
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
@@ -118,8 +127,11 @@ BEGIN
             CAST(IIF(pr.idPrograma IS NOT NULL
                      AND EXISTS (SELECT 1 FROM dbo.ufn_programas_coordinador(@idUsuarioDefecto) cp WHERE cp.idPrograma = pr.idPrograma),
                      1, 0) AS BIT) AS esResponsable,
-            di.nombreCompleto AS nombreDocente
+            di.nombreCompleto AS nombreDocente,
+            g.idPeriodoAcademico,
+            per.nombre AS nombrePeriodoAcademico
         FROM dbo.uv_auth_grupo g
+        INNER JOIN dbo.uv_periodo_academico per ON per.id = g.idPeriodoAcademico
         LEFT JOIN dbo.uv_docente_identidad di ON di.id = g.idDocente
         OUTER APPLY (SELECT TOP (1) r.idPrograma, nombre = p.nombrePrograma
                      FROM dbo.ufn_programas_grupo_responsable(g.id) r
@@ -132,6 +144,14 @@ BEGIN
                 OR g.nombre COLLATE Latin1_General_100_CI_AI LIKE @filtroNormalizado
                 OR g.codigo LIKE @filtroNormalizado
                 OR g.nombreAsignatura COLLATE Latin1_General_100_CI_AI LIKE @filtroNormalizado
+            )
+            AND (
+                @caracterNormalizado IS NULL
+                OR EXISTS (SELECT 1
+                           FROM dbo.uv_asignatura_plan_estudio v
+                           INNER JOIN dbo.uv_grupo_programa gp ON gp.idGrupo = g.id AND gp.idPrograma = v.idPrograma
+                           INNER JOIN dbo.ufn_programas_coordinador(@idUsuarioDefecto) cp ON cp.idPrograma = v.idPrograma
+                           WHERE v.idAsignatura = g.idAsignatura AND v.estaActivoVinculo = 1 AND v.codigoCaracter = @caracterNormalizado)
             )
         ORDER BY g.nombreAsignatura ASC, g.codigo ASC, g.id ASC
         OFFSET @offset ROWS

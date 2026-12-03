@@ -604,6 +604,9 @@
       { "objeto": "dbo.ufn_calcular_fecha_limite_justificacion_conjunto", "contiene": "DATEADD(NANOSECOND, -100" },
       { "objeto": "dbo.ufn_calcular_fecha_limite_justificacion", "contiene": "ufn_calcular_fecha_limite_justificacion_conjunto" },
       { "objeto": "dbo.usp_validar_plazo_justificacion_interno", "contiene": "IF @ahora > @fechaLimiteUtc" }
+    ],
+    "92_e2e_h32_h33_grupos_periodo_caracter": [
+      { "objeto": "dbo.usp_consultar_grupos_paginado", "contiene": "@caracterNormalizado" }
     ]
   }
 }
