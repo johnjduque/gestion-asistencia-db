@@ -10,8 +10,11 @@ GO
 --
 -- Version en linea (funcion de tabla de una sola sentencia) de ufn_calcular_fecha_limite_justificacion: misma regla y mismo
 -- resultado (CULM-001 D.1, HU026B; CONTRACT §0 [SUPUESTO-D-01], §2.2). Devuelve una fila con fechaLimiteUtc:
---   limite EXCLUSIVO (UTC) = medianoche local (TIEMPO/ZONA_HORARIA_SQLSERVER) del dia
---   fecha local de fin de la sesion + N + 1,   N = ASISTENCIA/DIAS_LIMITE_JUSTIFICACION.
+--   limite INCLUSIVO (UTC) = ultimo instante (23:59:59.9999999) del dia local (TIEMPO/ZONA_HORARIA_SQLSERVER)
+--   fecha local de fin de la sesion + N,   N = ASISTENCIA/DIAS_LIMITE_JUSTIFICACION.
+-- E2E H-47 (migracion 91): antes devolvia la medianoche local del dia N + 1 (limite exclusivo), que las pantallas y el aviso por
+-- correo mostraban como un dia mas (6 con N = 5). Ahora devuelve el ultimo instante valido: se admite mientras SYSUTCDATETIME() <= limite.
+-- Es el UNICO calculo del plazo: la funcion escalar delega aqui.
 -- NULL si @fechaHoraFinSesionUtc es NULL, si N falta, es vacio, no es entero o es negativo, si la zona falta, es vacia o no
 -- existe en sys.time_zone_info, o si el limite se sale del rango de DATE.
 --
@@ -24,7 +27,7 @@ GO
 -- La zona invalida se reemplaza por 'UTC' antes de AT TIME ZONE (que fallaria con un nombre inexistente); el resultado de
 -- esa rama se descarta porque zonaValida = 0 devuelve NULL.
 -- Sin escrituras. Uso: CROSS APPLY dbo.ufn_calcular_fecha_limite_justificacion_conjunto(s.fechaHoraFin) lim.
--- La funcion escalar se conserva sin cambios para los llamadores de un solo valor; test_perf_estudiante_mis_materias.sql
+-- La funcion escalar se conserva para los llamadores de un solo valor y delega aqui; test_perf_estudiante_mis_materias.sql
 -- comprueba que las dos den el mismo resultado.
 -- ============================================================================
 
@@ -45,7 +48,7 @@ RETURN
 SELECT  fechaLimiteUtc = CAST(CASE
                 WHEN @fechaHoraFinSesionUtc IS NULL OR cfg.dias IS NULL OR cfg.zonaValida = 0 THEN NULL
                 WHEN cfg.dias + 1 > DATEDIFF(DAY, loc.fechaLocalFin, CAST('9999-12-30' AS DATE)) THEN NULL
-                ELSE (CAST(DATEADD(DAY, cfg.dias + 1, loc.fechaLocalFin) AS DATETIME2(7)) AT TIME ZONE cfg.zona) AT TIME ZONE 'UTC'
+                ELSE (DATEADD(NANOSECOND, -100, CAST(DATEADD(DAY, cfg.dias + 1, loc.fechaLocalFin) AS DATETIME2(7))) AT TIME ZONE cfg.zona) AT TIME ZONE 'UTC'
             END AS DATETIME2(7))
 FROM (
         SELECT  dias = CASE WHEN txt.textoDias = N'' OR TRY_CAST(txt.textoDias AS INT) < 0 THEN NULL

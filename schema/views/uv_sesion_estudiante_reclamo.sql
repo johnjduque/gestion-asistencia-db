@@ -7,9 +7,9 @@ GO
 
 -- CULM-001 D.1 (CONTRACT §2.2, DEC-044 (2); HU026B): una fila por (sesion, matricula del estudiante) con la fecha limite
 -- para justificar. Sobre uv_sesion_v2 + uv_sesion_estado (B.1) + uv_estudiante_grupo; uv_sesion (congelada) no se toca.
---   fechaLimiteJustificacionUtc = ufn_calcular_fecha_limite_justificacion_conjunto(fechaHoraFin)  (limite exclusivo; NULL si falta
+--   fechaLimiteJustificacionUtc = ufn_calcular_fecha_limite_justificacion_conjunto(fechaHoraFin)  (limite inclusivo: ultimo instante del dia N; NULL si falta
 --                                 ASISTENCIA/DIAS_LIMITE_JUSTIFICACION o TIEMPO/ZONA_HORARIA_SQLSERVER)
---   plazoJustificacionVigente   = 1 solo si la sesion NO esta cancelada y SYSUTCDATETIME() < limite
+--   plazoJustificacionVigente   = 1 solo si la sesion NO esta cancelada y SYSUTCDATETIME() <= limite
 -- idAsignatura, codigo, numeroSemana, codigoGrupo, nombreGrupo y codigoEstadoEstudiante completan las columnas que hoy
 -- entrega la consulta de sesiones de la materia y permiten al SP filtrar la matricula inscrita.
 -- CULM-001 / DEC-065 (2): el estudiante solo ve las sesiones sin solicitud (generadas y manuales anteriores) y las extraordinarias
@@ -33,7 +33,7 @@ SELECT  idSesion = s.id,
         estaCancelada = se.estaCancelada,
         fechaLimiteJustificacionUtc = lim.fechaLimiteUtc,
         plazoJustificacionVigente = CAST(IIF(se.estaCancelada = 0 AND lim.fechaLimiteUtc IS NOT NULL
-                                             AND SYSUTCDATETIME() < lim.fechaLimiteUtc, 1, 0) AS BIT)
+                                             AND SYSUTCDATETIME() <= lim.fechaLimiteUtc, 1, 0) AS BIT)
 FROM    dbo.uv_sesion_v2 s
 INNER JOIN dbo.uv_sesion_estado se
 ON      se.idSesion = s.id
