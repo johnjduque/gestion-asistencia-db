@@ -15,6 +15,8 @@ GO
 -- activo en algun programa de la facultad, contados una sola vez aunque esten en varios programas).
 -- BD-7 (2026-11-22): columna AL FINAL horasPeriodo = base real del porcentaje (ATA D2): porcentajeAusentismo = 100 x horasFalta / horasPeriodo. La etiqueta
 -- de la interfaz debe decir 'X h de falta sobre Y h del periodo' con horasPeriodo; horasDictadas es solo lo dictado hasta hoy.
+-- E2E H-17 (2026-12-03, migracion 94): columna AL FINAL estudiantesCanceladosInasistencia = personas de la facultad con al menos una matricula
+-- en estado MATRICULA/ESTADO_CANCELADA_INASISTENCIA en el periodo resuelto. No entran en 'En perdida' (esa cifra sigue contando solo matriculas activas).
 -- ============================================================================
 -- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera (los que dependen del ambito resuelto se asignan con SET en su paso) y
 -- TRY/CATCH de lectura que relanza. Mismas consultas y mismas pistas de consulta. Mismo resultado.
@@ -33,6 +35,8 @@ AS
     DECLARE @programas INT;
     DECLARE @coordinadores INT;
     DECLARE @docentes INT;
+    DECLARE @cancelados INT = 0;
+    DECLARE @codigoCancelada NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_CANCELADA_INASISTENCIA') AS NVARCHAR(10));
     DECLARE @ausentismo DECIMAL(5,2);
 BEGIN
     SET NOCOUNT ON;
@@ -85,6 +89,13 @@ BEGIN
             FROM    dbo.uv_grupo g
             WHERE   EXISTS (SELECT 1 FROM dbo.uv_grupo_programa gp INNER JOIN dbo.uv_programa p ON p.id = gp.idPrograma
                             WHERE gp.idGrupo = g.id AND p.idFacultad = @idFacultad) AND g.idPeriodoAcademico = @idPeriodo AND g.grupoEstaHablitado = 1;
+
+            -- E2E H-17: personas (no matriculas) con alguna matricula cancelada por inasistencia en el periodo, de los programas de la facultad
+            SELECT  @cancelados = COUNT(DISTINCT egp.idEstudiante)
+            FROM    dbo.uv_estudiante_grupo_programa egp
+            INNER JOIN dbo.uv_programa p ON p.id = egp.idPrograma
+            INNER JOIN dbo.uv_grupo g ON g.id = egp.idGrupo
+            WHERE   p.idFacultad = @idFacultad AND g.idPeriodoAcademico = @idPeriodo AND egp.codigoEstadoEstudiante = @codigoCancelada;
         END
 
         -- CULM-001 B.2 (CONTRACT §2.9, DEC-012/DEC-024): ausentismo por horas = 100 * Sigma horasFalta / Sigma horasDictadas de las
@@ -119,7 +130,8 @@ BEGIN
             horasFalta = @horasFalta,
             totalCoordinadores = @coordinadores,
             totalDocentes = @docentes,
-            horasPeriodo = @horasPeriodo
+            horasPeriodo = @horasPeriodo,
+            estudiantesCanceladosInasistencia = @cancelados
         FROM dbo.uv_facultad f
         LEFT JOIN dbo.uv_periodo_academico pa ON pa.id = @idPeriodo
         WHERE f.id = @idFacultad;

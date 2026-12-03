@@ -16,6 +16,8 @@ GO
 -- programadas, vencidas y futuras; sin canceladas ni solicitudes no aprobadas). horasDictadas se sigue mostrando como lo dictado hasta hoy.
 -- BD-7 (2026-11-22): columna AL FINAL horasPeriodo = la base real del porcentaje: porcentajeAusentismo = ROUND(100 x horasFalta / horasPeriodo, 2). La
 -- etiqueta de la interfaz debe decir 'X h de falta sobre Y h del periodo' con horasPeriodo (no horasDictadas, que es solo lo dictado hasta hoy).
+-- E2E H-17 (2026-12-03, migracion 94): columna AL FINAL estudiantesCanceladosInasistencia = personas del programa con al menos una matricula en
+-- estado MATRICULA/ESTADO_CANCELADA_INASISTENCIA en el periodo (0 si no hay). No cuentan como 'En perdida'.
 -- ============================================================================
 -- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE en la cabecera (uno por variable), PASO n y TRY/CATCH de lectura que relanza (antes, sin TRY).
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
@@ -29,6 +31,7 @@ AS
     DECLARE @idFacultad UNIQUEIDENTIFIER;
     DECLARE @idPeriodo UNIQUEIDENTIFIER;
     DECLARE @codigoInscrita NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_INSCRITA') AS NVARCHAR(10));
+    DECLARE @codigoCancelada NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_CANCELADA_INASISTENCIA') AS NVARCHAR(10));
 BEGIN
     SET NOCOUNT ON;
 
@@ -69,6 +72,14 @@ BEGIN
             WHERE   p.idFacultad = @idFacultad AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante = @codigoInscrita
             GROUP BY r.idPrograma
         ),
+        cancelados AS (
+            SELECT  egp.idPrograma, personas = COUNT(DISTINCT egp.idEstudiante)
+            FROM    dbo.uv_estudiante_grupo_programa egp
+            INNER JOIN dbo.uv_programa p ON p.id = egp.idPrograma
+            INNER JOIN dbo.uv_grupo g ON g.id = egp.idGrupo
+            WHERE   p.idFacultad = @idFacultad AND g.idPeriodoAcademico = @idPeriodo AND egp.codigoEstadoEstudiante = @codigoCancelada
+            GROUP BY egp.idPrograma
+        ),
         resultado AS (
             SELECT
                 idPrograma = p.id,
@@ -83,15 +94,18 @@ BEGIN
                 porcentajeAusentismo = CAST(IIF(ISNULL(a.horasPeriodo, 0) = 0, NULL, ROUND(100.0 * a.horasFalta / a.horasPeriodo, 2)) AS DECIMAL(5,2)),
                 horasDictadas = CAST(ISNULL(a.horasDictadas, 0) AS DECIMAL(12,2)),
                 horasFalta = CAST(ISNULL(a.horasFalta, 0) AS DECIMAL(12,2)),
-                horasPeriodo = CAST(ISNULL(a.horasPeriodo, 0) AS DECIMAL(12,2))
+                horasPeriodo = CAST(ISNULL(a.horasPeriodo, 0) AS DECIMAL(12,2)),
+                estudiantesCanceladosInasistencia = ISNULL(x.personas, 0)
             FROM dbo.uv_programa p
             LEFT JOIN conteo c ON c.idPrograma = p.id
             LEFT JOIN asistencia a ON a.idPrograma = p.id
+            LEFT JOIN cancelados x ON x.idPrograma = p.id
             WHERE p.idFacultad = @idFacultad
         )
         -- PASO 4: retorno ordenado por ausentismo
         SELECT idPrograma, nombrePrograma, estaActivoPrograma, totalEstudiantes, estudiantesRiesgo, estudiantesPerdida,
-               tasaRetencion, sesionesEjecutadas, faltasSinJustaCausa, porcentajeAusentismo, horasDictadas, horasFalta, horasPeriodo
+               tasaRetencion, sesionesEjecutadas, faltasSinJustaCausa, porcentajeAusentismo, horasDictadas, horasFalta, horasPeriodo,
+               estudiantesCanceladosInasistencia
         FROM resultado
         ORDER BY IIF(porcentajeAusentismo IS NULL, 1, 0) ASC, porcentajeAusentismo DESC, nombrePrograma ASC, idPrograma ASC;
     END TRY
