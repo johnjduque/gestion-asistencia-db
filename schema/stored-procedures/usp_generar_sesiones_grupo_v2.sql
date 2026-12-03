@@ -13,9 +13,9 @@ GO
 -- Fase 1: INSERT INTO @resultadoGeneracion EXEC dbo.usp_generar_sesiones_grupo (congelado: su texto no cambia ni se
 --         invoca de otra forma). Sus errores de negocio (RBAC, titularidad, horarios, fechas, zona) ocurren antes de su
 --         BEGIN TRANSACTION y no hacen ROLLBACK: su tupla llega intacta y se devuelve tal cual (paridad con el v1).
--- Fase 2: transaccion propia o SAVE TRANSACTION sp_generar_sesiones_v2 -> usp_internal_aplicar_festivos_grupo
+-- Fase 2: transaccion propia o SAVE TRANSACTION sp_generar_sesiones_v2 -> usp_aplicar_festivos_grupo_interno
 --         (@soloFuturas = 0: toda sesion del grupo en festivo nace cancelada; las que tienen asistencia se reportan).
---         DEC-081: luego usp_internal_cancelar_sesiones_receso (dias de receso del periodo; no cambia las columnas del resultado).
+--         DEC-081: luego usp_cancelar_sesiones_receso_interno (dias de receso del periodo; no cambia las columnas del resultado).
 --         Exito: mensaje del SP congelado (GEN_004) + conteos.
 -- CATCH (R2-1): la reversion depende solo de @@TRANCOUNT a la entrada (@trancountEntrada):
 --   * = 0: ROLLBACK si @@TRANCOUNT > 0 y tupla SYS_001 con ufn_obtener_detalle_error (traduce el 3915 del ROLLBACK
@@ -25,6 +25,7 @@ GO
 -- Las dos fases son idempotentes: si la segunda falla, repetir la llamada completa deja el estado correcto.
 -- Como usa INSERT ... EXEC, este SP no puede anidarse en otro INSERT ... EXEC (error 8164).
 -- ============================================================================
+-- SKILLS-BD lote 13 (2026-11-26): PASO n e IF con BEGIN/END. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_generar_sesiones_grupo_v2]
 (
     @idGrupo           UNIQUEIDENTIFIER,
@@ -60,7 +61,7 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        -- FASE 1: generacion con el SP congelado
+        -- PASO 1 (fase 1): generacion con el SP congelado
         INSERT INTO @resultadoGeneracion (idCorrelacion, mensajeUsuarioResultado, mensajeTecnicoResultado, estadoResultado)
         EXEC dbo.usp_generar_sesiones_grupo @idGrupo = @idGrupo, @idCorrelacion = @idCorrelacion, @idUsuarioEjecutor = @idUsuarioEjecutor;
 
@@ -71,7 +72,7 @@ BEGIN
             @estadoResultado = r.estadoResultado
         FROM @resultadoGeneracion r;
 
-        -- FASE 2: festivos de las sesiones del grupo (solo si la fase 1 fue exitosa)
+        -- PASO 2 (fase 2): festivos de las sesiones del grupo (solo si la fase 1 fue exitosa)
         IF @estadoResultado = 1
         BEGIN
             IF @@TRANCOUNT = 0
@@ -80,9 +81,11 @@ BEGIN
                 SET @transaccionPropia = 1;
             END
             ELSE
+            BEGIN
                 SAVE TRANSACTION sp_generar_sesiones_v2;
+            END
 
-            EXEC dbo.usp_internal_aplicar_festivos_grupo
+            EXEC dbo.usp_aplicar_festivos_grupo_interno
                 @idGrupo = @idGrupoDefecto,
                 @soloFuturas = 0,
                 @idCorrelacion = @idCorrelacionDefecto,
@@ -94,11 +97,14 @@ BEGIN
                 @estadoResultado = @estadoFase2 OUTPUT;
 
             IF XACT_STATE() = -1
+            BEGIN
                 THROW 51000, @mensajeTecnicoFase2, 1;
+            END
 
-            -- DEC-081: dias de receso academico del periodo, justo despues de los festivos (un festivo ya aplicado gana)
+            -- PASO 3 (DEC-081): dias de receso academico del periodo, justo despues de los festivos (un festivo ya aplicado gana)
             IF XACT_STATE() = 1 AND @estadoFase2 = 1
-                EXEC dbo.usp_internal_cancelar_sesiones_receso
+            BEGIN
+                EXEC dbo.usp_cancelar_sesiones_receso_interno
                     @idGrupo = @idGrupoDefecto,
                     @idReceso = NULL,
                     @soloFuturas = 0,
@@ -109,10 +115,14 @@ BEGIN
                     @mensajeUsuarioResultado = @mensajeUsuarioFase2 OUTPUT,
                     @mensajeTecnicoResultado = @mensajeTecnicoFase2 OUTPUT,
                     @estadoResultado = @estadoFase2 OUTPUT;
+            END
 
             IF XACT_STATE() = -1
+            BEGIN
                 THROW 51000, @mensajeTecnicoFase2, 1;
+            END
 
+            -- PASO 4: resultado de la fase 2 y confirmacion de la transaccion propia
             IF @estadoFase2 = 0
             BEGIN
                 -- Rechazo del nucleo sin escrituras: se informa su mensaje (la fase 1 ya quedo aplicada e idempotente)
@@ -127,11 +137,16 @@ BEGIN
         END
     END TRY
     BEGIN CATCH
+        -- PASO 5: error: con transaccion del llamador relanza; si no, revierte y responde SYS_001
         IF @trancountEntrada > 0
+        BEGIN
             THROW;
+        END
 
         IF @@TRANCOUNT > 0
+        BEGIN
             ROLLBACK TRANSACTION;
+        END
 
         EXEC dbo.usp_obtener_mensaje_catalogo
             @p_codigo = 'SYS_001',

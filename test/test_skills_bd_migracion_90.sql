@@ -1,0 +1,106 @@
+-- SKILLS-BD (integracion 2026-12-02, SK-05): migracion 90 (recompilar objetos de los lotes 2 a 16) up -> down -> up. Lo ejecuta
+-- test/test_skills_bd_migracion_90.ps1 con sqlcmd y la variable MIGDIR. Parte de una BD ya desplegada desde schema/ (deploy_schema.ps1).
+-- Todo ocurre dentro de UNA transaccion que se revierte al final.
+--   SKBD_MIG90_UP1_OK       el up sobre la base desplegada no cambia ninguna definicion (texto identico a schema/) y deja las 32 vistas
+--                           internas con DENY SELECT (sin GRANT) para rol_asistencias_runtime
+--   SKBD_MIG90_DOWN_OK      el down borra las 32 vistas, devuelve los SP a develop (resumen del estudiante por dbo.Estudiante), ningun modulo
+--                           llama a un usp_internal_* ni depende de una vista borrada
+--   SKBD_MIG90_UP2_OK       up -> up desde el down: mismas definiciones (por nombre) y mismos permisos del runtime que al principio
+--   SKBD_MIG90_ROLLBACK_OK  la transaccion se revirtio
+:on error exit
+SET NOCOUNT ON;
+SET XACT_ABORT OFF;
+SET QUOTED_IDENTIFIER ON;
+GO
+IF OBJECT_ID('tempdb..#vistas90') IS NOT NULL DROP TABLE #vistas90;
+CREATE TABLE #vistas90 (nombre SYSNAME COLLATE DATABASE_DEFAULT PRIMARY KEY);
+INSERT INTO #vistas90 (nombre) VALUES
+    (N'uv_administrador_registro'), (N'uv_archivo_soporte_registro'), (N'uv_asignatura_registro'), (N'uv_asistencia_registro'),
+    (N'uv_aviso_falta_sesion'), (N'uv_aviso_sesion_sin_toma'), (N'uv_decano_rol'), (N'uv_detalle_asistencia_registro'),
+    (N'uv_estado_notificacion'), (N'uv_estudiante_grupo_registro'), (N'uv_estudiante_programa_registro'), (N'uv_estudiante_programa_semestre'),
+    (N'uv_evaluacion_alerta_grupo'), (N'uv_facultad_registro'), (N'uv_grupo_registro'), (N'uv_horario_registro'),
+    (N'uv_notificacion_saliente'), (N'uv_parametro_edicion_registro'), (N'uv_parametro_registro'), (N'uv_periodo_academico_fechas'),
+    (N'uv_programa_registro'), (N'uv_receso_academico_registro'), (N'uv_revision_cancelacion_registro'), (N'uv_sesion_cancelacion'),
+    (N'uv_sesion_procedencia_clasificacion_registro'), (N'uv_sesion_registro'), (N'uv_sincronizacion_parametro_externo_registro'),
+    (N'uv_solicitud_revision_asistencia_registro'), (N'uv_solicitud_sesion_registro'), (N'uv_token_matricula_grupo_registro'),
+    (N'uv_token_verificacion_correo'), (N'uv_toma_asistencia_registro');
+-- Huella por nombre (las vistas cambian de object_id al borrarse y recrearse) y permisos del rol de runtime por objeto.
+IF OBJECT_ID('tempdb..#huella90') IS NOT NULL DROP TABLE #huella90;
+SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
+INTO #huella90
+FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id
+WHERE o.schema_id = SCHEMA_ID(N'dbo');
+IF OBJECT_ID('tempdb..#permisos90') IS NOT NULL DROP TABLE #permisos90;
+SELECT nombre = o.name COLLATE DATABASE_DEFAULT, permiso = p.permission_name COLLATE DATABASE_DEFAULT, estado = p.state_desc COLLATE DATABASE_DEFAULT
+INTO #permisos90
+FROM sys.database_permissions p INNER JOIN sys.objects o ON o.object_id = p.major_id
+WHERE p.class = 1 AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime');
+GO
+IF (SELECT COUNT(*) FROM #vistas90 v WHERE OBJECT_ID(N'dbo.' + v.nombre, N'V') IS NOT NULL) <> 32
+   OR (SELECT COUNT(*) FROM #permisos90 p INNER JOIN #vistas90 v ON v.nombre = p.nombre WHERE p.permiso = N'SELECT' AND p.estado = N'DENY') <> 32
+    THROW 59900, 'TEST FAILED: SKBD_MIG90 la base inicial no es un despliegue de schema/ con las 32 vistas internas negadas al runtime.', 1;
+GO
+BEGIN TRANSACTION;
+GO
+:r $(MIGDIR)/90_skills_bd_recompilar_objetos_up.sql
+GO
+IF EXISTS (SELECT 1 FROM #huella90 h
+           FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
+                      FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
+             ON a.nombre = h.nombre
+           WHERE h.nombre IS NULL OR a.nombre IS NULL OR a.huella <> h.huella)
+    THROW 59901, 'TEST FAILED: SKBD_MIG90 el up sobre la base desplegada cambio alguna definicion (debe ser copia literal de schema/).', 1;
+IF EXISTS (SELECT 1 FROM #vistas90 v
+           WHERE NOT EXISTS (SELECT 1 FROM sys.database_permissions p
+                             WHERE p.class = 1 AND p.major_id = OBJECT_ID(N'dbo.' + v.nombre) AND p.permission_name = N'SELECT'
+                               AND p.state_desc = N'DENY' AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime'))
+              OR EXISTS (SELECT 1 FROM sys.database_permissions p
+                         WHERE p.class = 1 AND p.major_id = OBJECT_ID(N'dbo.' + v.nombre) AND p.state_desc LIKE N'GRANT%'
+                           AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')))
+    THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
+PRINT 'SKBD_MIG90_UP1_OK';
+GO
+:r $(MIGDIR)/90_skills_bd_recompilar_objetos_down.sql
+GO
+IF EXISTS (SELECT 1 FROM #vistas90 v WHERE OBJECT_ID(N'dbo.' + v.nombre) IS NOT NULL)
+    THROW 59903, 'TEST FAILED: SKBD_MIG90 el down no borro las vistas internas.', 1;
+IF OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_consultar_resumen_asistencia_estudiante')) NOT LIKE N'%INNER JOIN dbo.Estudiante e ON e.id = r.idEstudiante%'
+   OR OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_consultar_resumen_asistencia_estudiante')) NOT LIKE N'%horasPeriodo                   = r.horasPeriodo%'
+   OR OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_crear_asignatura')) LIKE N'%SKILLS-BD integracion (SK-06%'
+   OR OBJECT_ID(N'dbo.usp_cerrar_toma_interno', N'P') IS NULL
+    THROW 59904, 'TEST FAILED: SKBD_MIG90 el down no devolvio los SP de develop (con H-16 y los nombres de la 89).', 1;
+-- Llamadas reales (dependencias), no texto: un comentario de develop parte un nombre viejo en dos lineas y la 89 tampoco lo toca.
+IF EXISTS (SELECT 1 FROM sys.sql_expression_dependencies d WHERE d.referenced_entity_name LIKE N'usp[_]internal[_]%')
+    THROW 59905, 'TEST FAILED: SKBD_MIG90 tras el down hay modulos que llaman a nombres usp_internal_* retirados por la 89.', 1;
+IF EXISTS (SELECT 1 FROM sys.sql_expression_dependencies d INNER JOIN #vistas90 v ON v.nombre = d.referenced_entity_name COLLATE DATABASE_DEFAULT)
+    THROW 59906, 'TEST FAILED: SKBD_MIG90 tras el down hay modulos que dependen de una vista borrada.', 1;
+PRINT 'SKBD_MIG90_DOWN_OK';
+GO
+:r $(MIGDIR)/90_skills_bd_recompilar_objetos_up.sql
+GO
+:r $(MIGDIR)/90_skills_bd_recompilar_objetos_up.sql
+GO
+IF EXISTS (SELECT 1 FROM #huella90 h
+           FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
+                      FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
+             ON a.nombre = h.nombre
+           WHERE h.nombre IS NULL OR a.nombre IS NULL OR a.huella <> h.huella)
+    THROW 59907, 'TEST FAILED: SKBD_MIG90 down -> up -> up no reproduce las definiciones de schema/.', 1;
+IF EXISTS (SELECT 1 FROM #permisos90 h
+           FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, permiso = p.permission_name COLLATE DATABASE_DEFAULT, estado = p.state_desc COLLATE DATABASE_DEFAULT
+                      FROM sys.database_permissions p INNER JOIN sys.objects o ON o.object_id = p.major_id
+                      WHERE p.class = 1 AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')) a
+             ON a.nombre = h.nombre AND a.permiso = h.permiso
+           WHERE h.nombre IS NULL OR a.nombre IS NULL OR a.estado <> h.estado)
+    THROW 59908, 'TEST FAILED: SKBD_MIG90 down -> up -> up no reproduce los permisos del rol de runtime.', 1;
+PRINT 'SKBD_MIG90_UP2_OK';
+GO
+ROLLBACK TRANSACTION;
+GO
+IF @@TRANCOUNT <> 0
+   OR EXISTS (SELECT 1 FROM #huella90 h LEFT JOIN sys.objects o ON o.name = h.nombre AND o.schema_id = SCHEMA_ID(N'dbo')
+              LEFT JOIN sys.sql_modules sm ON sm.object_id = o.object_id
+              WHERE sm.object_id IS NULL OR HASHBYTES('SHA2_256', sm.definition) <> h.huella)
+    THROW 59909, 'TEST FAILED: SKBD_MIG90 transaccion abierta o estado perdido tras el rollback.', 1;
+PRINT 'SKBD_MIG90_ROLLBACK_OK';
+GO

@@ -16,6 +16,10 @@ SET QUOTED_IDENTIFIER ON;
 GO
 BEGIN TRANSACTION;
 GO
+-- SKILLS-BD lote 2: la 21 (y la 20) usan los nombres usp_internal_* que retiro la migracion 89 (antes 78); su down los recrea dentro de esta
+-- transaccion para que los scripts viejos corran tal como son.
+:r $(MIGDIR)/89_skills_lote2_renombre_internos_down.sql
+GO
 :r $(MIGDIR)/21_culm001_d2_soportes_categoria_up.sql
 GO
 IF OBJECT_ID(N'dbo.usp_radicar_solicitud_revision_asistencia_v3', N'P') IS NULL
@@ -48,6 +52,7 @@ GO
 GO
 IF OBJECT_ID(N'dbo.usp_radicar_solicitud_revision_asistencia_v3', N'P') IS NOT NULL
    OR OBJECT_ID(N'dbo.usp_internal_radicar_solicitud_revision', N'P') IS NOT NULL
+   OR OBJECT_ID(N'dbo.usp_radicar_solicitud_revision_interno', N'P') IS NOT NULL
    OR OBJECT_ID(N'dbo.usp_consultar_configuracion_reclamos', N'P') IS NOT NULL
    OR OBJECT_ID(N'dbo.uv_soporte_reclamo', N'V') IS NOT NULL
    OR COL_LENGTH(N'dbo.SolicitudRevisionAsistencia', N'categoriaJustificacion') IS NOT NULL

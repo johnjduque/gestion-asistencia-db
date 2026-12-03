@@ -29,6 +29,36 @@ PRINT '======================================================================';
 -- HU074 (migracion 58): activar o inactivar asignaturas (ASI_009..ASI_012, @estaActivaDeseada idempotente, bordes de fecha) y efecto
 -- del estado en grupos, planes y ofertas
 :r /tmp/test/test_hu074_estado_asignatura.sql
+-- SKILLS-BD lote 1 (2026-11-25): caracterizacion de 5 funciones, 10 vistas y 2 nucleos internos sin prueba directa
+:r /tmp/test/test_skills_lote1_cobertura.sql
+-- SKILLS-BD lote 2 (2026-11-25): nombres usp_*_interno, triplete OUTPUT de los nucleos y rechazos de los SP corregidos en el lote
+:r /tmp/test/test_skills_lote2_caracterizacion.sql
+-- SKILLS-BD lote 3 (2026-11-25): nucleos de usuario, validadores, mensajes, contexto y perfil por rol (parametros, usuarios e identidad)
+:r /tmp/test/test_skills_lote3_caracterizacion.sql
+-- SKILLS-BD lote 4 (2026-11-25): decano, facultad, coordinador y programas (vista uv_decano_rol, nucleos y resolvers)
+:r /tmp/test/test_skills_lote4_caracterizacion.sql
+-- SKILLS-BD lote 5 (2026-11-26): docentes y grupos (vinculos docente-programa, grupos y consultas por vistas uv_*)
+:r /tmp/test/test_skills_lote5_caracterizacion.sql
+-- SKILLS-BD lote 6 (2026-11-26): asignaturas y planes de estudio (validadores de asignatura y consultas por vistas uv_*)
+:r /tmp/test/test_skills_lote6_caracterizacion.sql
+-- SKILLS-BD lote 7 (2026-11-26): estudiantes y matricula en grupo (internos de estudiante y consultas por vistas uv_*)
+:r /tmp/test/test_skills_lote7_caracterizacion.sql
+-- SKILLS-BD lote 8 (2026-11-26): notificaciones (internos del outbox, avisos de falta y verificacion de correo)
+:r /tmp/test/test_skills_lote8_caracterizacion.sql
+-- SKILLS-BD lote 9 (2026-11-26): periodos, festivos y recesos (validadores de periodo y lecturas por vistas uv_*)
+:r /tmp/test/test_skills_lote9_caracterizacion.sql
+-- SKILLS-BD lote 10 (2026-11-26): indicadores y consultas (resolutores del periodo de los KPI)
+:r /tmp/test/test_skills_lote10_caracterizacion.sql
+-- SKILLS-BD lote 11 (2026-11-26): revisiones de cancelacion y reclamos (destinatarios del reclamo y lecturas por vistas uv_*)
+:r /tmp/test/test_skills_lote11_caracterizacion.sql
+-- SKILLS-BD lote 13 (2026-11-26): sesiones y horarios (validadores de sesion y de horario y lecturas por vistas uv_*)
+:r /tmp/test/test_skills_lote13_caracterizacion.sql
+-- SKILLS-BD lote 14 (2026-11-26): objetos congelados (validador de parametro externo y nucleo de actualizacion de sesion)
+:r /tmp/test/test_skills_lote14_caracterizacion.sql
+-- SKILLS-BD lote 15 (2026-11-26): cobertura de las vistas finas nuevas y de dos internos sin prueba directa (solo pruebas)
+:r /tmp/test/test_skills_lote15_cobertura.sql
+-- SKILLS-BD lote 16 (2026-11-26): correcciones del code review (vistas internas sin SELECT del runtime, mensaje con codigo NULL, SP de token, QR y cierre de tomas)
+:r /tmp/test/test_skills_lote16_correcciones.sql
 :r /tmp/test/test_reactive_academic.sql
 :r /tmp/test/test_mass_period_close.sql
 :r /tmp/test/test_usp_registrar_estudiante_en_grupo_usuario_no_existente.sql

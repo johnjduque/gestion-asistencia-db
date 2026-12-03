@@ -880,6 +880,18 @@ try {
 catch {
     $resultFailures += "PARAM_MIG77_RUNNER $($_.Exception.Message)"
 }
+# SKILLS-BD lote 16: migracion 76 (indice cubriente, up/down/up) y pistas de rendimiento de los KPI en test/test_perf_migracion_76.ps1.
+try {
+    $perfMig76Output = @(& (Join-Path $PSScriptRoot 'test/test_perf_migracion_76.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $perfMig76Output) { Write-Host $line }
+    foreach ($perfId in @('PERF_HINTS_KPI', 'PERF_MIG76_UP_DOWN_UP')) {
+        if ($perfMig76Output -contains "TEST_PASS:$perfId") { $clientPassed += $perfId }
+        else { $resultFailures += "$perfId not reported by test_perf_migracion_76.ps1" }
+    }
+}
+catch {
+    $resultFailures += "PERF_MIG76_RUNNER $($_.Exception.Message)"
+}
 # E2E paquete C: migracion 82 (tolerancia QR 60 -> 10 y parametros del PIN de matricula, up/down/up) en test/test_e2e_c_migracion_82.ps1.
 try {
     $e2eCMig82Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_c_migracion_82.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
@@ -899,6 +911,38 @@ try {
 }
 catch {
     $resultFailures += "E2ED_MIG80_RUNNER $($_.Exception.Message)"
+}
+# SKILLS-BD lote 2: migracion 89, antes 78 (retiro de los usp_internal_*, up/down/up y up desde el estado anterior) en test/test_skills_lote2_migracion_78.ps1.
+try {
+    $skl2Mig78Output = @(& (Join-Path $PSScriptRoot 'test/test_skills_lote2_migracion_78.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $skl2Mig78Output) { Write-Host $line }
+    if ($skl2Mig78Output -contains 'TEST_PASS:SKL2_MIG78_UP_DOWN_UP') { $clientPassed += 'SKL2_MIG78_UP_DOWN_UP' }
+    else { $resultFailures += 'SKL2_MIG78_UP_DOWN_UP not reported by test_skills_lote2_migracion_78.ps1' }
+}
+catch {
+    $resultFailures += "SKL2_MIG78_RUNNER $($_.Exception.Message)"
+}
+# SKILLS-BD integracion (SK-05): migracion 90 (recompilar los objetos de los lotes 2 a 16, up/down/up) en test/test_skills_bd_migracion_90.ps1.
+try {
+    $skbdMig90Output = @(& (Join-Path $PSScriptRoot 'test/test_skills_bd_migracion_90.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $skbdMig90Output) { Write-Host $line }
+    if ($skbdMig90Output -contains 'TEST_PASS:SKBD_MIG90_UP_DOWN_UP') { $clientPassed += 'SKBD_MIG90_UP_DOWN_UP' }
+    else { $resultFailures += 'SKBD_MIG90_UP_DOWN_UP not reported by test_skills_bd_migracion_90.ps1' }
+}
+catch {
+    $resultFailures += "SKBD_MIG90_RUNNER $($_.Exception.Message)"
+}
+# SKILLS-BD lote 1 (2026-11-25): pruebas de concurrencia real que antes solo se corrian a mano.
+#   T-091-13: dos vinculos simultaneos del mismo (docente, programa) => uno OK y otro DOC_006 (test/test_docente_programa_concurrencia.ps1).
+#   test/test_lb004d_concurrency.ps1 queda MANUAL: depende del tiempo y en el runner de GitHub fallo D2-11 de forma intermitente.
+try {
+    $docConcOutput = @(& (Join-Path $PSScriptRoot 'test/test_docente_programa_concurrencia.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $docConcOutput) { Write-Host $line }
+    if ($docConcOutput -contains 'TEST_PASS:T-091-13') { $clientPassed += 'T-091-13' }
+    else { $resultFailures += 'T-091-13 not reported by test_docente_programa_concurrencia.ps1' }
+}
+catch {
+    $resultFailures += "DOCENTE_PROGRAMA_CONCURRENCIA_RUNNER $($_.Exception.Message)"
 }
 # SES-GEN-01: migracion 64 (up/down/up) en test/test_ses_gen_01_migracion.ps1.
 try {
@@ -1401,11 +1445,51 @@ $criticalIds = @(
     'AUDBD_MIG70_UP_DOWN_UP',
     # Regresion P3 2026-11-22 (test/test_p3_regresion_2026_11_22.sql)
     'P3R_D1_01_ADMIN_PROGRAMAS_SOLO_VINCULADOS', 'P3R_D1_02_ADMIN_SIN_VINCULO_SIN_PROGRAMAS', 'P3R_D1_03_ADMIN_FILTRO_FACULTAD_VINCULADA',
-    'P3R_D1_04_DECANO_SOLO_VINCULADOS', 'P3R_D2_01_MENSAJE_ESTADO_CANCELADA', 'P3R_TRANCOUNT_ZERO', 'P3R_MIG72_UP_DOWN_UP', 'DEC081_MIG75_UP_DOWN_UP', 'PARAM_MIG77_UP_DOWN_UP', 'H62_MIG81_UP_DOWN_UP', 'E2E_C_MIG82_UP_DOWN_UP', 'E2EG_MIG85_UP_DOWN_UP', 'E2EH75_MIG86_UP_DOWN_UP', 'E2EM_MIG87_UP_DOWN_UP', 'E2EH16_MIG88_UP_DOWN_UP',
+    'P3R_D1_04_DECANO_SOLO_VINCULADOS', 'P3R_D2_01_MENSAJE_ESTADO_CANCELADA', 'P3R_TRANCOUNT_ZERO', 'P3R_MIG72_UP_DOWN_UP', 'DEC081_MIG75_UP_DOWN_UP', 'PERF_HINTS_KPI', 'PERF_MIG76_UP_DOWN_UP', 'PARAM_MIG77_UP_DOWN_UP', 'H62_MIG81_UP_DOWN_UP', 'E2E_C_MIG82_UP_DOWN_UP', 'E2EG_MIG85_UP_DOWN_UP', 'E2EH75_MIG86_UP_DOWN_UP', 'E2EM_MIG87_UP_DOWN_UP', 'E2EH16_MIG88_UP_DOWN_UP',
     # Campana E2E 2026-11-30, paquete D (test/test_e2e_d_padron_busquedas.sql)
     'E2ED_H24_01_ADMIN_SIN_GRUPOS', 'E2ED_H24_02_COORDINADOR_PADRON_SIN_GRUPOS', 'E2ED_H24_03_DECANO_SIN_GRUPOS', 'E2ED_H24_04_UV_ESTUDIANTE_SIN_GRUPO',
     'E2ED_H59_01_KPI_UNIVERSO_LISTADOS', 'E2ED_H28_01_ESTUDIANTES_TILDES', 'E2ED_H28_02_DOCENTES_ASIGNATURAS_TILDES', 'E2ED_H28_03_PADRON_GRUPO_TILDES',
     'E2ED_H30_01_BUSQUEDA_POR_CORREO', 'E2ED_TRANCOUNT_ZERO', 'E2ED_MIG80_UP_DOWN_UP',
+    # SKILLS-BD lote 1 2026-11-25 (test/test_skills_lote1_cobertura.sql)
+    'SKL1_F01_VALIDAR_CORREO', 'SKL1_F02_VALIDAR_NUMERO', 'SKL1_F03_VALIDAR_TEXTO', 'SKL1_F04_IDENTIDAD_USUARIO_JSON',
+    'SKL1_F05_PROGRAMAS_AMBITO_EJECUTOR', 'SKL1_V01_CATALOGOS_REFLEJAN_TABLA', 'SKL1_V02_FORMA_VISTAS', 'SKL1_V03_AUDITORIA_EVENTO',
+    'SKL1_V04_ESTADISTICA_GRUPO', 'SKL1_V05_ESTUDIANTE_GRUPO_PROGRAMA', 'SKL1_V06_FACULTAD_RESUMEN', 'SKL1_S01_ASOCIAR_RECHAZOS',
+    'SKL1_S02_ASOCIAR_INSERTA_Y_REACTIVA', 'SKL1_S03_CERRAR_TOMA', 'SKL1_TRANCOUNT_ZERO',
+    # SKILLS-BD lote 2 2026-11-25 (test/test_skills_lote2_caracterizacion.sql; migracion 89 en test/test_skills_lote2_migracion_78.ps1)
+    'SKL2_N01_NOMBRES_INTERNOS', 'SKL2_R01_RESOLVER_TOKEN_ASISTENCIA', 'SKL2_R02_RESOLVER_TOKEN_MATRICULA', 'SKL2_R03_RESUMEN_SESIONES_DOCENTE',
+    'SKL2_R04_RADICAR_V4_SIN_TOMA', 'SKL2_R05_CONTACTO_NOTIFICACION', 'SKL2_R06_RECHAZOS_LECTURA', 'SKL2_TRANCOUNT_ZERO', 'SKL2_MIG78_UP_DOWN_UP', 'SKBD_MIG90_UP_DOWN_UP',
+    # SKILLS-BD lote 3 2026-11-25 (test/test_skills_lote3_caracterizacion.sql)
+    'SKL3_N01_ESTRUCTURA', 'SKL3_R01_MENSAJE_CATALOGO', 'SKL3_R02_CONTEXTO_EJECUTOR', 'SKL3_R03_VALIDAR_CORRELACION', 'SKL3_R04_VALIDADORES_USUARIO',
+    'SKL3_R05_ACTUALIZAR_DATOS', 'SKL3_R06_CAMBIAR_ESTADO', 'SKL3_R07_CORREGIR_DOCUMENTO', 'SKL3_R08_CORREGIR_IDENTIDAD', 'SKL3_R09_PERFIL_POR_ROL',
+    # SKILLS-BD lote 4 2026-11-25 (test/test_skills_lote4_caracterizacion.sql)
+    'SKL4_N01_ESTRUCTURA', 'SKL4_R01_VALIDAR_COORD_FACULTAD', 'SKL4_R02_VALIDAR_PROGRAMA', 'SKL4_R03_CREAR_COORDINADOR', 'SKL4_R04_PROGRAMA_NUCLEOS',
+    'SKL4_R05_FACULTAD_NUCLEOS', 'SKL4_R06_RESOLVER_COORDINADOR', 'SKL4_R07_RESOLVER_DECANO_ADMIN', 'SKL4_R08_PROGRAMA_EN_FACULTAD',
+    # SKILLS-BD lote 5 2026-11-26 (test/test_skills_lote5_caracterizacion.sql)
+    'SKL5_R01_DOCENTE_EXISTE', 'SKL5_R02_VINCULO_ACTIVO', 'SKL5_R03_VINCULAR_NUCLEO', 'SKL5_R04_SINCRONIZAR_DOCENTE', 'SKL5_R05_CUPO_GRUPO',
+    'SKL5_R06_CONSULTA_TITULAR',
+    # SKILLS-BD lote 6 2026-11-26 (test/test_skills_lote6_caracterizacion.sql)
+    'SKL6_R01_ASIGNATURA_ACTIVA', 'SKL6_R02_GESTION_VALIDACIONES', 'SKL6_R03_GESTION_PLAN', 'SKL6_R04_GESTION_PROGRAMAS',
+    # SKILLS-BD lote 7 2026-11-26 (test/test_skills_lote7_caracterizacion.sql)
+    'SKL7_R01_ESTUDIANTE_EXISTE', 'SKL7_R02_PROGRAMA_COMUN', 'SKL7_R03_VALIDAR_REGISTRO', 'SKL7_R04_ESTUDIANTE_EN_PROGRAMA', 'SKL7_R05_SINCRONIZAR_ESTUDIANTE', 'SKL7_R06_REGISTRAR_EN_PROGRAMA', 'SKL7_R07_REACTIVAR_MATRICULA',
+    # SKILLS-BD lote 8 2026-11-26 (test/test_skills_lote8_caracterizacion.sql)
+    'SKL8_R01_REGISTRAR_SALIENTE', 'SKL8_R02_RESERVAR', 'SKL8_R03_MARCAR_ENTREGADA', 'SKL8_R04_FALLO', 'SKL8_R05_DEPURAR', 'SKL8_R06_CORREO_PERSONAL',
+    # SKILLS-BD lote 9 2026-11-26 (test/test_skills_lote9_caracterizacion.sql)
+    'SKL9_R01_INSTITUCION_GESTOR', 'SKL9_R02_FECHAS_PERIODO', 'SKL9_R03_PERIODO_ABIERTO', 'SKL9_R04_SOLAPE_PERIODO',
+    # SKILLS-BD lote 10 2026-11-26 (test/test_skills_lote10_caracterizacion.sql)
+    'SKL10_R01_PERIODO_KPI_PROGRAMA', 'SKL10_R02_PERIODO_KPI_FACULTAD', 'SKL10_R03_PERIODO_KPI_INSTITUCION',
+    # SKILLS-BD lote 11 2026-11-26 (test/test_skills_lote11_caracterizacion.sql)
+    'SKL11_R01_DESTINATARIOS_RECLAMO',
+    # SKILLS-BD lote 13 2026-11-26 (test/test_skills_lote13_caracterizacion.sql)
+    'SKL13_R01_SESION_EXISTE', 'SKL13_R02_DOCENTE_TITULAR', 'SKL13_R03_ESTUDIANTE_EN_SESION', 'SKL13_R04_HORARIOS_GRUPO',
+    # SKILLS-BD lote 14 2026-11-26 (test/test_skills_lote14_caracterizacion.sql)
+    'SKL14_R01_VALOR_PARAMETRO_EXTERNO', 'SKL14_R02_ACTUALIZAR_SESION',
+    # SKILLS-BD lote 15 2026-11-26 (test/test_skills_lote15_cobertura.sql)
+    'SKL15_V01_VISTAS_FINAS_COLUMNAS', 'SKL15_V02_VISTAS_FINAS_FILAS', 'SKL15_V03_VISTAS_FINAS_SECRETOS', 'SKL15_I01_NOMBRES_USUARIO',
+    'SKL15_I02_AUDITORIA_IDENTIDAD', 'SKL15_I03_AUDITORIA_JSON_INVALIDO',
+    # SKILLS-BD lote 16 2026-11-26 (test/test_skills_lote16_correcciones.sql)
+    'SKL16_S01_VISTAS_INTERNAS_SIN_SELECT', 'SKL16_S02_VISTAS_INTERNAS_EN_SP', 'SKL16_M01_MENSAJE_CODIGO_NULO', 'SKL16_T01_TOKEN_RELANZA_CONDENADA',
+    'SKL16_A01_QR_REVIERTE_FALLO', 'SKL16_B01_CIERRE_SIN_BLOQUEOS_NUEVOS',
+    'T-091-13',
     # P3 fase F5 (migracion 71 en test/test_p3_f5_notificaciones_migracion_71.ps1)
     'P3F5_MIG71_UP_DOWN_UP',
     # H-62 (test/test_h62_auditoria_filtro_accion.sql): filtro de accion de la auditoria por fragmento
