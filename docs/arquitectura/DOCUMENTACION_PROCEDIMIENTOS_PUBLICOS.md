@@ -201,7 +201,7 @@ Contrato completo, decisiones y limitaciones: `docs/work-items/CC-003G-01-public
 ### 8. `dbo.usp_registrar_o_actualizar_plan_estudio`
 - **Caso de uso**: alta/actualizacion del `inp` de un plan por el COORDINADOR titular del programa (`/api/v1/coordinador/planes-estudio`).
 - **Parametros**: `@idPlanEstudio`, `@idPrograma`, `@inp`, `@idCorrelacion`, `@idUsuarioEjecutor` (obligatorio, fail-closed).
-- **Flujo**: correlacion, RBAC `COORDINADOR`, titularidad `PROGRAMA`, validaciones de entrada, transaccion propia/savepoint con bloqueo de la fila del programa, upsert por id con unicidad (programa, inp).
+- **Flujo**: correlacion, RBAC `COORDINADOR`, titularidad `PROGRAMA`, validaciones de entrada (`inp` con formato `YYYY` o `YYYYP` y anio dentro del rango de los parametros `PLAN_ESTUDIO/INP_*`, `PLA_007`; E2E H-31), transaccion propia/savepoint con bloqueo de la fila del programa, upsert por id con unicidad (programa, inp).
 
 ---
 

@@ -25,7 +25,7 @@ BEGIN TRY
     DECLARE @nomFac NVARCHAR(200) = (SELECT nombre FROM dbo.Facultad WHERE id = @fac);
     CREATE TABLE #adm (idEstudiante UNIQUEIDENTIFIER, idUsuario UNIQUEIDENTIFIER, numeroIdentificacion INT, nombreCompleto NVARCHAR(400), correo NVARCHAR(320),
         estaActivoUsuario BIT, facultades NVARCHAR(MAX), programas NVARCHAR(MAX), totalGrupos INT, totalRegistros INT,
-        primerNombre NVARCHAR(100), segundoNombre NVARCHAR(100), primerApellido NVARCHAR(100), segundoApellido NVARCHAR(100), tipoIdentificacion NVARCHAR(20));
+        primerNombre NVARCHAR(100), segundoNombre NVARCHAR(100), primerApellido NVARCHAR(100), segundoApellido NVARCHAR(100), tipoIdentificacion NVARCHAR(20), correoConfirmado BIT);
 
     -- ------------------------------------------------------------------ P3R_D1_01
     -- eA solo esta vinculado al programa A; su grupo G es de una asignatura compartida por A y B (uv_estudiante lo expande a ambos programas).

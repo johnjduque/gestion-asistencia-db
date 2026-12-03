@@ -18,7 +18,9 @@ GO
 --   * Existe en el MISMO programa con otro inp   => actualiza solo inp.
 --   * Existe en OTRO programa => rechazo SEC_002, no se modifica nada (un coordinador no puede mutar planes ajenos).
 --   * Otro plan del mismo programa ya usa ese inp => rechazo GEN_003 (sin duplicados de negocio).
---   * inp debe ser un entero positivo. Programa inexistente => PROG_001.
+--   * inp debe ser un entero positivo (GEN_002) con formato YYYY o YYYYP y anio dentro del rango de los parametros
+--     PLAN_ESTUDIO/INP_ANIO_MINIMO, INP_ANIOS_FUTURO e INP_PERIODO_MAXIMO (PLA_007; GEN_001 si falta un parametro). E2E H-31.
+--     Programa inexistente => PROG_001.
 -- Concurrencia: dbo.PlanEstudio no tiene indice unico de negocio; (programa, inp) se serializa bloqueando la fila del
 -- programa (UPDLOCK, HOLDLOCK) durante la transaccion. No se usa sp_getapplock: impide que
 -- sys.dm_exec_describe_first_result_set_for_object descubra el resultset canonico de 4 columnas.
@@ -109,6 +111,43 @@ BEGIN
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
             SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
             SET @estadoResultado = 0;
+        END
+
+        -- PASO 3b (E2E H-31): el INP es el anio (YYYY) o el anio con su periodo (YYYYP). El anio debe estar entre
+        -- PLAN_ESTUDIO/INP_ANIO_MINIMO y el anio actual + PLAN_ESTUDIO/INP_ANIOS_FUTURO; el periodo, entre 1 y PLAN_ESTUDIO/INP_PERIODO_MAXIMO.
+        -- Si un parametro falta o no es un entero positivo se rechaza con GEN_001 (fail-closed); nada se escribe.
+        IF @estadoResultado = 1
+        BEGIN
+            DECLARE @inpAnioMinimo    INT = dbo.ufn_obtener_parametro_int(NULL, 'PLAN_ESTUDIO', 'INP_ANIO_MINIMO');
+            DECLARE @inpAniosFuturo   INT = dbo.ufn_obtener_parametro_int(NULL, 'PLAN_ESTUDIO', 'INP_ANIOS_FUTURO');
+            DECLARE @inpPeriodoMaximo INT = dbo.ufn_obtener_parametro_int(NULL, 'PLAN_ESTUDIO', 'INP_PERIODO_MAXIMO');
+            DECLARE @inpAnioMaximo    INT = YEAR(SYSUTCDATETIME()) + @inpAniosFuturo;
+            DECLARE @inpAnio          INT = CASE WHEN @inp BETWEEN 1000 AND 9999 THEN @inp
+                                                 WHEN @inp BETWEEN 10000 AND 99999 THEN @inp / 10 END;
+            DECLARE @inpPeriodo       INT = IIF(@inp BETWEEN 10000 AND 99999, @inp % 10, NULL);
+
+            -- ufn_obtener_parametro_int devuelve 0 (no NULL) si la fila falta: los tres deben ser enteros positivos.
+            IF ISNULL(@inpAnioMinimo, 0) <= 0 OR ISNULL(@inpAniosFuturo, 0) <= 0 OR ISNULL(@inpPeriodoMaximo, 0) <= 0
+            BEGIN
+                EXEC dbo.usp_obtener_mensaje_catalogo
+                    @p_codigo = 'GEN_001', @p_param1 = N'PLAN_ESTUDIO/INP_*',
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                SET @estadoResultado = 0;
+            END
+            ELSE IF @inpAnio IS NULL OR @inpAnio < @inpAnioMinimo OR @inpAnio > @inpAnioMaximo
+                 OR (@inpPeriodo IS NOT NULL AND (@inpPeriodo < 1 OR @inpPeriodo > @inpPeriodoMaximo))
+            BEGIN
+                DECLARE @inpAnioMinimoTexto NVARCHAR(10) = CONVERT(NVARCHAR(10), @inpAnioMinimo);
+                DECLARE @inpAnioMaximoTexto NVARCHAR(10) = CONVERT(NVARCHAR(10), @inpAnioMaximo);
+                EXEC dbo.usp_obtener_mensaje_catalogo
+                    @p_codigo = 'PLA_007', @p_param1 = @inpAnioMinimoTexto, @p_param2 = @inpAnioMaximoTexto,
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                SET @estadoResultado = 0;
+            END
         END
 
         -- PASO 4: El programa debe existir (uv_programa)

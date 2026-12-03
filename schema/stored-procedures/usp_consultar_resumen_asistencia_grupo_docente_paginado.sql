@@ -97,7 +97,9 @@ BEGIN
             nombreEstadoRevision           = m.nombreEstadoRevision,
             requiereAccionDocente          = IIF(m.requiereAccionDocente IS NULL, CAST(0 AS BIT), m.requiereAccionDocente),
             codigoPerfilResolutorActual    = m.codigoPerfilResolutorActual,
-            accionesPermitidasRevision     = CASE WHEN m.idRevisionCancelacion IS NOT NULL AND r.codigoEstadoEstudiante = @codigoInscrita THEN ISNULL(acc.acciones, N'') ELSE N'' END -- ISNULL sobre agregacion (permitido): STRING_AGG
+            accionesPermitidasRevision     = CASE WHEN m.idRevisionCancelacion IS NOT NULL AND r.codigoEstadoEstudiante = @codigoInscrita THEN ISNULL(acc.acciones, N'') ELSE N'' END, -- ISNULL sobre agregacion (permitido): STRING_AGG
+            -- E2E H-16: base del porcentaje de inasistencia (horas del periodo no canceladas); al final: aditiva.
+            horasPeriodo                   = r.horasPeriodo
         FROM dbo.uv_resumen_asistencia_estudiante_grupo r
         INNER JOIN dbo.uv_estudiante_grupo eg ON eg.id = r.idEstudianteGrupo
         INNER JOIN dbo.uv_estudiante_identidad ei ON ei.id = r.idEstudiante

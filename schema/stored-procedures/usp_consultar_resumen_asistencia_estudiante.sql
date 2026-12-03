@@ -86,7 +86,9 @@ BEGIN
             umbralPerdida                  = r.umbralPerdida,
             sesionesAsistidas              = r.sesionesAsistidas,
             sesionesConFaltaSinJustaCausa  = r.sesionesConFaltaSinJustaCausa,
-            sesionesConExcusa              = r.sesionesConExcusa
+            sesionesConExcusa              = r.sesionesConExcusa,
+            -- E2E H-16: base del porcentaje de inasistencia (horas del periodo no canceladas); al final: aditiva.
+            horasPeriodo                   = r.horasPeriodo
         FROM dbo.uv_resumen_asistencia_estudiante_grupo r
         INNER JOIN dbo.uv_estudiante_identidad e ON e.id = r.idEstudiante
         WHERE e.idUsuario = @idUsuarioDefecto

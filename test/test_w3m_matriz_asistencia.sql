@@ -10,7 +10,7 @@ SET XACT_ABORT OFF;
 -- CIERRE-W3M (docs/work-items/CIERRE-W3M-matriz-asistencia): la matriz de asistencia del grupo y el resumen de sesiones del
 -- docente se resuelven en la base (DEC-066: estados por tramos entre tomas, uv_asistencia_sesion_horas).
 --   usp_consultar_matriz_asistencia_grupo_docente_paginado (nuevo), usp_consultar_resumen_sesiones_grupo_docente (nuevo) y
---   usp_consultar_resumen_asistencia_grupo_docente_paginado + @busqueda (resultset sin cambios, 39 columnas).
+--   usp_consultar_resumen_asistencia_grupo_docente_paginado + @busqueda (resultset con 39 columnas; la 40, horasPeriodo, la agrega la migracion 88 al final, E2E H-16).
 --   W3M_MAT_01_CELDAS        estados conocidos: PRESENTE, AUSENTE, JUSTIFICADA, SIN_REGISTRO, PARCIAL y NO_DISPONIBLE (cancelada)
 --   W3M_MAT_02_COMO_LA_VISTA cada celda con registro coincide con codigoEstadoSesionEstudiante y los minutos de la vista
 --   W3M_MAT_03_PAGINACION    paginas por ESTUDIANTE: total, orden, sin repetidos; las celdas de cada pagina son las del alumno
@@ -58,7 +58,7 @@ CREATE TABLE #w3mR (c01 SQL_VARIANT, c02 SQL_VARIANT, c03 SQL_VARIANT, c04 SQL_V
     c09 SQL_VARIANT, c10 SQL_VARIANT, c11 SQL_VARIANT, c12 SQL_VARIANT, c13 SQL_VARIANT, c14 SQL_VARIANT, c15 SQL_VARIANT, c16 SQL_VARIANT, c17 SQL_VARIANT,
     c18 SQL_VARIANT, c19 SQL_VARIANT, c20 SQL_VARIANT, c21 SQL_VARIANT, c22 SQL_VARIANT, c23 SQL_VARIANT, c24 SQL_VARIANT, c25 SQL_VARIANT, c26 SQL_VARIANT,
     c27 SQL_VARIANT, c28 SQL_VARIANT, c29 SQL_VARIANT, c30 SQL_VARIANT, c31 SQL_VARIANT, c32 SQL_VARIANT, c33 SQL_VARIANT, c34 SQL_VARIANT, c35 SQL_VARIANT,
-    c36 SQL_VARIANT, c37 SQL_VARIANT, c38 SQL_VARIANT, c39 SQL_VARIANT);
+    c36 SQL_VARIANT, c37 SQL_VARIANT, c38 SQL_VARIANT, c39 SQL_VARIANT, c40 SQL_VARIANT);
 
 DECLARE @corr UNIQUEIDENTIFIER = NEWID();
 
