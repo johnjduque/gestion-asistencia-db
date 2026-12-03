@@ -47,6 +47,9 @@ GO
 -- E2E H-47: schema/ ya incluye la 91 (plazo del reclamo); la 90 deja esos 6 objetos como estaban antes, asi que se aplica la 91 encima.
 :r $(MIGDIR)/91_e2e_h47_plazo_reclamo_up.sql
 GO
+-- E2E Medias 2: schema/ ya incluye la 93 (alertas de perdida); la 90 deja usp_consultar_alertas_estudiante como antes, asi que se aplica la 93 encima.
+:r $(MIGDIR)/93_e2e_medias2_alertas_padron_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -63,7 +66,9 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
 GO
--- El down se aplica en orden inverso: primero la 91 y luego la 90.
+-- El down se aplica en orden inverso: primero la 93, luego la 91 y al final la 90.
+:r $(MIGDIR)/93_e2e_medias2_alertas_padron_down.sql
+GO
 :r $(MIGDIR)/91_e2e_h47_plazo_reclamo_down.sql
 GO
 :r $(MIGDIR)/90_skills_bd_recompilar_objetos_down.sql
@@ -87,6 +92,9 @@ GO
 :r $(MIGDIR)/90_skills_bd_recompilar_objetos_up.sql
 GO
 :r $(MIGDIR)/91_e2e_h47_plazo_reclamo_up.sql
+GO
+-- E2E Medias 2: schema/ ya incluye la 93 (alertas de perdida); la 90 deja usp_consultar_alertas_estudiante como antes, asi que se aplica la 93 encima.
+:r $(MIGDIR)/93_e2e_medias2_alertas_padron_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
