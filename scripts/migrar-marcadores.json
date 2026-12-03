@@ -553,7 +553,7 @@
     "82_e2e_c_matricula_qr": [
       { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'MATRICULA_QR' AND clave = 'PIN_MAX_FALLOS'" },
       { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'MQR_010'" },
-      { "objeto": "dbo.usp_internal_matricular_por_token", "contiene": "H-40: con una cuenta existente no se escribe nada" }
+      { "tabla": "sys.sql_modules", "donde": "object_id IN (OBJECT_ID(N'dbo.usp_matricular_por_token_interno'), OBJECT_ID(N'dbo.usp_internal_matricular_por_token')) AND CHARINDEX(N'H-40: con una cuenta existente no se escribe nada', definition) > 0" }
     ],
     "80_e2e_d_padron_busquedas": [
       { "objeto": "dbo.uv_estudiante", "contiene": "CAST(NULL AS UNIQUEIDENTIFIER)," },
