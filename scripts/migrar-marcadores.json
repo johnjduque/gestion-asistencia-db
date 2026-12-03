@@ -589,7 +589,7 @@
       { "objeto": "dbo.usp_registrar_o_actualizar_plan_estudio", "contiene": "PLA_007" },
       { "objeto": "dbo.usp_buscar_estudiantes_institucion_paginado", "contiene": "correoConfirmado      = CAST(u.correoConfirmado AS BIT)" }
     ],
-    "87_skills_lote2_renombre_internos": [
+    "89_skills_lote2_renombre_internos": [
       { "objeto": "dbo.usp_cerrar_toma_interno" },
       { "objeto": "dbo.usp_cerrar_toma_asistencia", "contiene": "usp_cerrar_toma_interno" },
       { "objeto": "dbo.usp_registrar_estudiante_en_grupo_interno", "contiene": "usp_reactivar_matricula_retirada_interno" }

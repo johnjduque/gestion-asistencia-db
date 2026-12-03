@@ -1,4 +1,4 @@
--- Migracion 78 (SKILLS-BD lote 2: retiro de los 16 usp_internal_* renombrados a usp_*_interno) up -> down -> up. Lo ejecuta
+-- Migracion 89 (antes 78; SKILLS-BD lote 2: retiro de los 16 usp_internal_* renombrados a usp_*_interno) up -> down -> up. Lo ejecuta
 -- test/test_skills_lote2_migracion_78.ps1 con sqlcmd y la variable MIGDIR. Parte de una BD ya desplegada desde schema/. Todo ocurre
 -- dentro de UNA transaccion que se revierte.
 --   SKL2_MIG78_UP1_OK       el up sobre la base desplegada no cambia ninguna definicion y no deja ningun nombre viejo
@@ -29,7 +29,7 @@ IF EXISTS (SELECT 1 FROM #mig78 m WHERE OBJECT_ID(N'dbo.usp_' + m.nombre + N'_in
                                      OR OBJECT_ID(N'dbo.usp_internal_' + m.nombre, N'P') IS NOT NULL)
     THROW 59780, 'TEST FAILED: SKL2_MIG78 la base inicial no tiene los 16 nucleos usp_*_interno o conserva nombres viejos (desplegar schema/ de la rama primero).', 1;
 GO
-:r $(MIGDIR)/87_skills_lote2_renombre_internos_up.sql
+:r $(MIGDIR)/89_skills_lote2_renombre_internos_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella78 h LEFT JOIN sys.sql_modules sm ON sm.object_id = h.object_id
            WHERE sm.object_id IS NULL OR HASHBYTES('SHA2_256', sm.definition) <> h.huella)
@@ -37,7 +37,7 @@ IF EXISTS (SELECT 1 FROM #huella78 h LEFT JOIN sys.sql_modules sm ON sm.object_i
     THROW 59781, 'TEST FAILED: SKL2_MIG78 el up sobre la base desplegada cambio definiciones o dejo nombres viejos.', 1;
 PRINT 'SKL2_MIG78_UP1_OK';
 GO
-:r $(MIGDIR)/87_skills_lote2_renombre_internos_down.sql
+:r $(MIGDIR)/89_skills_lote2_renombre_internos_down.sql
 GO
 IF (SELECT COUNT(*) FROM #mig78 m WHERE OBJECT_ID(N'dbo.usp_internal_' + m.nombre, N'P') IS NOT NULL) <> 16
    OR EXISTS (SELECT 1 FROM #mig78 m
@@ -66,7 +66,7 @@ BEGIN
     END
 END;
 GO
-:r $(MIGDIR)/87_skills_lote2_renombre_internos_up.sql
+:r $(MIGDIR)/89_skills_lote2_renombre_internos_up.sql
 GO
 DECLARE @def NVARCHAR(MAX) = OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_zz_skl2_mig78_llamador'));
 IF OBJECT_ID(N'dbo.usp_cerrar_toma_interno', N'P') IS NULL
@@ -83,7 +83,7 @@ GO
 IF OBJECT_ID('tempdb..#huella78b') IS NOT NULL DROP TABLE #huella78b;
 SELECT sm.object_id, HASHBYTES('SHA2_256', sm.definition) AS huella INTO #huella78b FROM sys.sql_modules sm;
 GO
-:r $(MIGDIR)/87_skills_lote2_renombre_internos_up.sql
+:r $(MIGDIR)/89_skills_lote2_renombre_internos_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella78b h LEFT JOIN sys.sql_modules sm ON sm.object_id = h.object_id
            WHERE sm.object_id IS NULL OR HASHBYTES('SHA2_256', sm.definition) <> h.huella)

@@ -1,5 +1,5 @@
 -- ============================================================================
--- MIGRACION UP 78: SKILLS-BD lote 2 (decision D3 de John, 2026-11-25): retiro de los 16 nucleos usp_internal_* renombrados a
+-- MIGRACION UP 89: SKILLS-BD lote 2 (decision D3 de John, 2026-11-25): retiro de los 16 nucleos usp_internal_* renombrados a
 --   usp_<nombre>_interno (convencion de nombres de las skills de BD). Los nombres nuevos, sus llamadores y los DENY del rol de runtime
 --   los despliega deploy_schema.ps1 (schema/stored-procedures y schema/security). Para que la base quede coherente aunque la migracion corra
 --   ANTES del despliegue (orden del runbook docs/runbooks/ACTUALIZAR_BD_LOCAL_EXISTENTE.md), el up:
@@ -12,7 +12,7 @@
 --   asociar_asignatura_plan, cancelar_sesiones_receso, cargar_dias_festivos, cerrar_toma, marcar_ausentes_toma, matricular_por_token,
 --   radicar_solicitud_revision, reactivar_matricula_retirada, resolver_token_asistencia, resolver_token_matricula, rotar_token_asistencia,
 --   rotar_token_matricula, validar_plazo_justificacion.
--- Sin cambios de tablas ni de datos. Idempotente. Down: 87_skills_lote2_renombre_internos_down.sql.
+-- Sin cambios de tablas ni de datos. Idempotente. Down: 89_skills_lote2_renombre_internos_down.sql.
 -- ============================================================================
 :on error exit
 USE [gestionasistenciadb];
@@ -21,7 +21,7 @@ SET ANSI_NULLS ON;
 GO
 SET QUOTED_IDENTIFIER ON;
 GO
-PRINT 'MIGRACION 78 UP: retiro de los nucleos usp_internal_* (renombrados a usp_*_interno)';
+PRINT 'MIGRACION 89 UP: retiro de los nucleos usp_internal_* (renombrados a usp_*_interno)';
 GO
 DECLARE @mapa TABLE (orden INT NOT NULL PRIMARY KEY, viejo SYSNAME NOT NULL, nuevo SYSNAME NOT NULL);
 DECLARE @modulos TABLE (orden INT IDENTITY(1, 1) PRIMARY KEY, idObjeto INT NOT NULL);
@@ -80,7 +80,7 @@ BEGIN
         END
         IF @posicion = 0
         BEGIN
-            SET @mensaje = CONCAT(N'MIGRACION 78: no se encontro el CREATE de ', @viejo);
+            SET @mensaje = CONCAT(N'MIGRACION 89: no se encontro el CREATE de ', @viejo);
             THROW 57880, @mensaje, 1;
         END
         SET @definicion = STUFF(@definicion, @posicion, 6, N'CREATE OR ALTER');
@@ -90,7 +90,7 @@ BEGIN
             SET @sentencia = CONCAT(N'DENY EXECUTE ON [dbo].', QUOTENAME(@nuevo), N' TO [rol_asistencias_runtime];');
             EXEC sys.sp_executesql @sentencia;
         END
-        PRINT CONCAT(N'MIGRACION 78: creado ', @nuevo, N' como copia de ', @viejo);
+        PRINT CONCAT(N'MIGRACION 89: creado ', @nuevo, N' como copia de ', @viejo);
     END
     SELECT @orden = MIN(orden) FROM @mapa WHERE orden > @orden;
 END
@@ -135,12 +135,12 @@ BEGIN
         END
         IF @posicion = 0
         BEGIN
-            SET @mensaje = CONCAT(N'MIGRACION 78: no se encontro el CREATE de ', @viejo);
+            SET @mensaje = CONCAT(N'MIGRACION 89: no se encontro el CREATE de ', @viejo);
             THROW 57881, @mensaje, 1;
         END
         SET @definicion = STUFF(@definicion, @posicion, 6, N'CREATE OR ALTER');
         EXEC sys.sp_executesql @definicion;
-        PRINT CONCAT(N'MIGRACION 78: recompilado ', @viejo, N' con los nombres nuevos');
+        PRINT CONCAT(N'MIGRACION 89: recompilado ', @viejo, N' con los nombres nuevos');
     END
     SELECT @orden = MIN(orden) FROM @modulos WHERE orden > @orden;
 END
@@ -164,5 +164,5 @@ DROP PROCEDURE IF EXISTS dbo.usp_internal_rotar_token_asistencia;
 DROP PROCEDURE IF EXISTS dbo.usp_internal_rotar_token_matricula;
 DROP PROCEDURE IF EXISTS dbo.usp_internal_validar_plazo_justificacion;
 GO
-PRINT 'MIGRACION 78 UP: OK';
+PRINT 'MIGRACION 89 UP: OK';
 GO

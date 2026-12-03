@@ -480,7 +480,7 @@ Todos los procedimientos listados en esta documentación han sido compilados y p
 
 ## Addendum SKILLS-BD lote 2 (2026-11-25): núcleos `usp_internal_*` renombrados a `usp_*_interno`
 
-Decisión D3 de John: los 16 núcleos con prefijo `usp_internal_` pasan a la convención `usp_<nombre>_interno`. La migración 78 (`78_skills_lote2_renombre_internos`) retira los nombres viejos; `deploy_schema.ps1` despliega los nuevos, los llamadores y los `DENY EXECUTE` del runtime. Ningún núcleo tiene `EXECUTE` para `rol_asistencias_runtime`.
+Decisión D3 de John: los 16 núcleos con prefijo `usp_internal_` pasan a la convención `usp_<nombre>_interno`. La migración 89 (`89_skills_lote2_renombre_internos`; numerada 78 en la rama, renumerada al integrarse con develop) retira los nombres viejos; `deploy_schema.ps1` despliega los nuevos, los llamadores y los `DENY EXECUTE` del runtime. Ningún núcleo tiene `EXECUTE` para `rol_asistencias_runtime`.
 
 | Nombre anterior | Nombre nuevo | Cambio en el lote 2 |
 | :--- | :--- | :--- |

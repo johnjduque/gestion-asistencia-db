@@ -1,5 +1,5 @@
 -- ============================================================================
--- MIGRACION DOWN 78: vuelve a crear los 16 nombres usp_internal_* como copia del nucleo renombrado (misma definicion; solo cambia el
+-- MIGRACION DOWN 89: vuelve a crear los 16 nombres usp_internal_* como copia del nucleo renombrado (misma definicion; solo cambia el
 --   nombre del CREATE) cuando el nombre viejo no existe y el nuevo si. No borra los usp_*_interno ni toca los llamadores: para volver al
 --   codigo anterior al lote 2 se despliega schema/ del commit anterior con deploy_schema.ps1 (que tambien recompila los nombres viejos con
 --   su cuerpo y firma originales). Los nombres viejos quedan con DENY EXECUTE para rol_asistencias_runtime, como los nucleos.
@@ -12,7 +12,7 @@ SET ANSI_NULLS ON;
 GO
 SET QUOTED_IDENTIFIER ON;
 GO
-PRINT 'MIGRACION 78 DOWN: nombres usp_internal_* como copia de los nucleos usp_*_interno';
+PRINT 'MIGRACION 89 DOWN: nombres usp_internal_* como copia de los nucleos usp_*_interno';
 GO
 DECLARE @mapa TABLE (orden INT IDENTITY(1, 1) PRIMARY KEY, nombre SYSNAME NOT NULL);
 DECLARE @orden INT;
@@ -46,5 +46,5 @@ BEGIN
     SELECT @orden = MIN(orden) FROM @mapa WHERE orden > @orden;
 END
 GO
-PRINT 'MIGRACION 78 DOWN: OK';
+PRINT 'MIGRACION 89 DOWN: OK';
 GO

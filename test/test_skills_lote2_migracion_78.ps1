@@ -3,7 +3,7 @@ param (
     [string]$Password = $env:MSSQL_SA_PASSWORD
 )
 
-# Migracion 78 (SKILLS-BD lote 2: retiro de los usp_internal_*) up -> down -> up con sqlcmd, y :r de migrations/.
+# Migracion 89 (antes 78; SKILLS-BD lote 2: retiro de los usp_internal_*) up -> down -> up con sqlcmd, y :r de migrations/.
 #   SKL2_MIG78_UP_DOWN_UP      test_skills_lote2_migracion_78.sql (transaccion revertida)
 # Salida: TEST_PASS:<ID> por caso aprobado y TEST FAILED: <ID> <motivo> por caso fallido.
 

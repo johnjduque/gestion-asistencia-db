@@ -10,7 +10,7 @@ GO
 BEGIN TRANSACTION;
 GO
 -- SKILLS-BD lote 2: el down de la 78 recrea los nombres usp_internal_* que usan los scripts viejos (dentro de la transaccion)
-:r $(MIGDIR)/87_skills_lote2_renombre_internos_down.sql
+:r $(MIGDIR)/89_skills_lote2_renombre_internos_down.sql
 GO
 :r $(MIGDIR)/21_culm001_d2_soportes_categoria_up.sql
 GO

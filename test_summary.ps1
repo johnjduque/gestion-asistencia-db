@@ -912,7 +912,7 @@ try {
 catch {
     $resultFailures += "E2ED_MIG80_RUNNER $($_.Exception.Message)"
 }
-# SKILLS-BD lote 2: migracion 78 (retiro de los usp_internal_*, up/down/up y up desde el estado anterior) en test/test_skills_lote2_migracion_78.ps1.
+# SKILLS-BD lote 2: migracion 89, antes 78 (retiro de los usp_internal_*, up/down/up y up desde el estado anterior) en test/test_skills_lote2_migracion_78.ps1.
 try {
     $skl2Mig78Output = @(& (Join-Path $PSScriptRoot 'test/test_skills_lote2_migracion_78.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
     foreach ($line in $skl2Mig78Output) { Write-Host $line }
@@ -1445,7 +1445,7 @@ $criticalIds = @(
     'SKL1_F05_PROGRAMAS_AMBITO_EJECUTOR', 'SKL1_V01_CATALOGOS_REFLEJAN_TABLA', 'SKL1_V02_FORMA_VISTAS', 'SKL1_V03_AUDITORIA_EVENTO',
     'SKL1_V04_ESTADISTICA_GRUPO', 'SKL1_V05_ESTUDIANTE_GRUPO_PROGRAMA', 'SKL1_V06_FACULTAD_RESUMEN', 'SKL1_S01_ASOCIAR_RECHAZOS',
     'SKL1_S02_ASOCIAR_INSERTA_Y_REACTIVA', 'SKL1_S03_CERRAR_TOMA', 'SKL1_TRANCOUNT_ZERO',
-    # SKILLS-BD lote 2 2026-11-25 (test/test_skills_lote2_caracterizacion.sql; migracion 78 en test/test_skills_lote2_migracion_78.ps1)
+    # SKILLS-BD lote 2 2026-11-25 (test/test_skills_lote2_caracterizacion.sql; migracion 89 en test/test_skills_lote2_migracion_78.ps1)
     'SKL2_N01_NOMBRES_INTERNOS', 'SKL2_R01_RESOLVER_TOKEN_ASISTENCIA', 'SKL2_R02_RESOLVER_TOKEN_MATRICULA', 'SKL2_R03_RESUMEN_SESIONES_DOCENTE',
     'SKL2_R04_RADICAR_V4_SIN_TOMA', 'SKL2_R05_CONTACTO_NOTIFICACION', 'SKL2_R06_RECHAZOS_LECTURA', 'SKL2_TRANCOUNT_ZERO', 'SKL2_MIG78_UP_DOWN_UP',
     # SKILLS-BD lote 3 2026-11-25 (test/test_skills_lote3_caracterizacion.sql)
