@@ -79,7 +79,7 @@ CREATE TABLE #d8Cf (idFacultad UNIQUEIDENTIFIER, nombreFacultad NVARCHAR(50), es
     horasDictadas DECIMAL(12,2), horasFalta DECIMAL(12,2));
 CREATE TABLE #d8Cp (idPrograma UNIQUEIDENTIFIER, nombrePrograma NVARCHAR(50), estaActivoPrograma BIT, totalEstudiantes INT, estudiantesRiesgo INT, estudiantesPerdida INT,
     tasaRetencion DECIMAL(5,2), sesionesEjecutadas INT, faltasSinJustaCausa INT, porcentajeAusentismo DECIMAL(5,2),
-    horasDictadas DECIMAL(12,2), horasFalta DECIMAL(12,2), horasPeriodo DECIMAL(12,2));
+    horasDictadas DECIMAL(12,2), horasFalta DECIMAL(12,2), horasPeriodo DECIMAL(12,2), estudiantesCanceladosInasistencia INT);
 CREATE TABLE #d8S (k NVARCHAR(4) PRIMARY KEY, id UNIQUEIDENTIFIER, grupo NVARCHAR(2), inicio DATETIME2(0), horas INT, tomas INT, cancelada BIT);
 CREATE TABLE #d8D (k NVARCHAR(4), est NVARCHAR(4), tomaNum INT, codigo NVARCHAR(5));
 CREATE TABLE #d8E (k NVARCHAR(4) PRIMARY KEY, idUsuario UNIQUEIDENTIFIER, idEstudiante UNIQUEIDENTIFIER, n INT);

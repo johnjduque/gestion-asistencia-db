@@ -952,6 +952,16 @@ try {
 catch {
     $resultFailures += "E2EM2_MIG93_RUNNER $($_.Exception.Message)"
 }
+# E2E decisiones de negocio: migracion 94 (cancelados por inasistencia del decano, materias del estudiante con estado y reapertura de la revision, up/down/up) en test/test_e2e_decisiones_migracion_94.ps1.
+try {
+    $e2eDecMig94Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_decisiones_migracion_94.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eDecMig94Output) { Write-Host $line }
+    if ($e2eDecMig94Output -contains 'TEST_PASS:E2EDEC_MIG94_UP_DOWN_UP') { $clientPassed += 'E2EDEC_MIG94_UP_DOWN_UP' }
+    else { $resultFailures += 'E2EDEC_MIG94_UP_DOWN_UP not reported by test_e2e_decisiones_migracion_94.ps1' }
+}
+catch {
+    $resultFailures += "E2EDEC_MIG94_RUNNER $($_.Exception.Message)"
+}
 # SKILLS-BD integracion (SK-05): migracion 90 (recompilar los objetos de los lotes 2 a 16, up/down/up) en test/test_skills_bd_migracion_90.ps1.
 try {
     $skbdMig90Output = @(& (Join-Path $PSScriptRoot 'test/test_skills_bd_migracion_90.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
@@ -1242,6 +1252,9 @@ $criticalIds = @(
     'E2EH33_03_CARACTER_DEL_PROGRAMA', 'E2EH32_04_PAGINACION_TOTAL', 'E2EH32_TRANCOUNT_ZERO', 'E2EH32_MIG92_UP_DOWN_UP',
     # E2E Medias 2 (test/test_e2e_medias2_alertas_padron.sql): mensaje de perdida de las alertas (H-16) y nombre Retirado de la matricula (H-25), migracion 93
     'E2EM2_H16_01_ADVERTENCIA_EN_PERDIDA_DICE_PERDIDA', 'E2EM2_H16_02_ADVERTENCIA_BAJO_UMBRAL_CONSERVA', 'E2EM2_H25_01_RETIRADA_SE_LLAMA_RETIRADO', 'E2EM2_TRANCOUNT_ZERO', 'E2EM2_MIG93_UP_DOWN_UP',
+    # E2E decisiones de negocio (test/test_e2e_decisiones_negocio.sql): H-17, H-18 y H-19 (migracion 94)
+    'E2EDEC_H19_01_MISMO_PORCENTAJE_NO_REABRE', 'E2EDEC_H19_02_PORCENTAJE_MAYOR_REABRE_UNA', 'E2EDEC_H19_03_MANTENER_NO_REABRE', 'E2EDEC_H17_01_DECANO_CANCELADOS_APARTE',
+    'E2EDEC_H17_02_COMPARATIVA_CANCELADOS', 'E2EDEC_H18_01_MATERIAS_CON_ESTADO', 'E2EDEC_TRANCOUNT_ZERO', 'E2EDEC_MIG94_UP_DOWN_UP',
     'E2EM_H31_01_INP_FUERA_DE_RANGO_RECHAZADO', 'E2EM_H31_02_INP_VALIDO_ACEPTADO', 'E2EM_H31_03_PARAMETRO_INVALIDO_FAIL_CLOSED', 'E2EM_H30_01_CORREO_CONFIRMADO_EN_LISTA_ADMIN', 'E2EM_TRANCOUNT_ZERO',
     # VAL oleada 3: PRU-14 bordes del umbral de horas (test/test_val_umbral_horas_bordes.sql), OBS-03 lista blanca de @idCorrelacion
     # (test/test_val_obs03_id_correlacion.sql) y F12-12 tarea de migracion (test/test_val_migrar.ps1)

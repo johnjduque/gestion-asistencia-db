@@ -267,16 +267,19 @@ BEGIN TRY
         totalProgramas INT, totalEstudiantes INT, estudiantesRegulares INT, estudiantesRiesgo INT, estudiantesPerdida INT, tasaRetencion DECIMAL(5,2),
         sesionesEjecutadas INT, faltasSinJustaCausa INT, porcentajeAusentismo DECIMAL(5,2), porcentajeAsistencia DECIMAL(5,2),
         gruposActivos INT, cupoTotal INT, matriculadosActivos INT, tasaAforo DECIMAL(7,2), umbralAdvertencia DECIMAL(5,2), umbralPerdida DECIMAL(5,2),
-        tomasDictadas INT, horasDictadas DECIMAL(12,6), horasFalta DECIMAL(12,6), totalCoordinadores INT, totalDocentes INT, horasPeriodo DECIMAL(12,6));
+        tomasDictadas INT, horasDictadas DECIMAL(12,6), horasFalta DECIMAL(12,6), totalCoordinadores INT, totalDocentes INT, horasPeriodo DECIMAL(12,6), estudiantesCanceladosInasistencia INT);
     INSERT #kd EXEC dbo.usp_consultar_kpis_decano @idUsuarioEjecutor = @uDec, @idCorrelacion = @c, @idPeriodoAcademico = @perAct;
     IF NOT EXISTS (SELECT 1 FROM #kd WHERE horasPeriodo > 0 AND horasDictadas = 0 AND horasFalta = 0 AND porcentajeAusentismo = 0.00)
         THROW 55071, 'TEST FAILED: P3_BD_07 los KPIs del decano deben exponer horasPeriodo > 0 (base del %) con horasDictadas = 0 y ausentismo 0 %.', 1;
+    -- E2E H-17 (migracion 94, cambio formal): la ultima columna pasa a ser estudiantesCanceladosInasistencia; horasPeriodo queda inmediatamente antes (cambio aditivo)
     DECLARE @ultimaKd SYSNAME = (SELECT TOP 1 name FROM sys.dm_exec_describe_first_result_set_for_object(OBJECT_ID(N'dbo.usp_consultar_kpis_decano'), NULL) ORDER BY column_ordinal DESC);
     DECLARE @ultimaCp SYSNAME = (SELECT TOP 1 name FROM sys.dm_exec_describe_first_result_set_for_object(OBJECT_ID(N'dbo.usp_consultar_comparativa_programas_facultad'), NULL) ORDER BY column_ordinal DESC);
-    IF @ultimaKd <> N'horasPeriodo' OR @ultimaCp <> N'horasPeriodo'
-        THROW 55072, 'TEST FAILED: P3_BD_07 horasPeriodo debe ser la ultima columna (cambio aditivo) de kpis_decano y comparativa_programas_facultad.', 1;
+    DECLARE @penultimaKd SYSNAME = (SELECT name FROM sys.dm_exec_describe_first_result_set_for_object(OBJECT_ID(N'dbo.usp_consultar_kpis_decano'), NULL) ORDER BY column_ordinal DESC OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY);
+    DECLARE @penultimaCp SYSNAME = (SELECT name FROM sys.dm_exec_describe_first_result_set_for_object(OBJECT_ID(N'dbo.usp_consultar_comparativa_programas_facultad'), NULL) ORDER BY column_ordinal DESC OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY);
+    IF @ultimaKd <> N'estudiantesCanceladosInasistencia' OR @ultimaCp <> N'estudiantesCanceladosInasistencia' OR @penultimaKd <> N'horasPeriodo' OR @penultimaCp <> N'horasPeriodo'
+        THROW 55072, 'TEST FAILED: P3_BD_07 horasPeriodo debe ser la penultima columna y estudiantesCanceladosInasistencia la ultima (cambio aditivo) de kpis_decano y comparativa_programas_facultad.', 1;
     CREATE TABLE #cp (idPrograma UNIQUEIDENTIFIER, nombrePrograma NVARCHAR(50), estaActivoPrograma BIT, totalEstudiantes INT, estudiantesRiesgo INT, estudiantesPerdida INT,
-        tasaRetencion DECIMAL(5,2), sesionesEjecutadas INT, faltasSinJustaCausa INT, porcentajeAusentismo DECIMAL(5,2), horasDictadas DECIMAL(12,2), horasFalta DECIMAL(12,2), horasPeriodo DECIMAL(12,2));
+        tasaRetencion DECIMAL(5,2), sesionesEjecutadas INT, faltasSinJustaCausa INT, porcentajeAusentismo DECIMAL(5,2), horasDictadas DECIMAL(12,2), horasFalta DECIMAL(12,2), horasPeriodo DECIMAL(12,2), estudiantesCanceladosInasistencia INT);
     INSERT #cp EXEC dbo.usp_consultar_comparativa_programas_facultad @idUsuarioEjecutor = @uDec, @idCorrelacion = @c, @idPeriodoAcademico = @perAct;
     IF NOT EXISTS (SELECT 1 FROM #cp WHERE idPrograma = @progA AND horasPeriodo > 0 AND porcentajeAusentismo = 0.00)
        OR EXISTS (SELECT 1 FROM #cp WHERE horasPeriodo = 0 AND porcentajeAusentismo IS NOT NULL)
