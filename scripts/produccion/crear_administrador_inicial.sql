@@ -2,9 +2,10 @@
 -- demostracion (deploy_schema.ps1 -SinDatosDemostracion). Lo ejecuta el DBA una sola vez con sqlcmd:
 --
 --   sqlcmd -S <servidor> -U <dba> -d gestionasistenciadb -b -i crear_administrador_inicial.sql ^
---     -v TIPO_DOCUMENTO="CC" NUMERO_DOCUMENTO="123456789" PRIMER_NOMBRE="Ana" SEGUNDO_NOMBRE="" ^
---        PRIMER_APELLIDO="Perez" SEGUNDO_APELLIDO="" CORREO="ana.perez@uco.edu.co" INSTITUCION="Universidad Catolica de Oriente"
+--     -v TIPO_DOCUMENTO="CC" NUMERO_DOCUMENTO="123456789" PRIMER_NOMBRE="Ana" SEGUNDO_NOMBRE="-" ^
+--        PRIMER_APELLIDO="Perez" SEGUNDO_APELLIDO="-" CORREO="ana.perez@uco.edu.co" INSTITUCION="Universidad Catolica de Oriente"
 --
+-- sqlcmd no acepta variables vacias: sin segundo nombre o segundo apellido se pasa un guion ("-"), que se guarda vacio.
 -- Crea la institucion si no existe (por nombre), la persona y su rol Administrador. Es idempotente: si la persona ya
 -- existe (mismo tipo y numero de documento) solo le agrega el rol; si el correo pertenece a otra persona, aborta. La cuenta
 -- de acceso (Security Baseline / Keycloak) y su rol ADMINISTRADOR se crean aparte en el proveedor de identidad.
@@ -39,8 +40,8 @@ BEGIN TRANSACTION;
         SET @idUsuario = NEWID();
         INSERT INTO dbo.Usuario (id, tipoIdIdentificacion, numeroIdentificacion, primerApellido, segundoApellido, primerNombre, segundoNombre,
                                  correo, correoConfirmado, estado)
-        VALUES (@idUsuario, @idTipo, @numero, TRIM(N'$(PRIMER_APELLIDO)'), TRIM(N'$(SEGUNDO_APELLIDO)'),
-                TRIM(N'$(PRIMER_NOMBRE)'), TRIM(N'$(SEGUNDO_NOMBRE)'), @correo, 1, 1);
+        VALUES (@idUsuario, @idTipo, @numero, TRIM(N'$(PRIMER_APELLIDO)'), IIF(TRIM(N'$(SEGUNDO_APELLIDO)') = N'-', N'', TRIM(N'$(SEGUNDO_APELLIDO)')),
+                TRIM(N'$(PRIMER_NOMBRE)'), IIF(TRIM(N'$(SEGUNDO_NOMBRE)') = N'-', N'', TRIM(N'$(SEGUNDO_NOMBRE)')), @correo, 1, 1);
     END
 
     IF NOT EXISTS (SELECT 1 FROM dbo.Administrador WHERE usuario = @idUsuario)
