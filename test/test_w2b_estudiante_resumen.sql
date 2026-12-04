@@ -66,7 +66,8 @@ CREATE TABLE #w2b_sm (pos INT IDENTITY(1,1), id UNIQUEIDENTIFIER, nombre NVARCHA
 CREATE TABLE #w2b_pg (pos INT IDENTITY(1,1), id UNIQUEIDENTIFIER, nombre NVARCHAR(250), numero INT, codigo NVARCHAR(50), numeroSemana INT,
     idGrupo UNIQUEIDENTIFIER, codigoGrupo INT, nombreGrupo NVARCHAR(100), fechaHoraInicio DATETIME2(7), fechaHoraFin DATETIME2(7),
     fechaLimiteJustificacionUtc DATETIME2(7), plazoJustificacionVigente BIT, totalRegistros INT);
-CREATE TABLE #w2b_l (idAsignatura UNIQUEIDENTIFIER, nombreAsignatura NVARCHAR(250), idGrupo UNIQUEIDENTIFIER, nombreGrupo NVARCHAR(100), creditos INT);
+CREATE TABLE #w2b_l (idAsignatura UNIQUEIDENTIFIER, nombreAsignatura NVARCHAR(250), idGrupo UNIQUEIDENTIFIER, nombreGrupo NVARCHAR(100), creditos INT,
+    codigoEstadoMatricula VARCHAR(5), nombreEstadoMatricula NVARCHAR(100), esMatriculaActiva BIT);  -- E2E H-18 (migracion 94): estado de la matricula al final
 CREATE TABLE #w2b_r (totalMaterias INT, materiasEnRiesgo INT NULL, totalHorasFalta DECIMAL(12,2), totalCreditos INT);
 CREATE TABLE #w2b_rv (idEstudianteGrupo UNIQUEIDENTIFIER, codigoPermanencia NVARCHAR(10) NULL, horasFalta DECIMAL(12,6));
 
@@ -269,8 +270,9 @@ BEGIN TRY
     SET @corr = NEWID();
     INSERT INTO #w2b_l EXEC dbo.usp_consultar_materias_estudiante @idUsuarioEjecutor = @uA, @idCorrelacion = @corr;
     INSERT INTO #w2b_r EXEC dbo.usp_consultar_resumen_materias_estudiante @idUsuarioEjecutor = @uA, @idCorrelacion = @corr;
-    SET @ok = IIF((SELECT COUNT(*) FROM #w2b_l) = 1 AND (SELECT totalMaterias FROM #w2b_r) = 1
-                  AND (SELECT totalCreditos FROM #w2b_r) = (SELECT ISNULL(SUM(creditos), 0) FROM #w2b_l)
+    -- E2E H-18 (decision formal 2026-12-03, migracion 94): el listado agrega la retirada del periodo vigente (esMatriculaActiva = 0); el resumen del tablero sigue contando solo la inscrita
+    SET @ok = IIF((SELECT COUNT(*) FROM #w2b_l WHERE esMatriculaActiva = 1) = 1 AND (SELECT COUNT(*) FROM #w2b_l WHERE esMatriculaActiva = 0) = 1 AND (SELECT totalMaterias FROM #w2b_r) = 1
+                  AND (SELECT totalCreditos FROM #w2b_r) = (SELECT ISNULL(SUM(creditos), 0) FROM #w2b_l WHERE esMatriculaActiva = 1)
                   AND (SELECT materiasEnRiesgo FROM #w2b_r) = 1, 1, 0);
     EXEC #w2b_expect 'RES_04_SOLO_MATRICULA_INSCRITA', @ok;
     -- un estudiante sin ninguna matricula inscrita: cero materias, cero horas, cero creditos y cero en riesgo (no NULL)
@@ -280,7 +282,7 @@ BEGIN TRY
     SET @corr = NEWID();
     INSERT INTO #w2b_l EXEC dbo.usp_consultar_materias_estudiante @idUsuarioEjecutor = @uA, @idCorrelacion = @corr;
     INSERT INTO #w2b_r EXEC dbo.usp_consultar_resumen_materias_estudiante @idUsuarioEjecutor = @uA, @idCorrelacion = @corr;
-    SET @ok = IIF((SELECT COUNT(*) FROM #w2b_l) = 0 AND (SELECT COUNT(*) FROM #w2b_r) = 1 AND (SELECT totalMaterias FROM #w2b_r) = 0
+    SET @ok = IIF((SELECT COUNT(*) FROM #w2b_l WHERE esMatriculaActiva = 1) = 0 AND (SELECT COUNT(*) FROM #w2b_r) = 1 AND (SELECT totalMaterias FROM #w2b_r) = 0
                   AND (SELECT materiasEnRiesgo FROM #w2b_r) = 0 AND (SELECT totalHorasFalta FROM #w2b_r) = 0
                   AND (SELECT totalCreditos FROM #w2b_r) = 0, 1, 0);
     EXEC #w2b_expect 'RES_04_SIN_MATERIAS_CEROS', @ok;

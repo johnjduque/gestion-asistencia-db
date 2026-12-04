@@ -13,6 +13,10 @@ GO
 -- estudiante, 0 filas. Solo cuenta la matricula con el codigo del parametro MATRICULA/ESTADO_INSCRITA: las matriculas
 -- retiradas, canceladas o finalizadas (I, CI, CVP, F) no aparecen. Columnas de MateriaEstudianteQueryRow
 -- (idAsignatura, nombreAsignatura, idGrupo, nombreGrupo), orden nombreAsignatura, nombreGrupo. Solo lectura.
+-- E2E H-18 (2026-12-03, migracion 94): ademas de la inscrita, lista las matriculas canceladas por inasistencia (MATRICULA/ESTADO_CANCELADA_INASISTENCIA)
+-- y las retiradas (MATRICULA/ESTADO_RETIRADA) de los grupos del periodo vigente (uv_grupo.grupoEstaHablitado = 1), sin historico de otros periodos.
+-- Columnas nuevas AL FINAL: codigoEstadoMatricula, nombreEstadoMatricula (catalogo EstadoEstudianteGrupo) y esMatriculaActiva (1 solo la inscrita).
+-- Orden: activas primero, luego nombreAsignatura, nombreGrupo. Los demas consumidores de uv_materia_estudiante filtran por inscrita por su cuenta.
 -- ============================================================================
 -- SKILLS-BD lote 7 (2026-11-26): TRY/CATCH de lectura; mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_materias_estudiante]
@@ -23,6 +27,8 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_materias_estudiante]
 AS
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @codigoInscrita NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_INSCRITA') AS NVARCHAR(10));
+    DECLARE @codigoCancelada NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_CANCELADA_INASISTENCIA') AS NVARCHAR(10));
+    DECLARE @codigoRetirada NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_RETIRADA') AS NVARCHAR(10));
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @estadoResultado BIT = 1;
@@ -54,7 +60,7 @@ BEGIN
             THROW 51000, @mensajeTecnicoResultado, 1;
         END
 
-        -- PASO 3: materias con matricula inscrita del estudiante del ejecutor (CIERRE-W2B: la lee de uv_materia_estudiante, la misma
+        -- PASO 3: materias del estudiante del ejecutor: la inscrita siempre; la cancelada por inasistencia y la retirada solo del periodo vigente (CIERRE-W2B: la lee de uv_materia_estudiante, la misma
         -- fuente de usp_consultar_resumen_materias_estudiante)
         SELECT DISTINCT
             idAsignatura     = m.idAsignatura,
@@ -62,11 +68,18 @@ BEGIN
             idGrupo          = m.idGrupo,
             nombreGrupo      = m.nombreGrupo,
             -- CULM-001 D.9-a (F-EST-006): creditos de la asignatura (quinta columna).
-            creditos         = m.creditos
+            creditos         = m.creditos,
+            -- E2E H-18: estado de la matricula (columnas al final)
+            codigoEstadoMatricula = CAST(m.codigoEstadoEstudiante AS VARCHAR(5)),
+            nombreEstadoMatricula = CAST(e.nombre AS NVARCHAR(100)),
+            esMatriculaActiva     = CAST(IIF(m.codigoEstadoEstudiante = @codigoInscrita, 1, 0) AS BIT)
         FROM dbo.uv_materia_estudiante m
+        INNER JOIN dbo.uv_estado_estudiante_grupo e ON e.codigo = m.codigoEstadoEstudiante
+        INNER JOIN dbo.uv_grupo g ON g.id = m.idGrupo
         WHERE m.idUsuario = @idUsuarioEjecutor
-          AND m.codigoEstadoEstudiante = @codigoInscrita
-        ORDER BY m.nombreAsignatura ASC, m.nombreGrupo ASC;
+          AND (m.codigoEstadoEstudiante = @codigoInscrita
+               OR (m.codigoEstadoEstudiante IN (@codigoCancelada, @codigoRetirada) AND g.grupoEstaHablitado = 1))
+        ORDER BY esMatriculaActiva DESC, m.nombreAsignatura ASC, m.nombreGrupo ASC;
     END TRY
     BEGIN CATCH
         -- PASO 4: consulta de lectura (READ_QUERY_RESULTSET): el error, incluido el rechazo de validacion,

@@ -234,7 +234,8 @@ CREATE TABLE #eg (id UNIQUEIDENTIFIER, idEstudiante UNIQUEIDENTIFIER, documento 
     codigoEstado NVARCHAR(10), nombreEstado NVARCHAR(100), totalRegistros INT);
 CREATE TABLE #as (asistencia UNIQUEIDENTIFIER, estudiante UNIQUEIDENTIFIER, grupo UNIQUEIDENTIFIER, sesion UNIQUEIDENTIFIER, presente BIT,
     estado NVARCHAR(10), observacion NVARCHAR(500), totalRegistros INT);
-CREATE TABLE #mat (idAsignatura UNIQUEIDENTIFIER, nombreAsignatura NVARCHAR(100), idGrupo UNIQUEIDENTIFIER, nombreGrupo NVARCHAR(100), creditos INT);  -- CULM-001 D.9-a (F-EST-006, CONTRACT §11.1): quinta columna
+CREATE TABLE #mat (idAsignatura UNIQUEIDENTIFIER, nombreAsignatura NVARCHAR(100), idGrupo UNIQUEIDENTIFIER, nombreGrupo NVARCHAR(100), creditos INT,
+    codigoEstadoMatricula VARCHAR(5), nombreEstadoMatricula NVARCHAR(100), esMatriculaActiva BIT);  -- CULM-001 D.9-a (F-EST-006, CONTRACT §11.1): quinta columna; E2E H-18 (migracion 94): estado de la matricula al final
 CREATE TABLE #hor (id UNIQUEIDENTIFIER, idEstudiante UNIQUEIDENTIFIER, idGrupo UNIQUEIDENTIFIER, codigoMateria NVARCHAR(50), nombreMateria NVARCHAR(100),
     grupo NVARCHAR(100), dia NVARCHAR(50), horaInicio VARCHAR(5), horaFin VARCHAR(5), docente NVARCHAR(400));
 CREATE TABLE #r (idCorrelacion UNIQUEIDENTIFIER, mensajeUsuarioResultado NVARCHAR(4000), mensajeTecnicoResultado NVARCHAR(4000), estadoResultado BIT);
@@ -404,8 +405,13 @@ BEGIN TRY
 
     -- ======================================================= A2-T-08: solo la matricula A cuenta como inscrita
     INSERT INTO #mat EXEC dbo.usp_consultar_materias_estudiante @idUsuarioEjecutor = @uE8, @idCorrelacion = @c;
-    IF (SELECT COUNT(*) FROM #mat) <> 1 OR NOT EXISTS (SELECT 1 FROM #mat WHERE idGrupo = @G5)
-        THROW 58125, 'TEST FAILED: A2-T-08 materias: solo el grupo con matricula A (no I, CI, CVP ni F).', 1;
+    -- E2E H-18 (decision formal 2026-12-03, migracion 94): ademas de la inscrita, Mis Materias lista la retirada (I) y la cancelada por inasistencia (CI) del periodo vigente;
+    -- la cancelada por voluntad propia (CVP) y la finalizada (F) siguen fuera. Las tres del fixture son del mismo periodo vigente.
+    IF (SELECT COUNT(*) FROM #mat) <> 3 OR NOT EXISTS (SELECT 1 FROM #mat WHERE idGrupo = @G5 AND codigoEstadoMatricula = N'A' AND esMatriculaActiva = 1)
+       OR NOT EXISTS (SELECT 1 FROM #mat WHERE idGrupo = CAST(@p + '78' AS UNIQUEIDENTIFIER) AND codigoEstadoMatricula = N'I' AND esMatriculaActiva = 0)
+       OR NOT EXISTS (SELECT 1 FROM #mat WHERE idGrupo = CAST(@p + '79' AS UNIQUEIDENTIFIER) AND codigoEstadoMatricula = N'CI' AND esMatriculaActiva = 0)
+       OR EXISTS (SELECT 1 FROM #mat WHERE codigoEstadoMatricula IN (N'CVP', N'F'))
+        THROW 58125, 'TEST FAILED: A2-T-08 materias: la inscrita mas la retirada y la cancelada por inasistencia del periodo vigente (no CVP ni F).', 1;
     INSERT INTO #hor EXEC dbo.usp_consultar_horario_estudiante @idUsuarioEjecutor = @uE8, @idCorrelacion = @c;
     IF (SELECT COUNT(*) FROM #hor) <> 1 OR NOT EXISTS (SELECT 1 FROM #hor WHERE idGrupo = @G5)
         THROW 58126, 'TEST FAILED: A2-T-08 horario: solo el grupo con matricula A.', 1;

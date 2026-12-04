@@ -611,6 +611,13 @@
     "93_e2e_medias2_alertas_padron": [
       { "objeto": "dbo.usp_consultar_alertas_estudiante", "contiene": "tp.codigoMensajeUsuario" },
       { "tabla": "dbo.EstadoEstudianteGrupo", "donde": "nombre = N'Retirado'" }
+    ],
+    "94_e2e_decisiones_negocio": [
+      { "objeto": "dbo.ufn_revision_cancelacion_reabrible", "contiene": "esDecisionResolutor = 1" },
+      { "objeto": "dbo.usp_evaluar_alertas_inasistencia_grupo", "contiene": "ufn_revision_cancelacion_reabrible" },
+      { "objeto": "dbo.usp_consultar_kpis_decano", "contiene": "estudiantesCanceladosInasistencia" },
+      { "objeto": "dbo.usp_consultar_comparativa_programas_facultad", "contiene": "estudiantesCanceladosInasistencia" },
+      { "objeto": "dbo.usp_consultar_materias_estudiante", "contiene": "esMatriculaActiva" }
     ]
   }
 }
