@@ -362,7 +362,11 @@ BEGIN TRY
         THROW 57500, 'TEST FAILED CULM001_B2_QR_10: con la sesion cancelada el registro por token debe responder SES_010 sin escribir.', 1;
     TRUNCATE TABLE #b2qR;
     DELETE FROM dbo.SesionCancelacion WHERE sesion = @sB;
-    UPDATE dbo.TomaAsistencia SET estado = @estCerrada, fechaCierreUtc = SYSUTCDATETIME() WHERE id = @tB;
+    -- El cierre se acota a la apertura como en usp_cerrar_toma_interno y usp_cerrar_tomas_vencidas: tB se abrio
+    -- milisegundos antes y, si el reloj del contenedor retrocede bajo carga, el cierre quedaba antes de la apertura y
+    -- violaba CK_TomaAsistencia_cierre de forma intermitente (1 de 3 corridas del gate local el 2026-12-04).
+    UPDATE dbo.TomaAsistencia SET estado = @estCerrada,
+        fechaCierreUtc = IIF(SYSUTCDATETIME() < fechaAperturaUtc, fechaAperturaUtc, SYSUTCDATETIME()) WHERE id = @tB;
     INSERT INTO #b2qR EXEC dbo.usp_registrar_asistencia_por_token @tokenHash = @h3, @idCorrelacion = @corr, @idUsuarioEjecutor = @uE1;
     IF NOT EXISTS (SELECT 1 FROM #b2qR WHERE estado = 0 AND mt LIKE N'DBCODE=AQR[_]005|%') OR EXISTS (SELECT 1 FROM dbo.Asistencia WHERE sesion = @sB)
         THROW 57501, 'TEST FAILED CULM001_B2_QR_10: con la toma cerrada el registro por token debe responder AQR_005 sin escribir.', 1;
