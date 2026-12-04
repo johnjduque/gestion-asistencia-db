@@ -618,6 +618,9 @@
       { "objeto": "dbo.usp_consultar_kpis_decano", "contiene": "estudiantesCanceladosInasistencia" },
       { "objeto": "dbo.usp_consultar_comparativa_programas_facultad", "contiene": "estudiantesCanceladosInasistencia" },
       { "objeto": "dbo.usp_consultar_materias_estudiante", "contiene": "esMatriculaActiva" }
+    ],
+    "95_e2e_texto_inp": [
+      { "objeto": "dbo.usp_registrar_o_actualizar_plan_estudio", "contiene": "INP (a" }
     ]
   }
 }

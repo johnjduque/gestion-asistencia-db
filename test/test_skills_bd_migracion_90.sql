@@ -56,6 +56,9 @@ GO
 -- E2E decisiones de negocio: schema/ tambien incluye la 94 (cancelados por inasistencia, materias con estado, reapertura de revisiones); se aplica encima de la 93.
 :r $(MIGDIR)/94_e2e_decisiones_negocio_up.sql
 GO
+-- E2E texto INP (H-29): schema/ tambien incluye la 95 (mensajes del plan con 'INP (año de vigencia)'); se aplica encima de la 94.
+:r $(MIGDIR)/95_e2e_texto_inp_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -72,7 +75,9 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
 GO
--- El down se aplica en orden inverso: primero la 94, luego la 93, la 92, la 91 y al final la 90.
+-- El down se aplica en orden inverso: primero la 95, luego la 94, la 93, la 92, la 91 y al final la 90.
+:r $(MIGDIR)/95_e2e_texto_inp_down.sql
+GO
 :r $(MIGDIR)/94_e2e_decisiones_negocio_down.sql
 GO
 :r $(MIGDIR)/93_e2e_medias2_alertas_padron_down.sql
@@ -111,6 +116,9 @@ GO
 GO
 -- E2E decisiones de negocio: schema/ tambien incluye la 94 (cancelados por inasistencia, materias con estado, reapertura de revisiones); se aplica encima de la 93.
 :r $(MIGDIR)/94_e2e_decisiones_negocio_up.sql
+GO
+-- E2E texto INP (H-29): schema/ tambien incluye la 95 (mensajes del plan con 'INP (año de vigencia)'); se aplica encima de la 94.
+:r $(MIGDIR)/95_e2e_texto_inp_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)

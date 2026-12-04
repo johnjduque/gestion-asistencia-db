@@ -962,6 +962,16 @@ try {
 catch {
     $resultFailures += "E2EDEC_MIG94_RUNNER $($_.Exception.Message)"
 }
+# E2E texto INP del plan de estudio: migracion 95 (mensajes GEN_002/GEN_003 con 'INP (año de vigencia)', up/down/up) en test/test_e2e_texto_inp_migracion_95.ps1.
+try {
+    $e2eInpMig95Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_texto_inp_migracion_95.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eInpMig95Output) { Write-Host $line }
+    if ($e2eInpMig95Output -contains 'TEST_PASS:E2EINP_MIG95_UP_DOWN_UP') { $clientPassed += 'E2EINP_MIG95_UP_DOWN_UP' }
+    else { $resultFailures += 'E2EINP_MIG95_UP_DOWN_UP not reported by test_e2e_texto_inp_migracion_95.ps1' }
+}
+catch {
+    $resultFailures += "E2EINP_MIG95_RUNNER $($_.Exception.Message)"
+}
 # SKILLS-BD integracion (SK-05): migracion 90 (recompilar los objetos de los lotes 2 a 16, up/down/up) en test/test_skills_bd_migracion_90.ps1.
 try {
     $skbdMig90Output = @(& (Join-Path $PSScriptRoot 'test/test_skills_bd_migracion_90.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
@@ -1254,7 +1264,7 @@ $criticalIds = @(
     'E2EM2_H16_01_ADVERTENCIA_EN_PERDIDA_DICE_PERDIDA', 'E2EM2_H16_02_ADVERTENCIA_BAJO_UMBRAL_CONSERVA', 'E2EM2_H25_01_RETIRADA_SE_LLAMA_RETIRADO', 'E2EM2_TRANCOUNT_ZERO', 'E2EM2_MIG93_UP_DOWN_UP',
     # E2E decisiones de negocio (test/test_e2e_decisiones_negocio.sql): H-17, H-18 y H-19 (migracion 94)
     'E2EDEC_H19_01_MISMO_PORCENTAJE_NO_REABRE', 'E2EDEC_H19_02_PORCENTAJE_MAYOR_REABRE_UNA', 'E2EDEC_H19_03_MANTENER_NO_REABRE', 'E2EDEC_H17_01_DECANO_CANCELADOS_APARTE',
-    'E2EDEC_H17_02_COMPARATIVA_CANCELADOS', 'E2EDEC_H18_01_MATERIAS_CON_ESTADO', 'E2EDEC_TRANCOUNT_ZERO', 'E2EDEC_MIG94_UP_DOWN_UP',
+    'E2EDEC_H17_02_COMPARATIVA_CANCELADOS', 'E2EDEC_H18_01_MATERIAS_CON_ESTADO', 'E2EDEC_TRANCOUNT_ZERO', 'E2EDEC_MIG94_UP_DOWN_UP', 'E2EINP_MIG95_UP_DOWN_UP',
     'E2EM_H31_01_INP_FUERA_DE_RANGO_RECHAZADO', 'E2EM_H31_02_INP_VALIDO_ACEPTADO', 'E2EM_H31_03_PARAMETRO_INVALIDO_FAIL_CLOSED', 'E2EM_H30_01_CORREO_CONFIRMADO_EN_LISTA_ADMIN', 'E2EM_TRANCOUNT_ZERO',
     # VAL oleada 3: PRU-14 bordes del umbral de horas (test/test_val_umbral_horas_bordes.sql), OBS-03 lista blanca de @idCorrelacion
     # (test/test_val_obs03_id_correlacion.sql) y F12-12 tarea de migracion (test/test_val_migrar.ps1)
@@ -1271,7 +1281,7 @@ $criticalIds = @(
     'VAL_MDET_05_SOLO_DETECTADAS_REGISTRA', 'VAL_MDET_06_APLICAR_EN_ORDEN', 'VAL_MDET_07_TRAS_APLICAR_TODAS', 'VAL_MDET_08_REAPLICAR_PARCIALES',
     'PLAN_PUBLIC_METADATA', 'PLAN_PUBLIC_CREATE', 'PLAN_PUBLIC_VIEW_CONSISTENT', 'PLAN_PUBLIC_IDEMPOTENT', 'PLAN_PUBLIC_UPDATE',
     'PLAN_PUBLIC_TWO_ACTORS', 'PLAN_PUBLIC_EXECUTOR_REQUIRED', 'PLAN_PUBLIC_RBAC', 'PLAN_PUBLIC_FOREIGN_PROGRAM_SCOPE',
-    'PLAN_PUBLIC_INVALID_INPUT', 'PLAN_PUBLIC_DUPLICATE_BUSINESS_KEY', 'PLAN_PUBLIC_UPDATE_TO_TAKEN_INP', 'PLAN_PUBLIC_FOREIGN_PLAN',
+    'PLAN_PUBLIC_INVALID_INPUT', 'PLAN_PUBLIC_DUPLICATE_BUSINESS_KEY', 'PLAN_PUBLIC_DUPLICATE_INP_TEXT', 'PLAN_PUBLIC_UPDATE_TO_TAKEN_INP', 'PLAN_PUBLIC_FOREIGN_PLAN',
     'PLAN_PUBLIC_ROLLBACK_SAVEPOINT', 'PLAN_PUBLIC_COMMIT_OWN_TRANSACTION', 'PLAN_PUBLIC_ROLLBACK_OWN_TRANSACTION',
     'CC003G01_CONCURRENT_PLAN_DUPLICATE_KEY', 'CC003G01_CONCURRENT_PLAN_IDEMPOTENT',
     'CC003G01_RUNTIME_EXECUTE_GRANTS', 'CC003G01_RUNTIME_INTERNAL_EXEC_DENIED', 'CC003G01_RUNTIME_DIRECT_DML_DENIED',
