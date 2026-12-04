@@ -1,0 +1,121 @@
+USE [gestionasistenciadb];
+GO
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
+GO
+
+-- =============================================================================
+-- Procedimiento: [dbo].[usp_resolver_persona_alta_interno]
+-- TD-093 (migracion 96): resuelve y valida la persona de un alta de decano o coordinador como usp_admitir_estudiante. No escribe.
+-- Lo usan las fachadas (usp_crear_decano, usp_crear_decano_con_facultad, usp_crear_coordinador, usp_crear_coordinador_con_programa) ANTES
+-- de abrir su transaccion, para rechazar sin ROLLBACK (aptas para INSERT ... EXEC, DEC-036), y los nucleos usp_crear_decano_interno y
+-- usp_crear_coordinador_interno DENTRO de la transaccion del llamador, donde el bloqueo (UPDLOCK, HOLDLOCK) se mantiene hasta escribir.
+--   1. @idTipoIdIdentificacion es de entrada/salida: NULL toma el tipo IDENTIDAD.TIPO_IDENTIFICACION_DEFECTO (o el primero).
+--   2. Lee con bloqueo la persona por tipo y numero de documento y la persona por correo.
+--   3. ADS_004 si documento y correo son de personas distintas o solo uno de los dos existe.
+--   4. Persona existente con el rol @codigoRol: DECANO -> DEC_020 (activo) o DEC_021 (inactivo); COORDINADOR -> COO_004 o COO_005.
+--   5. Persona nueva y @validarCorreoInstitucional = 1: correo institucional (VCE_008, usp_validar_correo_institucional_personal_interno).
+--   @idUsuario sale con la persona existente (mismo documento y correo) o NULL si es un alta nueva.
+-- =============================================================================
+CREATE OR ALTER PROCEDURE [dbo].[usp_resolver_persona_alta_interno]
+(
+    @idTipoIdIdentificacion  UNIQUEIDENTIFIER OUTPUT,
+    @numeroIdentificacion    INT,
+    @correo                  NVARCHAR(100),
+    @codigoRol               VARCHAR(20),
+    @validarCorreoInstitucional BIT,
+    @idUsuario               UNIQUEIDENTIFIER OUTPUT,
+    @idCorrelacion           UNIQUEIDENTIFIER,
+    @mensajeUsuarioResultado NVARCHAR(4000) OUTPUT,
+    @mensajeTecnicoResultado NVARCHAR(4000) OUTPUT,
+    @estadoResultado         BIT OUTPUT
+)
+AS
+    DECLARE @idCorrelacionDefecto  UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
+    DECLARE @codTipoDocDefecto     NVARCHAR(50) = dbo.ufn_obtener_parametro_texto(NULL, 'IDENTIDAD', 'TIPO_IDENTIFICACION_DEFECTO');
+    DECLARE @correoNormalizado     NVARCHAR(100) = LOWER(TRIM(@correo));
+    DECLARE @idUsuarioPorDocumento UNIQUEIDENTIFIER;
+    DECLARE @idUsuarioPorCorreo    UNIQUEIDENTIFIER;
+    DECLARE @codigoRechazoRol      VARCHAR(20);
+BEGIN
+    SET NOCOUNT ON;
+
+    SET @mensajeUsuarioResultado = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
+    SET @mensajeTecnicoResultado = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
+    SET @estadoResultado = 1;
+    SET @idUsuario = NULL;
+
+    -- PASO 1: tipo de documento por defecto
+    IF @idTipoIdIdentificacion IS NULL
+    BEGIN
+        SELECT TOP 1 @idTipoIdIdentificacion = id FROM dbo.uv_tipo_identificacion WHERE tipoIdentificacion = @codTipoDocDefecto ORDER BY id ASC;
+        IF @idTipoIdIdentificacion IS NULL
+        BEGIN
+            SELECT TOP 1 @idTipoIdIdentificacion = id FROM dbo.uv_tipo_identificacion ORDER BY id ASC;
+        END
+    END
+
+    -- PASO 2: lectura bloqueada por documento (tipo y numero) y por correo
+    SELECT TOP 1 @idUsuarioPorDocumento = u.id
+    FROM dbo.Usuario u WITH (UPDLOCK, HOLDLOCK)
+    WHERE u.tipoIdIdentificacion = @idTipoIdIdentificacion AND u.numeroIdentificacion = @numeroIdentificacion;
+
+    SELECT TOP 1 @idUsuarioPorCorreo = u.id
+    FROM dbo.Usuario u WITH (UPDLOCK, HOLDLOCK)
+    WHERE u.correo = @correoNormalizado;
+
+    -- PASO 3: documento y correo deben ser de la misma persona (ambos inexistentes o ambos del mismo usuario)
+    IF (@idUsuarioPorDocumento IS NULL AND @idUsuarioPorCorreo IS NOT NULL)
+       OR (@idUsuarioPorDocumento IS NOT NULL AND @idUsuarioPorCorreo IS NULL)
+       OR (@idUsuarioPorDocumento IS NOT NULL AND @idUsuarioPorDocumento <> @idUsuarioPorCorreo)
+    BEGIN
+        EXEC dbo.usp_obtener_mensaje_catalogo
+            @p_codigo = 'ADS_004',
+            @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+            @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+        SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+        SET @estadoResultado = 0;
+    END
+    ELSE
+    BEGIN
+        SET @idUsuario = @idUsuarioPorDocumento;
+    END
+
+    -- PASO 4: la persona ya tiene el rol (activo o inactivo); el alta no lo reactiva
+    IF @estadoResultado = 1 AND @idUsuario IS NOT NULL
+    BEGIN
+        IF @codigoRol = 'DECANO'
+        BEGIN
+            SELECT TOP 1 @codigoRechazoRol = IIF(d.estaActivoRolDecano = 1, 'DEC_020', 'DEC_021')
+            FROM dbo.uv_decano_rol d WHERE d.idUsuario = @idUsuario;
+        END
+        ELSE IF @codigoRol = 'COORDINADOR'
+        BEGIN
+            SELECT TOP 1 @codigoRechazoRol = IIF(c.estaActivoRolCoordinador = 1, 'COO_004', 'COO_005')
+            FROM dbo.uv_coordinador_identidad c WHERE c.idUsuario = @idUsuario;
+        END
+
+        IF @codigoRechazoRol IS NOT NULL
+        BEGIN
+            EXEC dbo.usp_obtener_mensaje_catalogo
+                @p_codigo = @codigoRechazoRol,
+                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+            SET @estadoResultado = 0;
+        END
+    END
+
+    -- PASO 5 (DEC-073): una persona nueva usa el correo institucional (VCE_008); una persona que ya existe conserva el suyo
+    IF @estadoResultado = 1 AND @idUsuario IS NULL AND @validarCorreoInstitucional = 1
+    BEGIN
+        EXEC dbo.usp_validar_correo_institucional_personal_interno
+            @correo = @correo,
+            @idCorrelacion = @idCorrelacionDefecto,
+            @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+            @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
+            @estadoResultado = @estadoResultado OUTPUT;
+    END
+END;
+GO

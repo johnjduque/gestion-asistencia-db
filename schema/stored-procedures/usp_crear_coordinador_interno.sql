@@ -10,13 +10,17 @@ GO
 -- CULM-001 / DEC-065 (5): nucleo de creacion de persona + rol Coordinador, extraido de usp_crear_coordinador para componerlo con el programa
 -- (usp_crear_coordinador_con_programa). SIN control transaccional propio: DEBE invocarse dentro de la transaccion (o savepoint) del llamador.
 -- No valida correlacion, RBAC, facultad ni titularidad (lo hace el llamador). Ejecuta, en orden:
---   1. Reutiliza el usuario existente (correo o identificacion) o lo crea con usp_sincronizar_usuario_interno.
+--   1. Resuelve la persona con usp_resolver_persona_alta_interno (tipo y numero de documento y correo, con bloqueo; ADS_004 si son
+--      personas distintas). COO_004 si ya es coordinador activo y COO_005 si es coordinador inactivo (no escribe nada); si no, reutiliza
+--      a la persona o la crea con usp_sincronizar_usuario_interno.
 --   2. Crea la fila Coordinador (con su facultad) si la persona no la tenia; si ya la tenia, solo completa la facultad cuando era NULL.
 --   3. Si recibe @idPrograma, deja al coordinador como titular de ese programa.
 -- @idCoordinador es de entrada/salida: NULL genera el identificador; al terminar con exito contiene el id del coordinador.
 -- =============================================================================
 -- SKILLS-BD lote 4 (2026-11-25): DECLARE en la cabecera, lecturas por uv_coordinador_identidad y uv_tipo_identificacion,
 -- IF con BEGIN/END y TRY/CATCH (SYS_001; con transaccion abierta relanza); mismo comportamiento.
+-- TD-093 (migracion 96, 2026-12-04): antes buscaba a la persona solo por correo o numero (sin tipo ni bloqueo) y repetir el alta de un
+-- coordinador, activo o inactivo, respondia "registrado exitosamente" sin cambiar nada.
 CREATE OR ALTER PROCEDURE [dbo].[usp_crear_coordinador_interno]
 (
     @idCoordinador           UNIQUEIDENTIFIER OUTPUT,
@@ -39,7 +43,6 @@ AS
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @idUsuarioCreado      UNIQUEIDENTIFIER;
     DECLARE @idTipoIdCC           UNIQUEIDENTIFIER;
-    DECLARE @codTipoDocDefectoCoord NVARCHAR(50) = dbo.ufn_obtener_parametro_texto(NULL, 'IDENTIDAD', 'TIPO_IDENTIFICACION_DEFECTO');
 BEGIN
     SET NOCOUNT ON;
 
@@ -48,26 +51,23 @@ BEGIN
     SET @estadoResultado = 1;
 
     BEGIN TRY
-        -- PASO 1: gestion reactiva de usuario (consulta en uv_usuario y delegacion a usp_sincronizar_usuario_interno)
-        SELECT TOP 1 @idUsuarioCreado = id
-        FROM [dbo].[uv_usuario]
-        WHERE correo = LOWER(TRIM(@correo)) OR numeroIdentificacion = @numeroIdentificacion;
+        -- PASO 1 (TD-093): persona por tipo y numero de documento y por correo, con bloqueo (ADS_004 si son personas distintas)
+        SET @idTipoIdCC = @idTipoIdIdentificacion;
+        EXEC dbo.usp_resolver_persona_alta_interno
+            @idTipoIdIdentificacion = @idTipoIdCC OUTPUT,
+            @numeroIdentificacion = @numeroIdentificacion,
+            @correo = @correo,
+            @codigoRol = 'COORDINADOR',
+            @validarCorreoInstitucional = 0,
+            @idUsuario = @idUsuarioCreado OUTPUT,
+            @idCorrelacion = @idCorrelacionDefecto,
+            @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+            @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
+            @estadoResultado = @estadoResultado OUTPUT;
 
-        IF @idUsuarioCreado IS NULL
+        -- PASO 1.1: alta nueva de la persona con usp_sincronizar_usuario_interno
+        IF @estadoResultado = 1 AND @idUsuarioCreado IS NULL
         BEGIN
-            IF @idTipoIdIdentificacion IS NOT NULL
-            BEGIN
-                SET @idTipoIdCC = @idTipoIdIdentificacion;
-            END
-            ELSE
-            BEGIN
-                SELECT TOP 1 @idTipoIdCC = id FROM dbo.uv_tipo_identificacion WHERE tipoIdentificacion = @codTipoDocDefectoCoord ORDER BY id ASC;
-                IF @idTipoIdCC IS NULL
-                BEGIN
-                    SELECT TOP 1 @idTipoIdCC = id FROM dbo.uv_tipo_identificacion ORDER BY id ASC;
-                END
-            END
-
             EXEC dbo.usp_sincronizar_usuario_interno
                 @idTipoIdIdentificacion = @idTipoIdCC,
                 @numeroIdentificacion = @numeroIdentificacion,

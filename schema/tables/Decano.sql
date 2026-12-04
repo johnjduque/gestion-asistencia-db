@@ -28,3 +28,8 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Decano') AND name = 'IX_Decano_usuario')
     CREATE NONCLUSTERED INDEX IX_Decano_usuario ON dbo.Decano (usuario);
 GO
+
+-- TD-093 (migracion 96): una fila de Decano por persona.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Decano_usuario' AND object_id = OBJECT_ID('dbo.Decano'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Decano_usuario ON dbo.Decano (usuario);
+GO

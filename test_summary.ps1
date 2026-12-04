@@ -972,6 +972,16 @@ try {
 catch {
     $resultFailures += "E2EINP_MIG95_RUNNER $($_.Exception.Message)"
 }
+# TD-093: migracion 96 (indices unicos de personas y roles, resolucion de persona en altas de decano y coordinador, up/down/up) en test/test_td093_migracion_96.ps1.
+try {
+    $td093Mig96Output = @(& (Join-Path $PSScriptRoot 'test/test_td093_migracion_96.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $td093Mig96Output) { Write-Host $line }
+    if ($td093Mig96Output -contains 'TEST_PASS:TD093_MIG96_UP_DOWN_UP') { $clientPassed += 'TD093_MIG96_UP_DOWN_UP' }
+    else { $resultFailures += 'TD093_MIG96_UP_DOWN_UP not reported by test_td093_migracion_96.ps1' }
+}
+catch {
+    $resultFailures += "TD093_MIG96_RUNNER $($_.Exception.Message)"
+}
 # SKILLS-BD integracion (SK-05): migracion 90 (recompilar los objetos de los lotes 2 a 16, up/down/up) en test/test_skills_bd_migracion_90.ps1.
 try {
     $skbdMig90Output = @(& (Join-Path $PSScriptRoot 'test/test_skills_bd_migracion_90.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
@@ -1265,6 +1275,12 @@ $criticalIds = @(
     # E2E decisiones de negocio (test/test_e2e_decisiones_negocio.sql): H-17, H-18 y H-19 (migracion 94)
     'E2EDEC_H19_01_MISMO_PORCENTAJE_NO_REABRE', 'E2EDEC_H19_02_PORCENTAJE_MAYOR_REABRE_UNA', 'E2EDEC_H19_03_MANTENER_NO_REABRE', 'E2EDEC_H17_01_DECANO_CANCELADOS_APARTE',
     'E2EDEC_H17_02_COMPARATIVA_CANCELADOS', 'E2EDEC_H18_01_MATERIAS_CON_ESTADO', 'E2EDEC_TRANCOUNT_ZERO', 'E2EDEC_MIG94_UP_DOWN_UP', 'E2EINP_MIG95_UP_DOWN_UP',
+    # TD-093 (test/test_td093_unicidad_altas.sql, migracion 96 en test/test_td093_migracion_96.ps1)
+    'TD093_01_OBJETOS_Y_MENSAJES', 'TD093_02_DECANO_MISMO_NUMERO_OTRO_TIPO', 'TD093_03_DECANO_ADS_004', 'TD093_04_DECANO_INACTIVO_DEC_021',
+    'TD093_05_COORDINADOR_REPETIDO_COO_004', 'TD093_06_COORDINADOR_INACTIVO_COO_005', 'TD093_07_COORDINADOR_ADS_004',
+    'TD093_08_INDICES_RECHAZAN_DUPLICADOS', 'TD093_TRANCOUNT_ZERO', 'TD093_MIG96_UP_DOWN_UP',
+    # TD-099 (test/test_td099_permisos_runtime.sql)
+    'TD099_01_AUDITORIA_SELECT_INSERT_DELETE', 'TD099_02_USUARIO_APLICACION_SOLO_RUNTIME',
     'E2EM_H31_01_INP_FUERA_DE_RANGO_RECHAZADO', 'E2EM_H31_02_INP_VALIDO_ACEPTADO', 'E2EM_H31_03_PARAMETRO_INVALIDO_FAIL_CLOSED', 'E2EM_H30_01_CORREO_CONFIRMADO_EN_LISTA_ADMIN', 'E2EM_TRANCOUNT_ZERO',
     # VAL oleada 3: PRU-14 bordes del umbral de horas (test/test_val_umbral_horas_bordes.sql), OBS-03 lista blanca de @idCorrelacion
     # (test/test_val_obs03_id_correlacion.sql) y F12-12 tarea de migracion (test/test_val_migrar.ps1)

@@ -20,3 +20,8 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Estudiante') AND name = 'IX_Estudiante_usuario')
     CREATE NONCLUSTERED INDEX IX_Estudiante_usuario ON dbo.Estudiante (usuario);
 GO
+
+-- TD-093 (migracion 96): una fila de Estudiante por persona.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Estudiante_usuario' AND object_id = OBJECT_ID('dbo.Estudiante'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Estudiante_usuario ON dbo.Estudiante (usuario);
+GO

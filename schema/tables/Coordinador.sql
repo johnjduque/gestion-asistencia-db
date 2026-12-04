@@ -48,3 +48,8 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Coordinador') AND name = 'IX_Coordinador_usuario')
     CREATE NONCLUSTERED INDEX IX_Coordinador_usuario ON dbo.Coordinador (usuario);
 GO
+
+-- TD-093 (migracion 96): una fila de Coordinador por persona.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Coordinador_usuario' AND object_id = OBJECT_ID('dbo.Coordinador'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Coordinador_usuario ON dbo.Coordinador (usuario);
+GO

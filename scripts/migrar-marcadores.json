@@ -621,6 +621,14 @@
     ],
     "95_e2e_texto_inp": [
       { "objeto": "dbo.usp_registrar_o_actualizar_plan_estudio", "contiene": "INP (a" }
+    ],
+    "96_td093_unicidad_altas": [
+      { "indice": "dbo.Usuario.UX_Usuario_correo" },
+      { "indice": "dbo.Usuario.UX_Usuario_tipo_numero" },
+      { "indice": "dbo.Coordinador.UX_Coordinador_usuario" },
+      { "objeto": "dbo.usp_resolver_persona_alta_interno" },
+      { "objeto": "dbo.usp_crear_coordinador_interno", "contiene": "COO_005" },
+      { "objeto": "dbo.usp_crear_decano", "contiene": "usp_resolver_persona_alta_interno" }
     ]
   }
 }

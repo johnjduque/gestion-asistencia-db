@@ -719,11 +719,19 @@ def main():
                      f"@idUsuarioEjecutor = '{uid_of(est)}';\n")
         f.append("\n")
 
+    # Las solicitudes se fechan respecto al dia de la carga (el sabado que cae al menos 2 dias despues): con fechas fijas,
+    # una carga posterior a esas fechas las rechazaba por estar en el pasado y quedaban 0 solicitudes pendientes.
+    # 1900-01-06 fue sabado: DATEDIFF(...) % 7 = 0 en sabado, sin depender de DATEFIRST.
     f.append("-- 5. Solicitudes de sesion extraordinaria creadas por docentes (pendientes del coordinador)\n"
+             "--    Fechadas respecto a la carga: el sabado que cae al menos 2 dias despues (UTC).\n"
+             "DECLARE @base DATE = DATEADD(DAY, 2, CAST(SYSUTCDATETIME() AS DATE));\n"
+             "DECLARE @sabado DATETIME2(0) = CAST(DATEADD(DAY, (7 - DATEDIFF(DAY, '19000106', @base) % 7) % 7, @base) AS DATETIME2(0));\n"
+             "DECLARE @ini1 DATETIME2(0) = DATEADD(HOUR, 13, @sabado), @fin1 DATETIME2(0) = DATEADD(HOUR, 15, @sabado);\n"
+             "DECLARE @ini2 DATETIME2(0) = DATEADD(HOUR, -1, @sabado), @fin2 DATETIME2(0) = DATEADD(HOUR, 1, @sabado);\n"
              f"SET @c = NEWID();\nEXEC dbo.usp_crear_sesion_v2 @idGrupo = '{grupo_id['PRG-1']}', @nombre = N'Taller de refuerzo de ciclos', "
-             f"@fechaHoraInicio = '2026-11-21T13:00:00', @fechaHoraFin = '2026-11-21T15:00:00', @idCorrelacion = @c, @idUsuarioEjecutor = '{uid_of('T-MAR')}';\n"
+             f"@fechaHoraInicio = @ini1, @fechaHoraFin = @fin1, @idCorrelacion = @c, @idUsuarioEjecutor = '{uid_of('T-MAR')}';\n"
              f"SET @c = NEWID();\nEXEC dbo.usp_crear_sesion_v2 @idGrupo = '{grupo_id['CAL-3']}', @nombre = N'Repaso para el examen final', "
-             f"@fechaHoraInicio = '2026-11-20T23:00:00', @fechaHoraFin = '2026-11-21T01:00:00', @idCorrelacion = @c, @idUsuarioEjecutor = '{uid_of('T-GLO')}';\n\n")
+             f"@fechaHoraInicio = @ini2, @fechaHoraFin = @fin2, @idCorrelacion = @c, @idUsuarioEjecutor = '{uid_of('T-GLO')}';\n\n")
     f.append("SELECT alertas = (SELECT COUNT(*) FROM dbo.AlertaInasistencia), revisiones = (SELECT COUNT(*) FROM dbo.RevisionCancelacion),\n"
              "       reclamos = (SELECT COUNT(*) FROM dbo.SolicitudRevisionAsistencia), solicitudesSesion = (SELECT COUNT(*) FROM dbo.SesionSolicitud);\n")
     open(os.path.join(HERE, "04_flujos.sql"), "w", encoding="utf-8").write("".join(f))

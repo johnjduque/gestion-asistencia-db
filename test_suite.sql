@@ -265,6 +265,10 @@ PRINT '======================================================================';
 :r /tmp/test/test_e2e_medias2_alertas_padron.sql
 -- E2E decisiones de negocio 2026-12-03 (H-17 cancelados por inasistencia del decano, H-18 materias del estudiante con estado, H-19 reapertura de la revision tras el rechazo, migracion 94): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_e2e_decisiones_negocio.sql
+-- TD-093: unicidad de personas y roles en altas de decano y coordinador (migracion 96)
+:r /tmp/test/test_td093_unicidad_altas.sql
+-- TD-099: permisos del rol del backend sobre AuditoriaEvento (purga programada) y pertenencia del usuario de aplicacion
+:r /tmp/test/test_td099_permisos_runtime.sql
 -- VAL-pendientes-john PRU-15 (periodo cerrado): tomas, lotes y reclamos de un periodo cerrado => PER_008; doble cierre => PER_009
 :r /tmp/test/test_val_pru15_periodo_cerrado.sql
 -- CIERRE-W1B (directorios de personas con ambito y paginacion): RBAC por perfil exacto, coordinadores paginados del decano y nombres separados
