@@ -83,10 +83,15 @@ EXEC dbo.usp_radicar_solicitud_revision_asistencia_v4 @idEstudiante = 'ED32805D-
 SET @sol = (SELECT TOP 1 sr.id FROM dbo.SolicitudRevisionAsistencia sr JOIN dbo.Asistencia a ON a.id = sr.asistencia WHERE a.estudianteGrupo = 'C2709EB0-BC1B-519C-8D03-5C22CEAE8B53');
 
 -- 5. Solicitudes de sesion extraordinaria creadas por docentes (pendientes del coordinador)
+--    Fechadas respecto a la carga: el sabado que cae al menos 2 dias despues (UTC).
+DECLARE @base DATE = DATEADD(DAY, 2, CAST(SYSUTCDATETIME() AS DATE));
+DECLARE @sabado DATETIME2(0) = CAST(DATEADD(DAY, (7 - DATEDIFF(DAY, '19000106', @base) % 7) % 7, @base) AS DATETIME2(0));
+DECLARE @ini1 DATETIME2(0) = DATEADD(HOUR, 13, @sabado), @fin1 DATETIME2(0) = DATEADD(HOUR, 15, @sabado);
+DECLARE @ini2 DATETIME2(0) = DATEADD(HOUR, -1, @sabado), @fin2 DATETIME2(0) = DATEADD(HOUR, 1, @sabado);
 SET @c = NEWID();
-EXEC dbo.usp_crear_sesion_v2 @idGrupo = 'FC36AEF9-BBC4-532B-921E-660DCD9CD7DF', @nombre = N'Taller de refuerzo de ciclos', @fechaHoraInicio = '2026-11-21T13:00:00', @fechaHoraFin = '2026-11-21T15:00:00', @idCorrelacion = @c, @idUsuarioEjecutor = 'E1F2A3B4-0000-0000-0000-000000000003';
+EXEC dbo.usp_crear_sesion_v2 @idGrupo = 'FC36AEF9-BBC4-532B-921E-660DCD9CD7DF', @nombre = N'Taller de refuerzo de ciclos', @fechaHoraInicio = @ini1, @fechaHoraFin = @fin1, @idCorrelacion = @c, @idUsuarioEjecutor = 'E1F2A3B4-0000-0000-0000-000000000003';
 SET @c = NEWID();
-EXEC dbo.usp_crear_sesion_v2 @idGrupo = 'BD01E6A9-52B5-55A7-B0D1-4382B3721852', @nombre = N'Repaso para el examen final', @fechaHoraInicio = '2026-11-20T23:00:00', @fechaHoraFin = '2026-11-21T01:00:00', @idCorrelacion = @c, @idUsuarioEjecutor = '75937ED4-6991-525F-A4B6-9D2BDFF899AF';
+EXEC dbo.usp_crear_sesion_v2 @idGrupo = 'BD01E6A9-52B5-55A7-B0D1-4382B3721852', @nombre = N'Repaso para el examen final', @fechaHoraInicio = @ini2, @fechaHoraFin = @fin2, @idCorrelacion = @c, @idUsuarioEjecutor = '75937ED4-6991-525F-A4B6-9D2BDFF899AF';
 
 SELECT alertas = (SELECT COUNT(*) FROM dbo.AlertaInasistencia), revisiones = (SELECT COUNT(*) FROM dbo.RevisionCancelacion),
        reclamos = (SELECT COUNT(*) FROM dbo.SolicitudRevisionAsistencia), solicitudesSesion = (SELECT COUNT(*) FROM dbo.SesionSolicitud);
