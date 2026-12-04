@@ -26,6 +26,7 @@ GO
 -- sys.dm_exec_describe_first_result_set_for_object descubra el resultset canonico de 4 columnas.
 -- SKILLS-BD lote 6 (2026-11-26): plan existente y unicidad por uv_plan_estudio (antes, la tabla; siguen bajo el bloqueo del
 -- programa), IF con BEGIN/END y DECLARE del CATCH en la cabecera. Mismo resultado.
+-- E2E H-29 (2026-12-04, migracion 95): los mensajes GEN_002 y GEN_003 nombran el dato como lo ve la interfaz, 'INP (año de vigencia)'.
 CREATE OR ALTER PROCEDURE [dbo].[usp_registrar_o_actualizar_plan_estudio]
 (
     @idPlanEstudio     UNIQUEIDENTIFIER,
@@ -106,7 +107,7 @@ BEGIN
         IF @estadoResultado = 1 AND (@inp IS NULL OR @inp <= 0)
         BEGIN
             EXEC dbo.usp_obtener_mensaje_catalogo
-                @p_codigo = 'GEN_002', @p_param1 = 'inp',
+                @p_codigo = 'GEN_002', @p_param1 = N'INP (año de vigencia)',
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
             SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
@@ -226,7 +227,7 @@ BEGIN
             )
         BEGIN
             EXEC dbo.usp_obtener_mensaje_catalogo
-                @p_codigo = 'GEN_003', @p_param1 = 'plan de estudio', @p_param2 = 'inp',
+                @p_codigo = 'GEN_003', @p_param1 = 'plan de estudio', @p_param2 = N'INP (año de vigencia)',
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
             SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
