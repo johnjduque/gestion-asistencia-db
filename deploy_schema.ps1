@@ -1,6 +1,10 @@
 param (
     [string]$ContainerName,
-    [string]$Password
+    [string]$Password,
+    # TD-101: fuera del laboratorio no se siembran personas, cuentas ni datos academicos de demostracion (seeds 12, 13 y 14).
+    # Tambien se activa con DEPLOY_SIN_DATOS_DEMOSTRACION=true. El primer administrador se crea con
+    # scripts/produccion/crear_administrador_inicial.sql (ver docs/runbooks/DESPLIEGUE_SIN_DATOS_DEMOSTRACION.md).
+    [switch]$SinDatosDemostracion
 )
 
 $ErrorActionPreference = 'Stop'
@@ -142,9 +146,20 @@ if (Test-Path "$schemaDir\security") {
 }
 
 # 5. Aplicar Datos Semilla / Maestros (Seed)
+# TD-101: semillas de demostracion (personas y cuentas semilla, facultades/programas/asignaturas y grupos/sesiones de
+# ejemplo). Las demas semillas son catalogos, parametros y mensajes, o rellenos idempotentes que no hacen nada sin esos datos.
+$semillasDemostracion = @('12_usuarios_roles.sql', '13_academico_asignaturas.sql', '14_grupos_sesiones.sql')
+if (-not $SinDatosDemostracion -and $env:DEPLOY_SIN_DATOS_DEMOSTRACION -eq 'true') { $SinDatosDemostracion = $true }
 if (Test-Path "$schemaDir\seed") {
     Write-Host "`nAplicando Datos Semilla / Maestros..." -ForegroundColor Yellow
+    if ($SinDatosDemostracion) {
+        Write-Host "Sin datos de demostracion: se omiten $($semillasDemostracion -join ', ')." -ForegroundColor Yellow
+    }
     Get-ChildItem -Path "$schemaDir\seed" -Filter "*.sql" -Recurse | Sort-Object Name | ForEach-Object {
+        if ($SinDatosDemostracion -and $semillasDemostracion -contains $_.Name) {
+            Write-Host "Omitiendo Semilla de demostracion: $($_.Name)" -ForegroundColor DarkGray
+            return
+        }
         Write-Host "Ejecutando Semilla: $($_.Name)" -ForegroundColor Gray
         Execute-Sql-File -LocalFilePath $_.FullName
     }
