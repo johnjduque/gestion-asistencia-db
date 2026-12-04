@@ -104,10 +104,12 @@ BEGIN TRY
         THROW 59124, 'TEST FAILED CULM001_MRM_REG_02: un fallo de la facultad no debe dejar persona, decano ni facultad.', 1;
     PRINT 'TEST_PASS:CULM001_MRM_REG_02_FALLO_FACULTAD_NO_DEJA_PERSONA';
 
-    -- REG_03: la persona ya es decano activo
+    -- REG_03: la persona ya es decano activo (TD-093: mismo documento y correo; documento de otra persona responde ADS_004)
     DECLARE @correoDecanoExistente NVARCHAR(100) = (SELECT correo FROM dbo.uv_usuario WHERE id = @uDec);
+    DECLARE @numeroDecanoExistente INT = (SELECT numeroIdentificacion FROM dbo.Usuario WHERE id = @uDec);
+    DECLARE @tipoDecanoExistente UNIQUEIDENTIFIER = (SELECT tipoIdIdentificacion FROM dbo.Usuario WHERE id = @uDec);
     TRUNCATE TABLE #reg_d;
-    INSERT #reg_d EXEC dbo.usp_crear_decano_con_facultad @numeroIdentificacion = 990100003, @primerNombre = N'Ana', @segundoNombre = N'Maria', @primerApellido = N'Registro',
+    INSERT #reg_d EXEC dbo.usp_crear_decano_con_facultad @idTipoIdIdentificacion = @tipoDecanoExistente, @numeroIdentificacion = @numeroDecanoExistente, @primerNombre = N'Ana', @segundoNombre = N'Maria', @primerApellido = N'Registro',
         @segundoApellido = N'Tres', @correo = @correoDecanoExistente, @password = @pwd, @nombreFacultad = N'Facultad Decano Repetido', @idInstitucion = @ins, @idCorrelacion = @c, @idUsuarioEjecutor = @uAdm;
     IF NOT EXISTS (SELECT 1 FROM #reg_d WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=DEC[_]020|%')
        OR EXISTS (SELECT 1 FROM dbo.Facultad WHERE nombre = N'Facultad Decano Repetido') OR (SELECT COUNT(*) FROM dbo.Decano) <> @decanosAntes
@@ -240,7 +242,7 @@ BEGIN TRY
     DECLARE @correoInactivo NVARCHAR(100) = (SELECT correo FROM dbo.uv_usuario WHERE id = @uInactivo);
     DECLARE @numInactivo INT = 990200009;
     SET @coordAntes = (SELECT COUNT(*) FROM dbo.Coordinador); SET @programasAntes = (SELECT COUNT(*) FROM dbo.Programa);
-    EXEC dbo.usp_crear_coordinador_con_programa @numeroIdentificacion = @numInactivo, @primerNombre = N'Persona', @segundoNombre = N'Inactiva', @primerApellido = N'Registro',
+    EXEC dbo.usp_crear_coordinador_con_programa @idTipoIdIdentificacion = @tipoId, @numeroIdentificacion = @numInactivo, @primerNombre = N'Persona', @segundoNombre = N'Inactiva', @primerApellido = N'Registro',
         @segundoApellido = N'Ocho', @correo = @correoInactivo, @password = @pwd, @nombrePrograma = N'Programa Coordinador Inactivo', @idTipoPrograma = @tipo, @idFacultad = @idFac1,
         @idCorrelacion = @c, @idUsuarioEjecutor = @uDec1;
     IF (SELECT COUNT(*) FROM dbo.Coordinador) <> @coordAntes OR (SELECT COUNT(*) FROM dbo.Programa) <> @programasAntes

@@ -11,7 +11,7 @@ GO
 --   SKL4_N01_ESTRUCTURA            vista uv_decano_rol (id, idUsuario, estaActivoRolDecano) igual a dbo.Decano
 --   SKL4_R01_VALIDAR_COORD_FACULTAD usp_validar_coordinador_de_facultad_interno: exito, nulos y otra facultad (GEN_001)
 --   SKL4_R02_VALIDAR_PROGRAMA      usp_validar_programa_academico_interno: GEN_002, PROG_003, PROG_004, PROG_006, PROG_005 y exito
---   SKL4_R03_CREAR_COORDINADOR     usp_crear_coordinador_interno (GEN_004, facultad) y usp_crear_decano_interno (DEC_020)
+--   SKL4_R03_CREAR_COORDINADOR     usp_crear_coordinador_interno (GEN_004, facultad; COO_004 al repetir) y usp_crear_decano_interno (ADS_004; TD-093)
 --   SKL4_R04_PROGRAMA_NUCLEOS      insertar, actualizar y cambiar estado del programa (GEN_004, GEN_005, PROG_008 con facultad inactiva)
 --   SKL4_R05_FACULTAD_NUCLEOS      usp_actualizar_facultad_interno (NULL conserva) y usp_cambiar_estado_facultad_interno
 --   SKL4_R06_RESOLVER_COORDINADOR  usp_resolver_programa_coordinador_interno: VAL_001, programa unico, COO_003 y KPI_001
@@ -109,18 +109,20 @@ BEGIN TRY
         SET @msg = CONCAT(N'TEST FAILED: SKL4_R03_CREAR_COORDINADOR (coordinador) ', @mt);
         THROW 55230, @msg, 1;
     END
-    -- Repetir con el mismo correo reutiliza el usuario y el rol
+    -- TD-093 (migracion 96): repetir el alta de un coordinador activo responde COO_004 sin escrituras (antes reutilizaba el rol con exito)
     SET @idOut = NULL;
     EXEC dbo.usp_crear_coordinador_interno @idCoordinador = @idOut OUTPUT, @numeroIdentificacion = 955240001, @primerNombre = N'Carla',
          @segundoNombre = NULL, @primerApellido = N'Lote', @segundoApellido = N'Cuatro', @correo = N'skl4.coord@uco.edu.co',
          @password = N'HashBackend_QaSkl41234567890', @idFacultad = @idFacultad, @idCorrelacion = @corr,
          @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @ok OUTPUT;
-    IF @ok <> 1 OR @idOut <> @idCoordNuevo THROW 55231, 'TEST FAILED: SKL4_R03_CREAR_COORDINADOR (reutiliza el rol)', 1;
+    IF @ok <> 0 OR @mt NOT LIKE N'DBCODE=COO[_]004|%' OR (SELECT COUNT(*) FROM dbo.uv_coordinador_identidad WHERE correo = N'skl4.coord@uco.edu.co') <> 1
+        THROW 55231, 'TEST FAILED: SKL4_R03_CREAR_COORDINADOR (coordinador repetido COO_004)', 1;
     SET @idOut = NULL;
     EXEC dbo.usp_crear_decano_interno @idDecano = @idOut OUTPUT, @numeroIdentificacion = 955240002, @primerNombre = N'Otro', @segundoNombre = NULL,
          @primerApellido = N'Decano', @segundoApellido = NULL, @correo = @correoDecano, @password = N'HashBackend_QaSkl41234567890',
          @idCorrelacion = @corr, @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @ok OUTPUT;
-    IF @ok <> 0 OR @mt NOT LIKE N'DBCODE=DEC[_]020|%' THROW 55232, 'TEST FAILED: SKL4_R03_CREAR_COORDINADOR (decano ya activo)', 1;
+    -- TD-093: el correo es del decano activo pero el documento no; documento y correo de personas distintas -> ADS_004 (antes DEC_020)
+    IF @ok <> 0 OR @mt NOT LIKE N'DBCODE=ADS[_]004|%' THROW 55232, 'TEST FAILED: SKL4_R03_CREAR_COORDINADOR (correo de otro decano ADS_004)', 1;
     SET @idOut = NULL;
     EXEC dbo.usp_crear_decano_interno @idDecano = @idOut OUTPUT, @numeroIdentificacion = 955240003, @primerNombre = N'Dora', @segundoNombre = NULL,
          @primerApellido = N'Lote', @segundoApellido = NULL, @correo = N'skl4.decano@uco.edu.co', @password = N'HashBackend_QaSkl41234567890',
