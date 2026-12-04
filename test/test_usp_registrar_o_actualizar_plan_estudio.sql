@@ -185,7 +185,7 @@ BEGIN TRY
     TRUNCATE TABLE #r; SET @corr = NEWID();
     INSERT #r EXEC dbo.usp_registrar_o_actualizar_plan_estudio
         @idPlanEstudio = @planRnd, @idPrograma = @prog1, @inp = NULL, @idCorrelacion = @corr, @idUsuarioEjecutor = @coord1;
-    EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_002', @p_param1 = 'inp',
+    EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_002', @p_param1 = N'INP (año de vigencia)',
         @mensajeUsuarioResultado = @expU OUTPUT, @mensajeTecnicoResultado = @expT OUTPUT;
     IF NOT EXISTS (SELECT 1 FROM #r WHERE estadoResultado = 0 AND mensajeUsuarioResultado = @expU)
         THROW 53223, 'TEST FAILED: PLAN_PUBLIC_INVALID_INPUT inp NULL no fue rechazado.', 1;
@@ -232,7 +232,7 @@ BEGIN TRY
     -- ===== RECHAZOS POSTERIORES AL SAVEPOINT (ROLLBACK dentro del SP => marcadores) =====
     -- Duplicado de negocio: otro plan del mismo programa con ese inp
     SET @corr = NEWID();
-    EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_003', @p_param1 = 'plan de estudio', @p_param2 = 'inp',
+    EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_003', @p_param1 = 'plan de estudio', @p_param2 = N'INP (año de vigencia)',
         @mensajeUsuarioResultado = @expU OUTPUT, @mensajeTecnicoResultado = @expT OUTPUT;
     PRINT CONCAT('TEST_EXPECTED_USER:PLAN_PUBLIC_DUPLICATE_BUSINESS_KEY|', @expU);
     PRINT CONCAT('TEST_EXPECTED_TECH:PLAN_PUBLIC_DUPLICATE_BUSINESS_KEY|', @expT, ' Correlacion: ', @corr);
@@ -244,6 +244,14 @@ BEGIN TRY
         THROW 53230, 'TEST FAILED: PLAN_PUBLIC_DUPLICATE_BUSINESS_KEY creo un plan duplicado.', 1;
     IF @@TRANCOUNT <> @tranAntes THROW 53231, 'TEST FAILED: PLAN_PUBLIC_DUPLICATE_BUSINESS_KEY altero la transaccion externa.', 1;
     PRINT 'TEST_STATE_PASS:PLAN_PUBLIC_DUPLICATE_BUSINESS_KEY';
+    -- E2E H-29: el mensaje de usuario del plan duplicado nombra el dato como la interfaz ('INP (año de vigencia)'), no el literal 'inp'.
+    DECLARE @msgDup NVARCHAR(4000);
+    EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_003', @p_param1 = N'plan de estudio', @p_param2 = N'INP (año de vigencia)',
+        @mensajeUsuarioResultado = @msgDup OUTPUT, @mensajeTecnicoResultado = @expT OUTPUT;
+    -- El triplete que devuelve el SP se compara contra este mismo texto esperado con TEST_EXPECTED_USER/TEST_RESULT (test_summary.ps1).
+    IF @msgDup NOT LIKE N'%INP (año de vigencia)%' OR @msgDup LIKE N'%este inp.%'
+        THROW 53234, 'TEST FAILED: PLAN_PUBLIC_DUPLICATE_INP_TEXT el mensaje de usuario del plan duplicado no dice INP (año de vigencia).', 1;
+    PRINT 'TEST_PASS:PLAN_PUBLIC_DUPLICATE_INP_TEXT';
 
     -- Actualizar a un inp ya usado por otro plan del mismo programa (crear primero otro plan en prog1)
     DECLARE @planOtro UNIQUEIDENTIFIER = NEWID(), @inpOtro INT = @inp1 + 30;
@@ -254,7 +262,7 @@ BEGIN TRY
     DROP TABLE #r2;
     SET @conteoGlobal = (SELECT COUNT(*) FROM dbo.PlanEstudio);
     SET @corr = NEWID();
-    EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_003', @p_param1 = 'plan de estudio', @p_param2 = 'inp',
+    EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_003', @p_param1 = 'plan de estudio', @p_param2 = N'INP (año de vigencia)',
         @mensajeUsuarioResultado = @expU OUTPUT, @mensajeTecnicoResultado = @expT OUTPUT;
     PRINT CONCAT('TEST_EXPECTED_USER:PLAN_PUBLIC_UPDATE_TO_TAKEN_INP|', @expU);
     PRINT CONCAT('TEST_EXPECTED_TECH:PLAN_PUBLIC_UPDATE_TO_TAKEN_INP|', @expT, ' Correlacion: ', @corr);
