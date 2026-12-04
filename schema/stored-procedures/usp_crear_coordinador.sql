@@ -7,6 +7,8 @@ GO
 
 -- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE del CATCH a la cabecera, PASO en el CATCH e IF con BEGIN/END.
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
+-- TD-093 (migracion 96, 2026-12-04): la persona y el rol se validan con usp_resolver_persona_alta_interno (tipo y numero de documento y
+-- correo); antes se buscaba solo por correo o numero, sin el tipo.
 CREATE OR ALTER PROCEDURE [dbo].[usp_crear_coordinador]
 (
     @idCoordinador           UNIQUEIDENTIFIER = NULL,
@@ -25,6 +27,8 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_crear_coordinador]
 )
 AS
     DECLARE @idCorrelacionDefecto     UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
+    DECLARE @idTipoPersona            UNIQUEIDENTIFIER;
+    DECLARE @idPersonaExistente       UNIQUEIDENTIFIER;
     DECLARE @idCoordinadorDefecto     UNIQUEIDENTIFIER = @idCoordinador;
     DECLARE @idProgramaDefecto        UNIQUEIDENTIFIER = @idPrograma;
     DECLARE @idFacultadDefecto        UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idFacultad, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
@@ -142,14 +146,19 @@ BEGIN
                 @estadoResultado = @estadoResultado OUTPUT;
         END
 
-        -- PASO 2E (DEC-073): un coordinador nuevo usa el correo institucional (VCE_008); una persona que ya existe conserva el suyo.
-        --          Se decide ANTES de abrir la transaccion: el rechazo no escribe y el SP sigue siendo apto para INSERT ... EXEC (DEC-036).
+        -- PASO 2E (TD-093; D.9-a, DEC-073): persona por tipo y numero de documento y por correo (ADS_004 si son personas distintas), rol ya
+        --          asignado (COO_004 o COO_005) y, si es persona nueva, correo institucional (VCE_008). Se decide ANTES de abrir la transaccion: el
+        --          rechazo no escribe y el SP sigue siendo apto para INSERT ... EXEC (DEC-036).
         IF @estadoResultado = 1
-           AND NOT EXISTS (SELECT 1 FROM [dbo].[uv_usuario]
-                           WHERE correo = LOWER(TRIM(@correo)) OR numeroIdentificacion = CAST(@numeroIdentificacion AS VARCHAR(20)))
         BEGIN
-            EXEC dbo.usp_validar_correo_institucional_personal_interno
+            SET @idTipoPersona = @idTipoIdIdentificacion;
+            EXEC dbo.usp_resolver_persona_alta_interno
+                @idTipoIdIdentificacion = @idTipoPersona OUTPUT,
+                @numeroIdentificacion = @numeroIdentificacion,
                 @correo = @correo,
+                @codigoRol = 'COORDINADOR',
+                @validarCorreoInstitucional = 1,
+                @idUsuario = @idPersonaExistente OUTPUT,
                 @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

@@ -23,3 +23,13 @@ CREATE TABLE [dbo].[Usuario] (
 ALTER TABLE [dbo].[Usuario] ADD CONSTRAINT [PK_Usuario] PRIMARY KEY CLUSTERED ([id]);
 END
 GO
+
+-- TD-093 (migracion 96): un correo por persona (collation CI: no distingue mayusculas).
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Usuario_correo' AND object_id = OBJECT_ID('dbo.Usuario'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Usuario_correo ON dbo.Usuario (correo);
+GO
+
+-- TD-093 (migracion 96): un documento (tipo y numero) por persona.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Usuario_tipo_numero' AND object_id = OBJECT_ID('dbo.Usuario'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Usuario_tipo_numero ON dbo.Usuario (tipoIdIdentificacion, numeroIdentificacion);
+GO

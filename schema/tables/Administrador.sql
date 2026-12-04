@@ -21,3 +21,8 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Administrador') AND name = 'IX_Administrador_usuario')
     CREATE NONCLUSTERED INDEX IX_Administrador_usuario ON dbo.Administrador (usuario);
 GO
+
+-- TD-093 (migracion 96): una fila de Administrador por persona.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Administrador_usuario' AND object_id = OBJECT_ID('dbo.Administrador'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Administrador_usuario ON dbo.Administrador (usuario);
+GO

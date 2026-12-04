@@ -23,6 +23,8 @@ GO
 -- Transaccion propia o SAVE TRANSACTION cuando el llamador ya tiene una.
 -- ============================================================================
 -- SKILLS-BD lote 4 (2026-11-25): rol de decano por uv_decano_rol (antes, la tabla) e IF con BEGIN/END; mismo comportamiento.
+-- TD-093 (migracion 96, 2026-12-04): la persona y el rol se validan con usp_resolver_persona_alta_interno (tipo y numero de documento y
+-- correo); antes se buscaba solo por correo o numero, sin el tipo.
 CREATE OR ALTER PROCEDURE [dbo].[usp_crear_decano_con_facultad]
 (
     @idDecano               UNIQUEIDENTIFIER = NULL,
@@ -42,12 +44,13 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_crear_decano_con_facultad]
 )
 AS
     DECLARE @idCorrelacionDefecto     UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
+    DECLARE @idTipoPersona            UNIQUEIDENTIFIER;
+    DECLARE @idPersonaExistente       UNIQUEIDENTIFIER;
     DECLARE @idUsuarioEjecutorDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idUsuarioEjecutor, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @idInstitucionDefecto     UNIQUEIDENTIFIER = @idInstitucion;
     DECLARE @idDecanoDefecto          UNIQUEIDENTIFIER = @idDecano;
     DECLARE @idFacultadNueva          UNIQUEIDENTIFIER = NEWID();
     DECLARE @nombreFacultadDef        NVARCHAR(150)    = TRIM(@nombreFacultad);
-    DECLARE @idUsuarioExistente       UNIQUEIDENTIFIER;
 
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
@@ -138,33 +141,19 @@ BEGIN
             SET @estadoResultado = 0;
         END
 
-        -- PASO 5 (D.9-a, F-ADM-024): la persona ya es decano activo; se decide antes de abrir la transaccion (no hay escrituras que revertir)
+        -- PASO 5 (TD-093; D.9-a, DEC-073): persona por tipo y numero de documento y por correo (ADS_004 si son personas distintas), rol ya
+        --          asignado (DEC_020 o DEC_021) y, si es persona nueva, correo institucional (VCE_008). Se decide ANTES de abrir la transaccion: el
+        --          rechazo no escribe y el SP sigue siendo apto para INSERT ... EXEC (DEC-036).
         IF @estadoResultado = 1
         BEGIN
-            SELECT TOP 1 @idUsuarioExistente = id
-            FROM [dbo].[uv_usuario]
-            WHERE correo = LOWER(TRIM(@correo)) OR numeroIdentificacion = CAST(@numeroIdentificacion AS VARCHAR(20));
-
-            IF @idUsuarioExistente IS NOT NULL AND EXISTS (SELECT 1 FROM dbo.uv_decano_rol d WHERE d.idUsuario = @idUsuarioExistente AND d.estaActivoRolDecano = 1)
-            BEGIN
-                EXEC dbo.usp_obtener_mensaje_catalogo
-                    @p_codigo = 'DEC_020',
-                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
-
-                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
-                SET @estadoResultado = 0;
-            END
-        END
-
-        -- PASO 5.5 (DEC-073): un decano nuevo usa el correo institucional (VCE_008); una persona que ya existe conserva el suyo.
-        --          Se decide ANTES de abrir la transaccion: el rechazo no escribe y el SP sigue siendo apto para INSERT ... EXEC (DEC-036).
-        IF @estadoResultado = 1
-           AND NOT EXISTS (SELECT 1 FROM [dbo].[uv_usuario]
-                           WHERE correo = LOWER(TRIM(@correo)) OR numeroIdentificacion = CAST(@numeroIdentificacion AS VARCHAR(20)))
-        BEGIN
-            EXEC dbo.usp_validar_correo_institucional_personal_interno
+            SET @idTipoPersona = @idTipoIdIdentificacion;
+            EXEC dbo.usp_resolver_persona_alta_interno
+                @idTipoIdIdentificacion = @idTipoPersona OUTPUT,
+                @numeroIdentificacion = @numeroIdentificacion,
                 @correo = @correo,
+                @codigoRol = 'DECANO',
+                @validarCorreoInstitucional = 1,
+                @idUsuario = @idPersonaExistente OUTPUT,
                 @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
