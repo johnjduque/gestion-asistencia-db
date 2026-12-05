@@ -640,6 +640,11 @@
       { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'ARCHIVO' AND clave = 'DIAS_DEPURACION_BORRADOR'" },
       { "objeto": "dbo.usp_consultar_soportes_borrador_vencidos" },
       { "objeto": "dbo.usp_marcar_soporte_huerfano" }
+    ],
+    "99_deuda001_p1_consultas_describibles": [
+      { "objeto": "dbo.usp_validar_consulta_paginada_sin_contexto_interno" },
+      { "objeto": "dbo.usp_consultar_cambios_parametro_paginado", "contiene": "usp_validar_consulta_paginada_sin_contexto_interno" },
+      { "objeto": "dbo.usp_consultar_parametros_paginado", "contiene": "usp_validar_consulta_paginada_sin_contexto_interno" }
     ]
   }
 }
