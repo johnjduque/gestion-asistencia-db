@@ -182,6 +182,11 @@ PRINT '======================================================================';
 :r /tmp/test/test_culm001_c_revisiones.sql
 :r /tmp/test/test_culm001_c_cierre_masivo.sql
 :r /tmp/test/test_culm001_c_realtime_audiencias.sql
+-- DEUDA-001 P1 (TD-085 codigo de sesion unico, TD-CULM001-A-01 estado de retiro por parametro, TD-CULM001-D-04 depuracion de soportes): registro por nombre exacto (DEC-028, sin comodin)
+:r /tmp/test/test_deuda001_p1_td085_estructura.sql
+:r /tmp/test/test_deuda001_p1_td085_carga.sql
+:r /tmp/test/test_deuda001_p1_a01_retiro_estado_parametro.sql
+:r /tmp/test/test_deuda001_p1_d04_depuracion_soportes.sql
 -- CULM-001 D.3 y D.6 (parametros editables y auditoria de /admin/**): registro por nombre exacto (DEC-028, sin comodin)
 -- CULM-001 / DEC-065 (solicitud de sesion extraordinaria con aval del coordinador): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_mrm_solicitud_sesion.sql
