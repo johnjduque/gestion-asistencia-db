@@ -109,9 +109,9 @@ BEGIN
     END TRY
     BEGIN CATCH
         -- PASO 6: error. Este SP es el que resuelve SYS_001 para los demas, asi que no puede llamarse a si mismo:
-        -- arma los textos de reserva con el detalle del error (excepcion E8).
+        -- arma los textos de reserva con el detalle del error (excepcion E8); ufn_obtener_detalle_error ya antepone DBCODE=SYS_001|.
         SET @mensajeUsuarioResultado = CONCAT('Mensaje de usuario no configurado para el código: ', @codigoLimpio);
-        SET @mensajeTecnicoResultado = LEFT(CONCAT('DBCODE=SYS_001|', dbo.ufn_obtener_detalle_error(NULL)), 4000);
+        SET @mensajeTecnicoResultado = LEFT(dbo.ufn_obtener_detalle_error(NULL), 4000);
         SET @tipoMensajeResultado = 'SYSTEM_ERROR';
         SET @severidadResultado = 'CRITICO';
         SET @estadoResultado = 0;
