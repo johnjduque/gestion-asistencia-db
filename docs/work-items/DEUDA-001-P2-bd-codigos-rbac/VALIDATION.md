@@ -41,3 +41,23 @@ agrego ningun bloque nuevo copiado entre SP.
 - El validador deja de aceptar nombres: otras migraciones historicas (< 100) llevan SP con nombres y no se corrigieron (solo la 21, que las pruebas
   vuelven a ejecutar). Si una prueba futura repite otra migracion antigua y luego llama a esos SP, fallara por SEC_001.
 - El detalle de errores nativos cambia de formato (`DBCODE=SYS_001|[CORRELATION_ID=...]...`): el clasificador del backend (P3) no debe anclar a `[CORRELATION_ID`.
+
+## Hallazgos de auditoria
+Revision independiente de P2; pruebas primero en `test/test_deuda001_p2_auditoria.sql` (commit `test(db)` propio, demostradas en rojo con el gate `-Archivos`, log
+`C:\jtmp\p2_rojo.log`) y despues la correccion. El archivo nuevo queda fuera de `TESTS_FROZEN.sha256` hasta que el orquestador lo revise.
+
+| Hallazgo | Prueba | Correccion |
+| --- | --- | --- |
+| I-1 prefijo DBCODE anidado | `AUD_I1_01` (CAT_004 real: razon SJC inexistente en `usp_marcar_ausentes_toma_interno`), `AUD_I1_02` (`usp_cerrar_toma_interno` relanza el tecnico del interno). Rojo: `DBCODE=SYS_001\|[...MESSAGE=DBCODE=CAT_004\|...` | `ufn_obtener_detalle_error` devuelve tal cual un mensaje que ya empieza por `DBCODE=` (se pierde la correlacion en ese caso, el formato `DBCODE=<codigo>\|...` se conserva); un error nativo sigue saliendo como `DBCODE=SYS_001\|[...]` (TD007_03 verde) |
+| I-3 estados de periodo falla abierta | `AUD_I3_01` (vista = `ufn_obtener_parametro`, nunca NULL), `AUD_I3_02` (consumidor rechaza con CAT_009), `AUD_I3_03` (CAT_009 sembrado), `AUD_I3_04` (los 4 consumidores llevan CAT_009) | la vista usa `ufn_obtener_parametro` como los SP; `usp_crear_grupo`, `usp_ejecutar_cierre_masivo_periodo`, `usp_previsualizar_horario_grupo` y `usp_toggle_estado_asignatura` hacen `THROW 52801 'DBCODE=CAT_009\|...'` al inicio del TRY si algun estado queda vacio; CAT_009 y la nota "contrato de salida, no cambiar" (M-6) en el seed 90 |
+| I-4 resolutor por nombre | `AUD_I4_01` (estatica: sin `uv_perfil` ni `pf.nombre`, con `CODIGO_COORDINADOR`) | `usp_resolver_revision_cancelacion` toma el codigo de `PERFIL/CODIGO_COORDINADOR` (la funcion de resolutores solo devuelve coordinadores) |
+| M-1 | sin prueba | skill `modelo-jerarquico-rbac` y comentario de `usp_corregir_identidad_usuario` con codigos |
+| M-2 | sin prueba | seed 90 y migracion 100 convierten `PERFILES_CORRECCION_*` elemento a elemento (STRING_SPLIT con ordinal + `Perfil.nombre` a `Perfil.codigo`, conserva el orden), para `valor` y `valorDefecto` |
+| M-3 | sin prueba | down de la 100 restaura `valor` y `valorDefecto` por separado (y borra CAT_009) |
+| M-4 | sin prueba | cabeceras de los down 101 y 102: solo en orden inverso estricto (tras el down de la 104) |
+
+Notas: `AUD_I1_02` usa `usp_cerrar_toma_interno` (un SP de comando publico con XACT_ABORT ON no se lee con INSERT ... EXEC al fallar) y el escenario de abrir toma
+exigiria un fixture completo; el mecanismo es el mismo `THROW 525xx, @mensajeErrorInterno`. `AUD_I3_02` usa `usp_previsualizar_horario_grupo` por la misma razon.
+
+Resultados tras la correccion: gate completo `GATE_RESULTADO=0`, `PASSED=1360 FAILED=0` (log `C:\jtmp\p2_full3.log`), migraciones 100 a 104 up/down/up OK
+(`SKBD_MIG90_UP_DOWN_UP`), `sha256sum -c TESTS_FROZEN.sha256` 8/8 OK, `freeze-manifest.ps1 -Mode Verify` OK.
