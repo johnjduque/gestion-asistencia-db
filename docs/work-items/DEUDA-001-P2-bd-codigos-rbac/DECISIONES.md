@@ -25,3 +25,13 @@ Fecha: 2026-12-05. Origen: respuesta del orquestador al informe de la fase RED.
 - Se exige que el número nativo llegue intacto al llamador: no NULL, no 0 y no un número de usuario (50000 o mayor).
 - La versión anterior pasaba por convención SYS_001 un error nativo no clasificado. La nueva la sustituye por un código estable más preciso; la parte (b) para los SP de comando (TD007_03) se mantiene.
 - Es una decisión de alcance tomada antes del congelamiento, no un ajuste para que una implementación pase.
+
+## 2026-12-05: edición de la migración histórica 21 (orquestador)
+
+**Qué se cambió.** La migración 21 se editó (perfiles `ESTUDIANTE` y `ESTUDIANTE,DOCENTE` pasan a `ES` y `ES,DO`). La razón es que `CULM001_D2_13_UP_DOWN_UP` vuelve a ejecutarla y, con el validador por código, el SP radicar fallaría con SEC_001.
+
+**Efecto en bases existentes.** En toda base que ya tenga la 21 registrada en `MigracionAplicada`, `migrar.ps1` mostrará `MIGRAR_DERIVA 21_...` y se negará a aplicar de la 100 a la 104. Por eso el laboratorio no se actualiza por migraciones en esta ola: se recarga desde cero con `infra.ps1 datos-prueba cargar -Yes` (P5, TD-122). No hay producción desplegada.
+
+**Precedente.** La migración 21 ya se había editado después de creada (SKILLS-BD lote 16, commit 8cca3c7).
+
+**Pendiente.** Si más adelante una base histórica necesita actualizarse por migraciones, hay que actualizar a mano el checksum de la 21 en `MigracionAplicada`, como indica `migrar.ps1`.
