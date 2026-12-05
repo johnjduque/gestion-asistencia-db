@@ -7,11 +7,12 @@ GO
 
 -- CULM-001 D.4 (CONTRACT §5.2, OBS-6): perfiles que pueden corregir la identidad de un estudiante y de un decano
 -- (usp_corregir_identidad_usuario los lee en lugar de literales). Listas separadas por comas. Idempotente: si ya existen, no se
--- sobrescribe el valor vigente.
+-- sobrescribe el valor vigente. DEUDA-001 P2 / TD-115: los valores son Perfil.codigo (CD, AD), no nombres; el seed 90 convierte
+-- los despliegues que aun traen los nombres.
 MERGE INTO [dbo].[CatalogoParametro] AS Target
 USING (VALUES
-    ('IDENTIDAD', 'PERFILES_CORRECCION_ESTUDIANTE', N'COORDINADOR,ADMINISTRADOR', 'STRING', N'COORDINADOR,ADMINISTRADOR'),
-    ('IDENTIDAD', 'PERFILES_CORRECCION_DECANO',     N'ADMINISTRADOR',             'STRING', N'ADMINISTRADOR')
+    ('IDENTIDAD', 'PERFILES_CORRECCION_ESTUDIANTE', N'CD,AD', 'STRING', N'CD,AD'),
+    ('IDENTIDAD', 'PERFILES_CORRECCION_DECANO',     N'AD',                      'STRING', N'AD')
 ) AS Source (grupo, clave, valor, tipoDato, valorDefecto)
 ON (Target.grupo = Source.grupo AND Target.clave = Source.clave)
 WHEN MATCHED THEN

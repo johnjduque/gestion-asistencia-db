@@ -49,10 +49,10 @@ BEGIN
         END
 
         -- PASO 3: Validación del perfil / rol activo asignado en uv_usuario_perfil
-        -- Soporta tanto un rol individual ('DOCENTE') como múltiples roles separados por coma ('ESTUDIANTE,DOCENTE,COORDINADOR').
-        -- CIERRE-W1B (decision 2026-11-16): coincidencia EXACTA con el codigo del perfil ('DE') o con su nombre completo
-        -- ('decano'), sin distinguir mayusculas; ya no hay subcadenas ni comodines y los elementos vacios de la lista se
-        -- descartan (antes 'DOCENTE,' producia el patron '%%', que coincidia con cualquier perfil).
+        -- Soporta tanto un perfil individual ('DO') como varios separados por coma ('ES,DO,CD').
+        -- DEUDA-001 P2 / TD-115 (decision 2026-12-05): solo se acepta Perfil.codigo (AD, DE, CD, DO, ES), clave estable del
+        -- catalogo; el nombre del perfil ('docente') es descriptivo y ya no autoriza. Coincidencia EXACTA con el codigo, sin
+        -- distinguir mayusculas (CIERRE-W1B: sin subcadenas ni comodines; los elementos vacios de la lista se descartan).
         IF @estadoResultado = 1 AND (@codigoPerfilDefecto IS NOT NULL AND @codigoPerfilDefecto <> '')
         BEGIN
             IF NOT EXISTS (
@@ -64,7 +64,6 @@ BEGIN
                     WHERE TRIM(s.value) <> ''
                 ) pedido ON
                     UPPER(up.codigoPerfil) = pedido.valorPerfil
-                    OR UPPER(up.nombrePerfil) = pedido.valorPerfil
                 WHERE up.idUsuario = @idUsuarioDefecto
             )
             BEGIN

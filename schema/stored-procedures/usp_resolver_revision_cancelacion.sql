@@ -52,6 +52,7 @@ AS
     DECLARE @idEstadoActual UNIQUEIDENTIFIER, @codigoEstadoActual NVARCHAR(20), @nombreEstadoActual NVARCHAR(60), @usuarioProponente UNIQUEIDENTIFIER;
     DECLARE @idEstudianteGrupo UNIQUEIDENTIFIER, @idGrupo UNIQUEIDENTIFIER, @idEstudiante UNIQUEIDENTIFIER, @codigoMatricula NVARCHAR(50);
     DECLARE @perfilEjecutor NVARCHAR(20), @idPrograma UNIQUEIDENTIFIER;
+    DECLARE @codigoPerfilRbac NVARCHAR(50);
     DECLARE @idTransicion UNIQUEIDENTIFIER, @idEstadoDestino UNIQUEIDENTIFIER, @codigoEstadoDestino NVARCHAR(20), @exigeUmbral BIT, @cancela BIT = 0;
     DECLARE @codigoMensajeTransicion VARCHAR(100), @plantilla VARCHAR(60);
     DECLARE @porcentaje DECIMAL(5,2), @umbral DECIMAL(5,2);
@@ -135,8 +136,12 @@ BEGIN
                 END
                 ELSE
                 BEGIN
+                    -- DEUDA-001 P2 / TD-115 (auditoria I-4): ufn_revision_cancelacion_resolutores devuelve el NOMBRE del perfil (valor que se audita
+                    -- en la revision) y solo produce coordinadores titulares (DEC-065: sin escalamiento al decano); el validador RBAC pide
+                    -- Perfil.codigo, que sale del parametro PERFIL/CODIGO_COORDINADOR, no de Perfil.nombre.
+                    SET @codigoPerfilRbac = CAST(dbo.ufn_obtener_parametro('PERFIL', 'CODIGO_COORDINADOR') AS NVARCHAR(50));
                     EXEC dbo.usp_validar_permiso_rbac_usuario_interno
-                        @idUsuario = @idUsuarioEjecutorDefecto, @codigoPerfilRequerido = @perfilEjecutor, @idCorrelacion = @idCorrelacionDefecto,
+                        @idUsuario = @idUsuarioEjecutorDefecto, @codigoPerfilRequerido = @codigoPerfilRbac, @idCorrelacion = @idCorrelacionDefecto,
                         @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
                         @estadoResultado = @estadoResultado OUTPUT;
                 END
@@ -188,7 +193,7 @@ BEGIN
                             SELECT @estadoCanceladaId = id FROM dbo.uv_estado_estudiante_grupo WHERE codigo = @codigoCancelada;
                             IF @estadoCanceladaId IS NULL
                             BEGIN
-                                THROW 52702, 'CULM001_C_CATALOGO_INCONSISTENTE: falta el estado de matricula cancelada por inasistencia.', 1;
+                                THROW 52702, 'DBCODE=CAT_007|CULM001_C_CATALOGO_INCONSISTENTE: falta el estado de matricula cancelada por inasistencia.', 1;
                             END
                             SELECT @estadoMatriculaActualId = eg.estado FROM dbo.EstudianteGrupo eg WITH (UPDLOCK, HOLDLOCK) WHERE eg.id = @idEstudianteGrupo;
                             IF NOT EXISTS (SELECT 1 FROM dbo.uv_estado_estudiante_grupo WHERE id = @estadoMatriculaActualId AND codigo = @codigoInscrita)

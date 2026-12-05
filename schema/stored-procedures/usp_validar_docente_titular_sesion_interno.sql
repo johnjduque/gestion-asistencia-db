@@ -66,7 +66,7 @@ BEGIN
         BEGIN
             EXEC dbo.usp_validar_permiso_rbac_usuario_interno
                 @idUsuario = @docente,
-                @codigoPerfilRequerido = 'DOCENTE',
+                @codigoPerfilRequerido = 'DO',
                 @idCorrelacion = @correlacion,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

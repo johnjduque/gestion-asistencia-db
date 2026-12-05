@@ -125,7 +125,7 @@ BEGIN
             -- Modo autenticado: el usuario debe ser un ESTUDIANTE
             EXEC dbo.usp_validar_permiso_rbac_usuario_interno
                 @idUsuario = @idUsuarioAutenticado,
-                @codigoPerfilRequerido = 'ESTUDIANTE',
+                @codigoPerfilRequerido = 'ES',
                 @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

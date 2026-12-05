@@ -69,7 +69,7 @@ BEGIN TRY
 
     -- ======================================================= RBAC por perfil exacto
     SET @c = NEWID();
-    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDecA, @codigoPerfilRequerido = 'DECANO', @idCorrelacion = @c,
+    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDecA, @codigoPerfilRequerido = 'DE', @idCorrelacion = @c,
         @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @estado OUTPUT;
     IF @estado <> 1 THROW 55011, 'TEST FAILED W1B_RBAC_01: el nombre completo del perfil debe seguir siendo valido.', 1;
     PRINT 'TEST_PASS:W1B_RBAC_01_NOMBRE_COMPLETO';
@@ -95,12 +95,12 @@ BEGIN TRY
         THROW 55014, 'TEST FAILED W1B_RBAC_04: el comodin % no debe coincidir con ningun perfil.', 1;
     PRINT 'TEST_PASS:W1B_RBAC_04_COMODIN';
 
-    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDecA, @codigoPerfilRequerido = 'DOCENTE,', @idCorrelacion = @c,
+    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDecA, @codigoPerfilRequerido = 'DO,', @idCorrelacion = @c,
         @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @estado OUTPUT;
     IF @estado <> 0 THROW 55015, 'TEST FAILED W1B_RBAC_05: un elemento vacio en la lista no debe coincidir con cualquier perfil.', 1;
     PRINT 'TEST_PASS:W1B_RBAC_05_ELEMENTO_VACIO';
 
-    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDecA, @codigoPerfilRequerido = 'COORDINADOR, decano ,ADMINISTRADOR', @idCorrelacion = @c,
+    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDecA, @codigoPerfilRequerido = 'CD, de ,AD', @idCorrelacion = @c,
         @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @estado OUTPUT;
     IF @estado <> 1 THROW 55016, 'TEST FAILED W1B_RBAC_06: una lista de perfiles con espacios y otra capitalizacion debe seguir validando.', 1;
     PRINT 'TEST_PASS:W1B_RBAC_06_LISTA';

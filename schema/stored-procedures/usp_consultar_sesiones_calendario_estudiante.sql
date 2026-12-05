@@ -37,7 +37,7 @@ BEGIN
     BEGIN TRY
         -- PASO 1: ejecutor ESTUDIANTE y rango de fechas
         EXEC dbo.usp_validar_rango_calendario_interno
-            @idUsuarioEjecutor = @idUsuario, @idCorrelacion = @idCorrelacion, @codigoPerfilRequerido = 'ESTUDIANTE',
+            @idUsuarioEjecutor = @idUsuario, @idCorrelacion = @idCorrelacion, @codigoPerfilRequerido = 'ES',
             @desde = @desde, @hasta = @hasta,
             @idUsuarioValidado = @idUsuarioValidado OUTPUT, @desdeUtc = @desdeUtc OUTPUT, @hastaUtcExclusivo = @hastaUtcExclusivo OUTPUT,
             @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

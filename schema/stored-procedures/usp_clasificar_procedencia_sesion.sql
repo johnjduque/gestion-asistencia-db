@@ -92,7 +92,7 @@ BEGIN
         BEGIN
             EXEC dbo.usp_validar_permiso_rbac_usuario_interno
                 @idUsuario = @idUsuarioEjecutorDefecto,
-                @codigoPerfilRequerido = 'ADMINISTRADOR',
+                @codigoPerfilRequerido = 'AD',
                 @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
@@ -103,7 +103,7 @@ BEGIN
         BEGIN
             EXEC dbo.usp_validar_permiso_rbac_usuario_interno
                 @idUsuario = @idUsuarioAprobadorDefecto,
-                @codigoPerfilRequerido = 'ADMINISTRADOR',
+                @codigoPerfilRequerido = 'AD',
                 @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
@@ -230,7 +230,7 @@ BEGIN
 
                 IF @filasClasificadas <> 1
                 BEGIN
-                    THROW 52111, 'UTC_D06_CLASIFICACION_CONCURRENTE: la sesion cambio durante la clasificacion.', 1;
+                    THROW 52111, 'DBCODE=SES_032|UTC_D06_CLASIFICACION_CONCURRENTE: la sesion cambio durante la clasificacion.', 1;
                 END
 
                 INSERT INTO dbo.SesionProcedenciaClasificacion (

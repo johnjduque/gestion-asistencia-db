@@ -30,7 +30,7 @@ BEGIN
 
     IF (UPDATE(fechaHoraInicio) OR UPDATE(fechaHoraFin)) AND NOT UPDATE(procedenciaTemporal)
     BEGIN
-        THROW 52110, 'UTC_D06_PROCEDENCIA_REQUERIDA: un UPDATE de fechaHoraInicio/fechaHoraFin en dbo.Sesion debe reafirmar procedenciaTemporal en la misma sentencia.', 1;
+        THROW 52110, 'DBCODE=SES_033|UTC_D06_PROCEDENCIA_REQUERIDA: un UPDATE de fechaHoraInicio/fechaHoraFin en dbo.Sesion debe reafirmar procedenciaTemporal en la misma sentencia.', 1;
     END
 END;
 GO
