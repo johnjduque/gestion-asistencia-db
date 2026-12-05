@@ -374,6 +374,36 @@ Table shape report:
 - `TYPE_CHANGES=0`
 - `NULLABILITY_CHANGES=0`
 
+## Vistas base de identidad (DEUDA-001 P1, TD-046)
+
+Vistas de lectura sobre las que descansan decenas de SP y vistas (no pertenecen al Golden Path, pero su shape es contrato: un cambio de nombre, orden o columnas exige un work item). `SELECT *` devuelve exactamente estas columnas, en este orden:
+
+`uv_usuario`:
+
+- `id`
+- `idTipoIdentificacion`
+- `TipoIdentificacion`
+- `nombreTipoIdentificacion`
+- `numeroIdentificacion`
+- `primerApellido`
+- `segundoApellido`
+- `primerNombre`
+- `segundoNombre`
+- `nombreCompleto`
+- `correo`
+- `correoConfirmado`
+- `correoConfirmadoTexto`
+- `estaActivoUsuario`
+- `estaActivoTextoUsuario`
+
+`uv_estudiante_identidad`:
+
+- `id`
+- `idUsuario`
+- `numeroIdentificacion`
+- `nombreCompleto`
+- `estaActivoUsuario`
+
 ---
 
 DB_CONTRACT_VERSION: v1
