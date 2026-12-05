@@ -1,6 +1,7 @@
 -- ============================================================================
 -- MIGRACION DOWN 102: THROW de catalogo inconsistente con DBCODE (DEUDA-001 P2: TD-007 c)
---   Restaura los nueve SP y el trigger con los THROW sin DBCODE (develop). Idempotente.
+--   Restaura los nueve SP y el trigger con los THROW sin DBCODE (develop). Solo se aplica en orden inverso estricto: despues del down de la 104
+--   (los SP de develop pasan nombres de perfil y necesitan el validador que los acepta) y de la 103. Idempotente.
 -- ============================================================================
 :on error exit
 USE [gestionasistenciadb];

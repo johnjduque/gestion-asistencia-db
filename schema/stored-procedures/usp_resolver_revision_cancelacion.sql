@@ -136,10 +136,10 @@ BEGIN
                 END
                 ELSE
                 BEGIN
-                    -- DEUDA-001 P2 / TD-115: ufn_revision_cancelacion_resolutores devuelve el NOMBRE del perfil (valor que se audita en la revision);
-                    -- el validador RBAC solo acepta Perfil.codigo, asi que se traduce por el catalogo (uv_perfil) sin quemar codigos.
-                    SELECT TOP 1 @codigoPerfilRbac = pf.codigo FROM dbo.uv_perfil pf WHERE UPPER(pf.nombre) = UPPER(@perfilEjecutor);
-                    SET @codigoPerfilRbac = COALESCE(@codigoPerfilRbac, @perfilEjecutor); -- sin coincidencia el validador rechaza (SEC_001)
+                    -- DEUDA-001 P2 / TD-115 (auditoria I-4): ufn_revision_cancelacion_resolutores devuelve el NOMBRE del perfil (valor que se audita
+                    -- en la revision) y solo produce coordinadores titulares (DEC-065: sin escalamiento al decano); el validador RBAC pide
+                    -- Perfil.codigo, que sale del parametro PERFIL/CODIGO_COORDINADOR, no de Perfil.nombre.
+                    SET @codigoPerfilRbac = CAST(dbo.ufn_obtener_parametro('PERFIL', 'CODIGO_COORDINADOR') AS NVARCHAR(50));
                     EXEC dbo.usp_validar_permiso_rbac_usuario_interno
                         @idUsuario = @idUsuarioEjecutorDefecto, @codigoPerfilRequerido = @codigoPerfilRbac, @idCorrelacion = @idCorrelacionDefecto,
                         @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

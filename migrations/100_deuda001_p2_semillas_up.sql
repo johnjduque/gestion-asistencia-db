@@ -1,6 +1,6 @@
 -- ============================================================================
 -- MIGRACION UP 100: parametros y mensajes de codigos estables y RBAC por codigo (DEUDA-001 P2: TD-115, TD-007)
---   Parametros PERIODO/ESTADO_*, perfiles de correccion de identidad como Perfil.codigo y mensajes CAT_001..CAT_008, SES_032 y SES_033.
+--   Parametros PERIODO/ESTADO_*, perfiles de correccion de identidad como Perfil.codigo y mensajes CAT_001..CAT_009, SES_032 y SES_033.
 --   El bloque de datos es copia literal de schema/seed/90_deuda001_p2_codigos_rbac.sql. Idempotente. Down: 100_deuda001_p2_semillas_down.sql.
 -- ============================================================================
 :on error exit
@@ -23,8 +23,10 @@ GO
 -- DEUDA-001 P2 (migracion 100): parametros y mensajes de TD-115 y TD-007.
 --   TD-115: PERIODO/ESTADO_PLANEACION, ESTADO_ACTIVO y ESTADO_CERRADO (los estados que calcula uv_periodo_academico y comparan sus
 --           consumidores, antes literales) y IDENTIDAD/PERFILES_CORRECCION_ESTUDIANTE y _DECANO con Perfil.codigo (antes nombres:
---           COORDINADOR,ADMINISTRADOR y ADMINISTRADOR). El UPDATE solo convierte el valor si aun es el del seed anterior.
---   TD-007 (c): CAT_001 a CAT_008 (catalogo inconsistente en tomas, alertas, revisiones y solicitudes) y SES_032 y SES_033 (sesion),
+--           COORDINADOR,ADMINISTRADOR y ADMINISTRADOR). La conversion es elemento a elemento (conserva el orden): lo que ya es codigo no cambia.
+--   Los valores PLANEACION, ACTIVO y CERRADO son contrato de SALIDA (uv_periodo_academico.estado; el frontend los compara): no deben cambiarse.
+--   Si un parametro falta o esta inactivo, los SP que los consumen fallan cerrado con CAT_009.
+--   TD-007 (c): CAT_001 a CAT_009 (catalogo inconsistente en tomas, alertas, revisiones, solicitudes y estados de periodo) y SES_032 y SES_033 (sesion),
 --           los codigos de los diez THROW 52xxx que antes llevaban texto libre sin DBCODE.
 -- Idempotente (MERGE por clave natural; los parametros no pisan `valor` si el administrador ya lo cambio).
 -- Mismo contenido que migrations/100_deuda001_p2_semillas_up.sql.
@@ -42,18 +44,21 @@ WHEN NOT MATCHED THEN
     VALUES (Source.grupo, Source.clave, Source.valor, Source.tipoDato, Source.valorDefecto, 1, SYSUTCDATETIME(), SYSUTCDATETIME());
 GO
 
-UPDATE [dbo].[CatalogoParametro]
-SET valor = N'CD,AD', valorDefecto = N'CD,AD', fechaModificacion = SYSUTCDATETIME()
-WHERE grupo = 'IDENTIDAD' AND clave = 'PERFILES_CORRECCION_ESTUDIANTE' AND valor = N'COORDINADOR,ADMINISTRADOR';
-UPDATE [dbo].[CatalogoParametro]
-SET valorDefecto = N'CD,AD', fechaModificacion = SYSUTCDATETIME()
-WHERE grupo = 'IDENTIDAD' AND clave = 'PERFILES_CORRECCION_ESTUDIANTE' AND valorDefecto = N'COORDINADOR,ADMINISTRADOR';
-UPDATE [dbo].[CatalogoParametro]
-SET valor = N'AD', valorDefecto = N'AD', fechaModificacion = SYSUTCDATETIME()
-WHERE grupo = 'IDENTIDAD' AND clave = 'PERFILES_CORRECCION_DECANO' AND valor = N'ADMINISTRADOR';
-UPDATE [dbo].[CatalogoParametro]
-SET valorDefecto = N'AD', fechaModificacion = SYSUTCDATETIME()
-WHERE grupo = 'IDENTIDAD' AND clave = 'PERFILES_CORRECCION_DECANO' AND valorDefecto = N'ADMINISTRADOR';
+-- Conversion elemento a elemento (conserva el orden): cada nombre de perfil de la lista pasa a su Perfil.codigo; lo que ya es codigo no cambia.
+UPDATE p
+SET valor = x.nuevo, fechaModificacion = SYSUTCDATETIME()
+FROM [dbo].[CatalogoParametro] p
+CROSS APPLY (SELECT nuevo = STRING_AGG(CAST(COALESCE(pf.codigo, TRIM(s.value)) AS NVARCHAR(MAX)), N',') WITHIN GROUP (ORDER BY s.ordinal)
+             FROM STRING_SPLIT(p.valor, N',', 1) s
+             LEFT JOIN [dbo].[Perfil] pf ON UPPER(pf.nombre) = UPPER(TRIM(s.value))) x
+WHERE p.grupo = 'IDENTIDAD' AND p.clave IN ('PERFILES_CORRECCION_ESTUDIANTE', 'PERFILES_CORRECCION_DECANO') AND x.nuevo <> p.valor;
+UPDATE p
+SET valorDefecto = x.nuevo, fechaModificacion = SYSUTCDATETIME()
+FROM [dbo].[CatalogoParametro] p
+CROSS APPLY (SELECT nuevo = STRING_AGG(CAST(COALESCE(pf.codigo, TRIM(s.value)) AS NVARCHAR(MAX)), N',') WITHIN GROUP (ORDER BY s.ordinal)
+             FROM STRING_SPLIT(p.valorDefecto, N',', 1) s
+             LEFT JOIN [dbo].[Perfil] pf ON UPPER(pf.nombre) = UPPER(TRIM(s.value))) x
+WHERE p.grupo = 'IDENTIDAD' AND p.clave IN ('PERFILES_CORRECCION_ESTUDIANTE', 'PERFILES_CORRECCION_DECANO') AND x.nuevo <> p.valorDefecto;
 GO
 
 MERGE INTO [dbo].[CatalogoMensajeUsuario] AS Target
@@ -66,6 +71,7 @@ USING (VALUES
     ('CAT_006', 'SYSTEM_ERROR', 'ALTO',  N'El catálogo de alertas de inasistencia no está configurado correctamente. Contacta al administrador.'),
     ('CAT_007', 'SYSTEM_ERROR', 'ALTO',  N'El catálogo de matrícula no está configurado correctamente. Contacta al administrador.'),
     ('CAT_008', 'SYSTEM_ERROR', 'ALTO',  N'El catálogo de solicitudes de revisión no está configurado correctamente. Contacta al administrador.'),
+    ('CAT_009', 'SYSTEM_ERROR', 'ALTO',  N'Los estados de los periodos académicos no están configurados correctamente. Contacta al administrador.'),
     ('SES_032', 'BUSINESS_ERROR', 'MEDIO', N'La sesión cambió mientras se clasificaba su procedencia. Vuelve a intentarlo.'),
     ('SES_033', 'BUSINESS_ERROR', 'MEDIO', N'No se puede modificar el horario de la sesión sin indicar su procedencia temporal.')
 ) AS Source (codigo, tipoMensaje, severidad, contenido)
@@ -87,6 +93,7 @@ USING (VALUES
     ('CAT_006', 'SYSTEM_ERROR', 'CRITICO', N'Catalogo inconsistente (TD-007): faltan los estados de alerta o de revision; usp_evaluar_alertas_inasistencia_grupo no evalua el grupo.'),
     ('CAT_007', 'SYSTEM_ERROR', 'CRITICO', N'Catalogo inconsistente (TD-007): falta el estado de matricula cancelada por inasistencia; usp_resolver_revision_cancelacion no resuelve la revision.'),
     ('CAT_008', 'SYSTEM_ERROR', 'CRITICO', N'Catalogo inconsistente (TD-007): falta el Estado A/R o la RazonCausa EX; usp_resolver_solicitud_revision_asistencia no resuelve la solicitud.'),
+    ('CAT_009', 'SYSTEM_ERROR', 'CRITICO', N'Catalogo inconsistente (auditoria P2 I-3): faltan o estan inactivos los parametros PERIODO/ESTADO_PLANEACION, ESTADO_ACTIVO o ESTADO_CERRADO; la operacion se rechaza (falla cerrado) en usp_crear_grupo, usp_ejecutar_cierre_masivo_periodo, usp_previsualizar_horario_grupo y usp_toggle_estado_asignatura.'),
     ('SES_032', 'BUSINESS_ERROR', 'MEDIO', N'Regla UTC-D06 (TD-007): la sesion cambio durante la clasificacion de procedencia temporal (concurrencia) en usp_clasificar_procedencia_sesion; sin cambios.'),
     ('SES_033', 'BUSINESS_ERROR', 'MEDIO', N'Regla UTC-D06 (TD-007): un UPDATE de fechaHoraInicio o fechaHoraFin en dbo.Sesion debe reafirmar procedenciaTemporal en la misma sentencia (tr_Sesion_procedencia_temporal); sin cambios.')
 ) AS Source (codigo, tipoMensaje, severidad, contenido)

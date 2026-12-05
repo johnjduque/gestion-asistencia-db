@@ -653,6 +653,7 @@
       { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'CAT_001'" },
       { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'CAT_008'" },
       { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'SES_032'" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'CAT_009'" },
       { "tabla": "dbo.CatalogoMensajeTecnico", "donde": "codigo = 'SES_033'" }
     ],
     "101_deuda001_p2_estados_periodo": [
@@ -660,7 +661,7 @@
       { "objeto": "dbo.usp_crear_grupo", "contiene": "@estadoPeriodoPlaneacion" },
       { "objeto": "dbo.usp_ejecutar_cierre_masivo_periodo", "contiene": "ufn_obtener_parametro('PERIODO', 'ESTADO_CERRADO')" },
       { "objeto": "dbo.usp_previsualizar_horario_grupo", "contiene": "@estadoPeriodoCerrado" },
-      { "objeto": "dbo.usp_toggle_estado_asignatura", "contiene": "@estadoPeriodoCerrado" }
+      { "objeto": "dbo.usp_toggle_estado_asignatura", "contiene": "DBCODE=CAT_009" }
     ],
     "102_deuda001_p2_throw_con_dbcode": [
       { "objeto": "dbo.usp_abrir_toma_asistencia", "contiene": "DBCODE=CAT_001" },

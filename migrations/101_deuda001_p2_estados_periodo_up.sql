@@ -24,7 +24,8 @@ GO
 -- CIERRE-W2A (punto 4): `estado` resuelto en la base con la fecha local institucional (TIEMPO/ZONA_HORARIA_SQLSERVER), igual que
 -- uv_grupo: aun no inicia, vigente hoy o ya termino. El cliente no deduce el estado con su reloj.
 -- DEUDA-001 P2 / TD-115: los tres valores salen de CatalogoParametro (PERIODO/ESTADO_PLANEACION, ESTADO_ACTIVO y ESTADO_CERRADO;
--- seed 90), sin literales; los SP que comparan el estado leen los mismos parametros.
+-- seed 90), sin literales; los SP que comparan el estado leen los mismos parametros con la misma funcion (auditoria P2 I-3: sin
+-- parametro la vista da cadena vacia, igual que ufn_obtener_parametro, y los consumidores fallan cerrado con CAT_009).
 CREATE OR ALTER  VIEW [dbo].[uv_periodo_academico]
 AS
 SELECT		id = pa.id,
@@ -55,9 +56,9 @@ CROSS APPLY (
     )
 ) t
 CROSS APPLY (
-    SELECT estadoPlaneacion = CAST((SELECT TOP 1 valor FROM dbo.CatalogoParametro WHERE grupo = 'PERIODO' AND clave = 'ESTADO_PLANEACION' AND estaActivo = 1) AS VARCHAR(20)),
-           estadoActivo     = CAST((SELECT TOP 1 valor FROM dbo.CatalogoParametro WHERE grupo = 'PERIODO' AND clave = 'ESTADO_ACTIVO' AND estaActivo = 1) AS VARCHAR(20)),
-           estadoCerrado    = CAST((SELECT TOP 1 valor FROM dbo.CatalogoParametro WHERE grupo = 'PERIODO' AND clave = 'ESTADO_CERRADO' AND estaActivo = 1) AS VARCHAR(20))
+    SELECT estadoPlaneacion = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_PLANEACION') AS VARCHAR(20)),
+           estadoActivo     = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_ACTIVO') AS VARCHAR(20)),
+           estadoCerrado    = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_CERRADO') AS VARCHAR(20))
 ) e
 GO
 -- >>> schema/stored-procedures/usp_crear_grupo.sql
@@ -120,6 +121,12 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
+        -- Auditoria P2 (I-3): sin PERIODO/ESTADO_* la vista no distingue estados; se rechaza (falla cerrado) en vez de dejar pasar la operacion.
+        IF @estadoPeriodoPlaneacion = '' OR @estadoPeriodoActivo = '' OR @estadoPeriodoCerrado = ''
+        BEGIN
+            THROW 52801, 'DBCODE=CAT_009|PERIODO_ESTADOS_NO_CONFIGURADOS: faltan los parametros PERIODO/ESTADO_PLANEACION, ESTADO_ACTIVO o ESTADO_CERRADO.', 1;
+        END
+
         -- PASO 1: Validación de correlación
         EXEC dbo.usp_validar_id_correlacion_esta_presente_interno 
             @idCorrelacion = @idCorrelacionDefecto, 
@@ -524,6 +531,12 @@ BEGIN
     -- REC3 (auditoria BD 2026-10-28): cualquier error o cancelacion del cliente revierte la transaccion completa.
     SET XACT_ABORT ON;
     BEGIN TRY
+        -- Auditoria P2 (I-3): sin PERIODO/ESTADO_* la vista no distingue estados; se rechaza (falla cerrado) en vez de dejar pasar la operacion.
+        IF @estadoPeriodoTerminado = ''
+        BEGIN
+            THROW 52801, 'DBCODE=CAT_009|PERIODO_ESTADOS_NO_CONFIGURADOS: faltan los parametros PERIODO/ESTADO_PLANEACION, ESTADO_ACTIVO o ESTADO_CERRADO.', 1;
+        END
+
         -- PASO 1: Validacion de correlacion
         EXEC dbo.usp_validar_id_correlacion_esta_presente_interno
             @idCorrelacion = @idCorrelacionDefecto,
@@ -995,6 +1008,12 @@ BEGIN
     SET XACT_ABORT ON;
 
     BEGIN TRY
+        -- Auditoria P2 (I-3): sin PERIODO/ESTADO_* la vista no distingue estados; se rechaza (falla cerrado) en vez de dejar pasar la operacion.
+        IF @estadoPeriodoCerrado = ''
+        BEGIN
+            THROW 52801, 'DBCODE=CAT_009|PERIODO_ESTADOS_NO_CONFIGURADOS: faltan los parametros PERIODO/ESTADO_PLANEACION, ESTADO_ACTIVO o ESTADO_CERRADO.', 1;
+        END
+
         -- PASO 1: correlacion y ejecutor con perfil COORDINADOR (SEC_001)
         EXEC dbo.usp_validar_id_correlacion_esta_presente_interno
             @idCorrelacion = @idCorrelacionDefecto,
@@ -1510,6 +1529,12 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
+        -- Auditoria P2 (I-3): sin PERIODO/ESTADO_* la vista no distingue estados; se rechaza (falla cerrado) en vez de dejar pasar la operacion.
+        IF @estadoPeriodoCerrado = ''
+        BEGIN
+            THROW 52801, 'DBCODE=CAT_009|PERIODO_ESTADOS_NO_CONFIGURADOS: faltan los parametros PERIODO/ESTADO_PLANEACION, ESTADO_ACTIVO o ESTADO_CERRADO.', 1;
+        END
+
         -- PASO 1: Validación del identificador de correlación
         EXEC dbo.usp_validar_id_correlacion_esta_presente_interno
             @idCorrelacion = @idCorrelacionDefecto,

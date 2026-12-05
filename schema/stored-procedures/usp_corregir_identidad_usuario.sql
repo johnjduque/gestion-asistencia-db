@@ -96,8 +96,8 @@ BEGIN
             SET @estadoResultado = 0;
         END
 
-        -- PASO 3: tipo soportado (un perfil vacio pasaria el RBAC) y RBAC (COORDINADOR para un estudiante,
-        -- ADMINISTRADOR para un decano)
+        -- PASO 3: tipo soportado (un perfil vacio pasaria el RBAC) y RBAC por Perfil.codigo (IDENTIDAD/PERFILES_CORRECCION_*: CD,AD para un
+        -- estudiante, AD para un decano)
         IF @estadoResultado = 1 AND @perfilRequerido IS NULL
         BEGIN
             EXEC dbo.usp_obtener_mensaje_catalogo

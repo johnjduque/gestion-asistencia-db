@@ -60,10 +60,10 @@ Esta documentación establece las reglas de arquitectura y custodia jerárquica 
 1. **Validación Estricta de RBAC**: Todo procedimiento almacenado debe validar explícitamente `@idUsuarioEjecutor` utilizando `dbo.usp_validar_permiso_rbac_usuario_interno` con la lista exacta de perfiles permitidos para ese nivel.
 2. **Ejemplo de Vinculación de Docente al Programa (`usp_vincular_docente_programa`)**:
    ```sql
-   -- Exige que el ejecutor sea COORDINADOR (excluye explícitamente a ADMINISTRADOR)
+   -- Exige que el ejecutor sea COORDINADOR, Perfil.codigo 'CD' (excluye explícitamente a ADMINISTRADOR)
    EXEC dbo.usp_validar_permiso_rbac_usuario_interno
        @idUsuario = @idUsuarioEjecutorDefecto,
-       @codigoPerfilRequerido = 'COORDINADOR',
+       @codigoPerfilRequerido = 'CD',
        @idCorrelacion = @idCorrelacionDefecto,
        @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
        @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
@@ -71,10 +71,10 @@ Esta documentación establece las reglas de arquitectura y custodia jerárquica 
    ```
 3. **Ejemplo de Aprobación/Registro de Estudiante en Grupo (`usp_registrar_estudiante_en_grupo`)**:
    ```sql
-   -- Exige que el ejecutor sea DOCENTE o COORDINADOR (excluye explícitamente a ADMINISTRADOR)
+   -- Exige que el ejecutor sea DOCENTE o COORDINADOR, Perfil.codigo 'DO,CD' (excluye explícitamente a ADMINISTRADOR)
    EXEC dbo.usp_validar_permiso_rbac_usuario_interno
        @idUsuario = @idUsuarioEjecutorDefecto,
-       @codigoPerfilRequerido = 'DOCENTE,COORDINADOR',
+       @codigoPerfilRequerido = 'DO,CD',
        @idCorrelacion = @idCorrelacionDefecto,
        @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
        @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

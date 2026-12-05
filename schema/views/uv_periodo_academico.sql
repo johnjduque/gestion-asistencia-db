@@ -8,7 +8,8 @@ GO
 -- CIERRE-W2A (punto 4): `estado` resuelto en la base con la fecha local institucional (TIEMPO/ZONA_HORARIA_SQLSERVER), igual que
 -- uv_grupo: aun no inicia, vigente hoy o ya termino. El cliente no deduce el estado con su reloj.
 -- DEUDA-001 P2 / TD-115: los tres valores salen de CatalogoParametro (PERIODO/ESTADO_PLANEACION, ESTADO_ACTIVO y ESTADO_CERRADO;
--- seed 90), sin literales; los SP que comparan el estado leen los mismos parametros.
+-- seed 90), sin literales; los SP que comparan el estado leen los mismos parametros con la misma funcion (auditoria P2 I-3: sin
+-- parametro la vista da cadena vacia, igual que ufn_obtener_parametro, y los consumidores fallan cerrado con CAT_009).
 CREATE OR ALTER  VIEW [dbo].[uv_periodo_academico]
 AS
 SELECT		id = pa.id,
@@ -39,8 +40,8 @@ CROSS APPLY (
     )
 ) t
 CROSS APPLY (
-    SELECT estadoPlaneacion = CAST((SELECT TOP 1 valor FROM dbo.CatalogoParametro WHERE grupo = 'PERIODO' AND clave = 'ESTADO_PLANEACION' AND estaActivo = 1) AS VARCHAR(20)),
-           estadoActivo     = CAST((SELECT TOP 1 valor FROM dbo.CatalogoParametro WHERE grupo = 'PERIODO' AND clave = 'ESTADO_ACTIVO' AND estaActivo = 1) AS VARCHAR(20)),
-           estadoCerrado    = CAST((SELECT TOP 1 valor FROM dbo.CatalogoParametro WHERE grupo = 'PERIODO' AND clave = 'ESTADO_CERRADO' AND estaActivo = 1) AS VARCHAR(20))
+    SELECT estadoPlaneacion = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_PLANEACION') AS VARCHAR(20)),
+           estadoActivo     = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_ACTIVO') AS VARCHAR(20)),
+           estadoCerrado    = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_CERRADO') AS VARCHAR(20))
 ) e
 GO

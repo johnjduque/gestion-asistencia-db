@@ -1,6 +1,7 @@
 -- ============================================================================
 -- MIGRACION DOWN 101: estados de periodo por parametro (DEUDA-001 P2: TD-115)
---   Restaura la vista y los cuatro SP con los estados como literales (develop). Idempotente.
+--   Restaura la vista y los cuatro SP con los estados como literales (develop). Solo se aplica en orden inverso estricto: despues del down de la 104
+--   (el validador que rechaza nombres) y antes del down de la 100 (parametros). Idempotente.
 -- ============================================================================
 :on error exit
 USE [gestionasistenciadb];
