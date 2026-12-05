@@ -31,6 +31,7 @@ AS
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @estadoResultado BIT = 1;
     DECLARE @idSesion UNIQUEIDENTIFIER;
+    DECLARE @idGrupoDescartado UNIQUEIDENTIFIER;
     DECLARE @offset INT;
     DECLARE @p1 NVARCHAR(500), @p2 NVARCHAR(500);
 BEGIN
@@ -44,23 +45,13 @@ BEGIN
             @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
             @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
             @estadoResultado = @estadoResultado OUTPUT;
-        -- PASO 2: Validar parametros obligatorios (GEN_002)
-        IF @estadoResultado = 1 AND @idUsuarioEjecutor IS NULL
-        BEGIN
-            EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_002', @p_param1 = 'idUsuarioEjecutor',
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
-            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
-            SET @estadoResultado = 0;
-        END
-        -- PASO 3: Validar perfil del ejecutor (DOCENTE)
-        IF @estadoResultado = 1
-        BEGIN
-            EXEC dbo.usp_validar_permiso_rbac_usuario_interno
-                @idUsuario = @idUsuarioDefecto, @codigoPerfilRequerido = 'DOCENTE', @idCorrelacion = @idCorrelacionDefecto,
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
-                @estadoResultado = @estadoResultado OUTPUT;
-        END
-        -- PASO 4: Validar paginacion (PAG_001)
+        -- PASO 2: Ejecutor y perfil docente (GEN_002)
+        EXEC dbo.usp_validar_docente_titular_toma_interno
+            @idUsuarioEjecutor = @idUsuarioEjecutor, @idToma = @idToma, @idCorrelacion = @idCorrelacionDefecto,
+            @validarPerfil = 1, @validarToma = 0, @idSesion = @idSesion OUTPUT, @idGrupo = @idGrupoDescartado OUTPUT,
+            @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
+            @estadoResultado = @estadoResultado OUTPUT;
+        -- PASO 3: Validar paginacion (PAG_001)
         IF @estadoResultado = 1
            AND (@numeroPagina IS NULL OR @numeroPagina < 1 OR @tamanoPagina IS NULL OR @tamanoPagina < 1
                 OR @tamanoMaximo IS NULL OR @tamanoPagina > @tamanoMaximo)
@@ -70,34 +61,19 @@ BEGIN
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
             SET @estadoResultado = 0;
         END
-        -- PASO 5: Toma existente (TOM_001)
-        IF @estadoResultado = 1
-        BEGIN
-            SELECT @idSesion = t.idSesion FROM dbo.uv_toma_asistencia_registro t WHERE t.id = @idTomaDefecto;
-            IF @idSesion IS NULL
-            BEGIN
-                EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'TOM_001', @p_param1 = @idTomaDefecto,
-                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
-                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
-                SET @estadoResultado = 0;
-            END
-        END
-        -- PASO 6: Titularidad del docente sobre la sesion
-        IF @estadoResultado = 1
-        BEGIN
-            EXEC dbo.usp_validar_titularidad_jerarquica_interno
-                @idUsuario = @idUsuarioDefecto, @idEntidadPadre = @idSesion, @tipoEntidadPadre = 'SESION',
-                @idCorrelacion = @idCorrelacionDefecto,
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
-                @estadoResultado = @estadoResultado OUTPUT;
-        END
-        -- PASO 7: Rechazo de validacion: se lanza con el detalle tecnico
+        -- PASO 4: Toma existente (TOM_001) y titularidad del docente sobre la sesion
+        EXEC dbo.usp_validar_docente_titular_toma_interno
+            @idUsuarioEjecutor = @idUsuarioEjecutor, @idToma = @idToma, @idCorrelacion = @idCorrelacionDefecto,
+            @validarPerfil = 0, @validarToma = 1, @idSesion = @idSesion OUTPUT, @idGrupo = @idGrupoDescartado OUTPUT,
+            @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
+            @estadoResultado = @estadoResultado OUTPUT;
+        -- PASO 5: Rechazo de validacion: se lanza con el detalle tecnico
         IF @estadoResultado = 0
         BEGIN
             THROW 51000, @mensajeTecnicoResultado, 1;
         END
 
-        -- PASO 8: Pagina de faltantes de la toma
+        -- PASO 6: Pagina de faltantes de la toma
         SET @offset = (@numeroPagina - 1) * @tamanoPagina;
         SELECT
             idToma                   = f.idToma,
@@ -118,7 +94,7 @@ BEGIN
         OFFSET @offset ROWS FETCH NEXT @tamanoPagina ROWS ONLY;
     END TRY
     BEGIN CATCH
-        -- PASO 9: consulta de lectura (READ_QUERY_RESULTSET): el error, incluido el rechazo de validacion,
+        -- PASO 7: consulta de lectura (READ_QUERY_RESULTSET): el error, incluido el rechazo de validacion,
         -- se propaga al llamador, que lo traduce a SYS_001 (sin triplete propio).
         THROW;
     END CATCH

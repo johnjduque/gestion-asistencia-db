@@ -42,7 +42,7 @@ BEGIN
     BEGIN TRY
         -- PASO 1: ejecutor DOCENTE y paginacion
         EXEC dbo.usp_validar_consulta_paginada_interno
-            @idUsuarioEjecutor = @idUsuario, @idCorrelacion = @idCorrelacion, @codigoPerfilRequerido = 'DOCENTE',
+            @idUsuarioEjecutor = @idUsuario, @idCorrelacion = @idCorrelacion, @codigoPerfilRequerido = 'DO',
             @numeroPagina = @numeroPagina, @tamanoPagina = @tamanoPagina,
             @idUsuarioValidado = @idUsuarioValidado OUTPUT, @offset = @offset OUTPUT,
             @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

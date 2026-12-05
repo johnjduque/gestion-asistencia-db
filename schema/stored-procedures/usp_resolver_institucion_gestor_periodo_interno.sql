@@ -32,7 +32,7 @@ BEGIN
     BEGIN TRY
         -- PASO 1: El ejecutor debe tener perfil ADMINISTRADOR
         EXEC dbo.usp_validar_permiso_rbac_usuario_interno
-            @idUsuario = @idUsuarioDefecto, @codigoPerfilRequerido = 'ADMINISTRADOR',
+            @idUsuario = @idUsuarioDefecto, @codigoPerfilRequerido = 'AD',
             @idCorrelacion = @idCorrelacionDefecto,
             @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
             @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

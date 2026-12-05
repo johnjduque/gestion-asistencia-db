@@ -645,6 +645,38 @@
       { "objeto": "dbo.usp_validar_consulta_paginada_sin_contexto_interno" },
       { "objeto": "dbo.usp_consultar_cambios_parametro_paginado", "contiene": "usp_validar_consulta_paginada_sin_contexto_interno" },
       { "objeto": "dbo.usp_consultar_parametros_paginado", "contiene": "usp_validar_consulta_paginada_sin_contexto_interno" }
+    ],
+    "100_deuda001_p2_semillas": [
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'PERIODO' AND clave = 'ESTADO_PLANEACION'" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'PERIODO' AND clave = 'ESTADO_ACTIVO'" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'PERIODO' AND clave = 'ESTADO_CERRADO'" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'CAT_001'" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'CAT_008'" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'SES_032'" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'CAT_009'" },
+      { "tabla": "dbo.CatalogoMensajeTecnico", "donde": "codigo = 'SES_033'" }
+    ],
+    "101_deuda001_p2_estados_periodo": [
+      { "objeto": "dbo.uv_periodo_academico", "contiene": "ESTADO_PLANEACION" },
+      { "objeto": "dbo.usp_crear_grupo", "contiene": "@estadoPeriodoPlaneacion" },
+      { "objeto": "dbo.usp_ejecutar_cierre_masivo_periodo", "contiene": "ufn_obtener_parametro('PERIODO', 'ESTADO_CERRADO')" },
+      { "objeto": "dbo.usp_previsualizar_horario_grupo", "contiene": "@estadoPeriodoCerrado" },
+      { "objeto": "dbo.usp_toggle_estado_asignatura", "contiene": "DBCODE=CAT_009" }
+    ],
+    "102_deuda001_p2_throw_con_dbcode": [
+      { "objeto": "dbo.usp_abrir_toma_asistencia", "contiene": "DBCODE=CAT_001" },
+      { "objeto": "dbo.usp_resolver_solicitud_revision_asistencia", "contiene": "DBCODE=CAT_008" },
+      { "objeto": "dbo.usp_clasificar_procedencia_sesion", "contiene": "DBCODE=SES_032" },
+      { "objeto": "dbo.tr_Sesion_procedencia_temporal", "contiene": "DBCODE=SES_033" }
+    ],
+    "103_deuda001_p2_prefijo_error_sistema": [
+      { "objeto": "dbo.ufn_obtener_detalle_error", "contiene": "DBCODE=SYS_001|" }
+    ],
+    "104_deuda001_p2_rbac_por_codigo": [
+      { "objeto": "dbo.usp_validar_permiso_rbac_usuario_interno", "contiene": "solo se acepta Perfil.codigo" },
+      { "objeto": "dbo.usp_abrir_qr_toma", "contiene": "@codigoPerfilRequerido = 'DO'" },
+      { "objeto": "dbo.usp_validar_docente_titular_toma_interno", "contiene": "@codigoPerfilRequerido = 'DO'" },
+      { "objeto": "dbo.usp_validar_decano_programa_interno", "contiene": "@codigoPerfilRequerido = 'DE'" }
     ]
   }
 }

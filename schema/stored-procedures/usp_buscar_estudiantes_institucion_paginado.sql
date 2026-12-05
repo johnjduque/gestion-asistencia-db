@@ -49,7 +49,7 @@ BEGIN
         EXEC dbo.usp_validar_consulta_paginada_interno
             @idUsuarioEjecutor = @idUsuarioEjecutor,
             @idCorrelacion = @idCorrelacion,
-            @codigoPerfilRequerido = 'ADMINISTRADOR',
+            @codigoPerfilRequerido = 'AD',
             @numeroPagina = @numeroPagina,
             @tamanoPagina = @tamanoPagina,
             @idUsuarioValidado = @idUsuario OUTPUT,

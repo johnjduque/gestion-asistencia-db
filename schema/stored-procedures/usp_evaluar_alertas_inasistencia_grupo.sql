@@ -136,7 +136,7 @@ BEGIN
             SELECT @idEstadoRevisionInicial = id FROM dbo.uv_estado_revision_cancelacion WHERE esInicial = 1;
             IF @idEstadoVigente IS NULL OR @idEstadoSuperada IS NULL OR @idEstadoRevisionInicial IS NULL
             BEGIN
-                THROW 52701, 'CULM001_C_CATALOGO_INCONSISTENTE: faltan estados de alerta o de revision.', 1;
+                THROW 52701, 'DBCODE=CAT_006|CULM001_C_CATALOGO_INCONSISTENTE: faltan estados de alerta o de revision.', 1;
             END
 
             IF @@TRANCOUNT = 0

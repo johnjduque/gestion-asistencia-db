@@ -67,51 +67,14 @@ BEGIN
             @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
             @estadoResultado = @estadoResultado OUTPUT;
 
-        -- PASO 2: Validar parametros obligatorios (GEN_002)
-        IF @estadoResultado = 1 AND @idUsuarioEjecutor IS NULL
-        BEGIN
-            EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_002', @p_param1 = 'idUsuarioEjecutor',
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
-            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
-            SET @estadoResultado = 0;
-        END
+        -- PASO 2: Ejecutor, perfil docente, toma existente y titularidad (GEN_002, TOM_001)
+        EXEC dbo.usp_validar_docente_titular_toma_interno
+            @idUsuarioEjecutor = @idUsuarioEjecutor, @idToma = @idToma, @idCorrelacion = @idCorrelacionDefecto,
+            @validarPerfil = 1, @validarToma = 1, @idSesion = @idSesion OUTPUT, @idGrupo = @idGrupo OUTPUT,
+            @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
+            @estadoResultado = @estadoResultado OUTPUT;
 
-        -- PASO 3: Validar perfil del ejecutor (DOCENTE)
-        IF @estadoResultado = 1
-        BEGIN
-            EXEC dbo.usp_validar_permiso_rbac_usuario_interno
-                @idUsuario = @idUsuarioEjecutorDefecto, @codigoPerfilRequerido = 'DOCENTE', @idCorrelacion = @idCorrelacionDefecto,
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
-                @estadoResultado = @estadoResultado OUTPUT;
-        END
-
-        -- Toma existente (TOM_001) y titularidad sobre su sesion
-        -- PASO 4: Toma existente (TOM_001)
-        IF @estadoResultado = 1
-        BEGIN
-            SELECT @idSesion = t.idSesion, @idGrupo = s.idGrupo
-            FROM dbo.uv_toma_asistencia_registro t INNER JOIN dbo.uv_sesion_registro s ON s.id = t.idSesion
-            WHERE t.id = @idTomaDefecto;
-
-            IF @idSesion IS NULL
-            BEGIN
-                EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'TOM_001', @p_param1 = @idTomaDefecto,
-                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
-                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
-                SET @estadoResultado = 0;
-            END
-        END
-        -- PASO 5: Titularidad del docente sobre la sesion
-        IF @estadoResultado = 1
-        BEGIN
-            EXEC dbo.usp_validar_titularidad_jerarquica_interno
-                @idUsuario = @idUsuarioEjecutorDefecto, @idEntidadPadre = @idSesion, @tipoEntidadPadre = 'SESION',
-                @idCorrelacion = @idCorrelacionDefecto,
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
-                @estadoResultado = @estadoResultado OUTPUT;
-        END
-
-        -- PASO 6: Periodo abierto (PER_008)
+        -- PASO 3: Periodo abierto (PER_008)
         -- VAL-pendientes-john PRU-15: la toma de una sesion de un periodo cerrado por el cierre masivo no cambia (PER_008)
         IF @estadoResultado = 1
         BEGIN
@@ -121,7 +84,7 @@ BEGIN
                 @estadoResultado = @estadoResultado OUTPUT;
         END
 
-        -- PASO 7: Transaccion propia o punto de guardado
+        -- PASO 4: Transaccion propia o punto de guardado
         IF @estadoResultado = 1
         BEGIN
             IF @@TRANCOUNT = 0
@@ -190,7 +153,7 @@ BEGIN
         END
     END TRY
     BEGIN CATCH
-        -- PASO 10: Error: revertir lo propio, relanzar si la transaccion externa quedo condenada; si no, SYS_001
+        -- PASO 5: Error: revertir lo propio, relanzar si la transaccion externa quedo condenada; si no, SYS_001
         SET @estadoTransaccionCatch = XACT_STATE();
         IF @transaccionPropia = 1
         BEGIN
@@ -215,7 +178,7 @@ BEGIN
         SET @estadoResultado = 0;
     END CATCH
 
-    -- PASO 11: Resultado
+    -- PASO 6: Resultado
     SELECT
         idCorrelacion           = @idCorrelacionDefecto,
         mensajeUsuarioResultado = @mensajeUsuarioResultado,

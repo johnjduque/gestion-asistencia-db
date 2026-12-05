@@ -163,7 +163,7 @@ BEGIN TRY
         TRUNCATE TABLE #r; SET @corr = NEWID();
         INSERT #r EXEC dbo.usp_registrar_o_actualizar_plan_estudio
             @idPlanEstudio = @plan1, @idPrograma = @prog1, @inp = @inp2, @idCorrelacion = @corr, @idUsuarioEjecutor = @usuarioIntento;
-        EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @usuarioIntento, @codigoPerfilRequerido = 'COORDINADOR',
+        EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @usuarioIntento, @codigoPerfilRequerido = 'CD',
             @idCorrelacion = @corr, @mensajeUsuarioResultado = @expU OUTPUT, @mensajeTecnicoResultado = @expT OUTPUT, @estadoResultado = @ok OUTPUT;
         IF @ok <> 0 OR NOT EXISTS (SELECT 1 FROM #r WHERE estadoResultado = 0 AND idCorrelacion = @corr
             AND mensajeUsuarioResultado = @expU AND mensajeTecnicoResultado = @expT)

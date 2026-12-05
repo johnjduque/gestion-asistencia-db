@@ -69,6 +69,17 @@ GO
 GO
 :r $(MIGDIR)/99_deuda001_p1_consultas_describibles_up.sql
 GO
+-- DEUDA-001 P2: schema/ tambien incluye la 100 (semillas), la 101 (estados de periodo), la 102 (THROW con DBCODE), la 103 (prefijo SYS_001) y la 104 (RBAC por codigo); se aplican encima de la 99.
+:r $(MIGDIR)/100_deuda001_p2_semillas_up.sql
+GO
+:r $(MIGDIR)/101_deuda001_p2_estados_periodo_up.sql
+GO
+:r $(MIGDIR)/102_deuda001_p2_throw_con_dbcode_up.sql
+GO
+:r $(MIGDIR)/103_deuda001_p2_prefijo_error_sistema_up.sql
+GO
+:r $(MIGDIR)/104_deuda001_p2_rbac_por_codigo_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -84,6 +95,17 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
                            AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')))
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
+GO
+-- DEUDA-001 P2: primero la 104, la 103, la 102, la 101 y la 100.
+:r $(MIGDIR)/104_deuda001_p2_rbac_por_codigo_down.sql
+GO
+:r $(MIGDIR)/103_deuda001_p2_prefijo_error_sistema_down.sql
+GO
+:r $(MIGDIR)/102_deuda001_p2_throw_con_dbcode_down.sql
+GO
+:r $(MIGDIR)/101_deuda001_p2_estados_periodo_down.sql
+GO
+:r $(MIGDIR)/100_deuda001_p2_semillas_down.sql
 GO
 -- El down se aplica en orden inverso: primero la 99, la 98 y la 97 (DEUDA-001 P1), luego la 96, luego la 95, la 94, la 93, la 92, la 91 y al final la 90.
 :r $(MIGDIR)/99_deuda001_p1_consultas_describibles_down.sql
@@ -147,6 +169,17 @@ GO
 :r $(MIGDIR)/98_deuda001_p1_depuracion_soportes_up.sql
 GO
 :r $(MIGDIR)/99_deuda001_p1_consultas_describibles_up.sql
+GO
+-- DEUDA-001 P2: schema/ tambien incluye la 100 (semillas), la 101 (estados de periodo), la 102 (THROW con DBCODE), la 103 (prefijo SYS_001) y la 104 (RBAC por codigo); se aplican encima de la 99.
+:r $(MIGDIR)/100_deuda001_p2_semillas_up.sql
+GO
+:r $(MIGDIR)/101_deuda001_p2_estados_periodo_up.sql
+GO
+:r $(MIGDIR)/102_deuda001_p2_throw_con_dbcode_up.sql
+GO
+:r $(MIGDIR)/103_deuda001_p2_prefijo_error_sistema_up.sql
+GO
+:r $(MIGDIR)/104_deuda001_p2_rbac_por_codigo_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)

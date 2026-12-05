@@ -61,7 +61,7 @@ BEGIN
 
         IF @idEstadoCerrada IS NULL
         BEGIN
-            THROW 52511, 'CULM001_B2_CATALOGO_INCONSISTENTE: falta EstadoTomaAsistencia(estaAbierta = 0).', 1;
+            THROW 52511, 'DBCODE=CAT_002|CULM001_B2_CATALOGO_INCONSISTENTE: falta EstadoTomaAsistencia(estaAbierta = 0).', 1;
         END
 
         -- PASO 3: cierre del token QR activo

@@ -73,6 +73,7 @@ AS
     DECLARE @horasSemanalesMateria   INT;
     DECLARE @nombrePeriodo           NVARCHAR(50);
     DECLARE @estadoPeriodo           VARCHAR(20);
+    DECLARE @estadoPeriodoCerrado    VARCHAR(20) = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_CERRADO') AS VARCHAR(20));
     DECLARE @fechaInicioPeriodo      DATE;
     DECLARE @fechaFinPeriodo         DATE;
     DECLARE @diasPeriodo             INT;
@@ -167,6 +168,12 @@ BEGIN
     SET XACT_ABORT ON;
 
     BEGIN TRY
+        -- Auditoria P2 (I-3): sin PERIODO/ESTADO_* la vista no distingue estados; se rechaza (falla cerrado) en vez de dejar pasar la operacion.
+        IF @estadoPeriodoCerrado = ''
+        BEGIN
+            THROW 52801, 'DBCODE=CAT_009|PERIODO_ESTADOS_NO_CONFIGURADOS: faltan los parametros PERIODO/ESTADO_PLANEACION, ESTADO_ACTIVO o ESTADO_CERRADO.', 1;
+        END
+
         -- PASO 1: correlacion y ejecutor con perfil COORDINADOR (SEC_001)
         EXEC dbo.usp_validar_id_correlacion_esta_presente_interno
             @idCorrelacion = @idCorrelacionDefecto,
@@ -180,7 +187,7 @@ BEGIN
         IF @estadoResultado = 1 AND @codigoRechazo IS NULL
         BEGIN
             EXEC dbo.usp_validar_permiso_rbac_usuario_interno
-                @idUsuario = @idUsuarioEjecutorDefecto, @codigoPerfilRequerido = 'COORDINADOR', @idCorrelacion = @idCorrelacionDefecto,
+                @idUsuario = @idUsuarioEjecutorDefecto, @codigoPerfilRequerido = 'CD', @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
                 @estadoResultado = @estadoResultado OUTPUT;
@@ -257,7 +264,7 @@ BEGIN
             BEGIN
                 SELECT @codigoRechazo = 'VAL_002', @paramRechazo = N'PeriodoAcademico';
             END
-            ELSE IF @estadoPeriodo = 'CERRADO'
+            ELSE IF @estadoPeriodo = @estadoPeriodoCerrado
                  OR EXISTS (SELECT 1 FROM dbo.uv_periodo_academico_cierre p WHERE p.id = @idPeriodoRes AND p.fechaCierreUtc IS NOT NULL)
                  OR NOT EXISTS (SELECT 1 FROM dbo.uv_periodo_academico pa
                                 WHERE pa.id = @idPeriodoRes

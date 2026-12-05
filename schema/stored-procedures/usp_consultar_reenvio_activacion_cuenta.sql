@@ -59,7 +59,7 @@ BEGIN
         BEGIN
             EXEC dbo.usp_validar_permiso_rbac_usuario_interno
                 @idUsuario = @idUsuarioEjecutor,
-                @codigoPerfilRequerido = 'ADMINISTRADOR,DECANO,COORDINADOR',
+                @codigoPerfilRequerido = 'AD,DE,CD',
                 @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

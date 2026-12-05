@@ -301,26 +301,26 @@ BEGIN TRY
     PRINT '-> T-INT-01: usp_validar_consulta_paginada_interno (exito, VAL_001, SEC_001 y PAG_001 con el triplete)';
     DECLARE @idUsuarioValidado UNIQUEIDENTIFIER, @offset INT, @mu NVARCHAR(4000), @mt NVARCHAR(4000), @estado BIT;
     EXEC dbo.usp_validar_consulta_paginada_interno
-        @idUsuarioEjecutor = @uAdmin, @idCorrelacion = @c, @codigoPerfilRequerido = 'ADMINISTRADOR', @numeroPagina = 3, @tamanoPagina = 20,
+        @idUsuarioEjecutor = @uAdmin, @idCorrelacion = @c, @codigoPerfilRequerido = 'AD', @numeroPagina = 3, @tamanoPagina = 20,
         @idUsuarioValidado = @idUsuarioValidado OUTPUT, @offset = @offset OUTPUT,
         @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @estado OUTPUT;
     IF @estado <> 1 OR @offset <> 40 OR @idUsuarioValidado <> @uAdmin OR CONVERT(UNIQUEIDENTIFIER, SESSION_CONTEXT(N'idUsuarioEjecutor')) <> @uAdmin
         THROW 56132, 'TEST FAILED T-INT-01: el camino exitoso no devolvio el desplazamiento ni fijo el contexto del ejecutor.', 1;
     EXEC sys.sp_set_session_context @key = N'idUsuarioEjecutor', @value = NULL, @read_only = 0;
     EXEC dbo.usp_validar_consulta_paginada_interno
-        @idUsuarioEjecutor = NULL, @idCorrelacion = @c, @codigoPerfilRequerido = 'ADMINISTRADOR', @numeroPagina = 1, @tamanoPagina = 10,
+        @idUsuarioEjecutor = NULL, @idCorrelacion = @c, @codigoPerfilRequerido = 'AD', @numeroPagina = 1, @tamanoPagina = 10,
         @idUsuarioValidado = @idUsuarioValidado OUTPUT, @offset = @offset OUTPUT,
         @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @estado OUTPUT;
     IF @estado <> 0 OR @mt NOT LIKE 'DBCODE=VAL_001|%Correlacion:%' OR @offset IS NOT NULL
         THROW 56133, 'TEST FAILED T-INT-01: el ejecutor nulo no se rechazo con VAL_001 y la correlacion.', 1;
     EXEC dbo.usp_validar_consulta_paginada_interno
-        @idUsuarioEjecutor = @uPlano, @idCorrelacion = @c, @codigoPerfilRequerido = 'ADMINISTRADOR', @numeroPagina = 1, @tamanoPagina = 10,
+        @idUsuarioEjecutor = @uPlano, @idCorrelacion = @c, @codigoPerfilRequerido = 'AD', @numeroPagina = 1, @tamanoPagina = 10,
         @idUsuarioValidado = @idUsuarioValidado OUTPUT, @offset = @offset OUTPUT,
         @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @estado OUTPUT;
     IF @estado <> 0 OR @mt NOT LIKE 'DBCODE=SEC_001|%'
         THROW 56134, 'TEST FAILED T-INT-01: el usuario sin perfil no se rechazo con SEC_001.', 1;
     EXEC dbo.usp_validar_consulta_paginada_interno
-        @idUsuarioEjecutor = @uAdmin, @idCorrelacion = @c, @codigoPerfilRequerido = 'ADMINISTRADOR', @numeroPagina = 1, @tamanoPagina = 100000,
+        @idUsuarioEjecutor = @uAdmin, @idCorrelacion = @c, @codigoPerfilRequerido = 'AD', @numeroPagina = 1, @tamanoPagina = 100000,
         @idUsuarioValidado = @idUsuarioValidado OUTPUT, @offset = @offset OUTPUT,
         @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @estado OUTPUT;
     IF @estado <> 0 OR @mt NOT LIKE 'DBCODE=PAG_001|%Correlacion:%' OR SESSION_CONTEXT(N'idUsuarioEjecutor') IS NOT NULL

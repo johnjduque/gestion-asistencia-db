@@ -289,9 +289,9 @@ DECLARE @uDec UNIQUEIDENTIFIER = (SELECT TOP 1 d.usuario FROM dbo.Decano d JOIN 
 DECLARE @uDoc UNIQUEIDENTIFIER = (SELECT TOP 1 d.usuario FROM dbo.Docente d JOIN dbo.Usuario u ON u.id = d.usuario WHERE u.estado = 1 ORDER BY d.id);
 DECLARE @p INT = (SELECT COUNT(*) FROM (SELECT TOP 1 * FROM dbo.uv_usuario_perfil) x);
 DECLARE @v INT = (SELECT COUNT(*) FROM (SELECT TOP 1 * FROM dbo.uv_decano) x);
-EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDec, @codigoPerfilRequerido = 'DECANO', @idCorrelacion = @c,
+EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDec, @codigoPerfilRequerido = 'DE', @idCorrelacion = @c,
     @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @okDec OUTPUT;
-EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDoc, @codigoPerfilRequerido = 'DOCENTE', @idCorrelacion = @c,
+EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDoc, @codigoPerfilRequerido = 'DO', @idCorrelacion = @c,
     @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @okDoc OUTPUT;
 SELECT CONCAT('RBAC=', @okDec, '|', @okDoc, '|', IIF(COL_LENGTH('dbo.Decano', 'estado') IS NULL, 0, 1), '|', IIF(@p >= 0 AND @v >= 0, 1, 0));
 "@
@@ -304,7 +304,7 @@ DECLARE @idDec UNIQUEIDENTIFIER, @uDec UNIQUEIDENTIFIER;
 SELECT TOP 1 @idDec = d.id, @uDec = d.usuario FROM dbo.Decano d JOIN dbo.Usuario u ON u.id = d.usuario WHERE u.estado = 1 ORDER BY d.id;
 BEGIN TRANSACTION;
 EXEC sys.sp_executesql N'UPDATE dbo.Decano SET estado = 0 WHERE id = @id;', N'@id UNIQUEIDENTIFIER', @id = @idDec;
-EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDec, @codigoPerfilRequerido = 'DECANO', @idCorrelacion = @c,
+EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDec, @codigoPerfilRequerido = 'DE', @idCorrelacion = @c,
     @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @ok OUTPUT;
 ROLLBACK TRANSACTION;
 SELECT CONCAT('RBAC2=', @ok, '|', IIF(@mt LIKE 'DBCODE=SEC[_]001|%', 1, 0));
