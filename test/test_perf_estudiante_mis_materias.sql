@@ -131,7 +131,7 @@ WHILE @n <= @max
 BEGIN
     SELECT @usuario = usuario, @asignatura = asignatura, @filas = filas FROM @pares WHERE n = @n;
     SELECT @rbacU = N'', @rbacT = N'', @rbacE = 1;
-    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @usuario, @codigoPerfilRequerido = 'ESTUDIANTE', @idCorrelacion = @corr,
+    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @usuario, @codigoPerfilRequerido = 'ES', @idCorrelacion = @corr,
         @mensajeUsuarioResultado = @rbacU OUTPUT, @mensajeTecnicoResultado = @rbacT OUTPUT, @estadoResultado = @rbacE OUTPUT;
     IF @rbacE = 1
     BEGIN

@@ -18,6 +18,7 @@ GO
 --       origen se mide en 03 (parametros) o viene de Perfil.codigo (uv_usuario_perfil.codigoPerfil).
 --   02  Regresion verde de entrada: el validador acepta el codigo y rechaza (SEC_001) un codigo ajeno.
 --   03  Los parametros IDENTIDAD/PERFILES_CORRECCION_* (alimentan @perfilRequerido de usp_corregir_identidad_usuario) valen codigos.
+--   08  El validador rechaza nombres de perfil (solo Perfil.codigo), con estadoResultado = 0 y DBCODE=SEC_001.
 -- Cada prueba va en su lote para que un fallo no oculte a los demas.
 -- ============================================================================
 PRINT 'TEST START: test_deuda001_p2_td115_rbac_codigo';
@@ -141,6 +142,33 @@ BEGIN
     THROW 57917, @m3, 1;
 END
 PRINT 'TEST_PASS:DEUDA001_P2_TD115_03_PARAMETROS_PERFILES_CORRECCION_SON_CODIGOS';
+GO
+
+-- 08: el validador RECHAZA nombres de perfil (decision del orquestador 2026-12-05: solo Perfil.codigo)
+DECLARE @u8 UNIQUEIDENTIFIER, @corr8 UNIQUEIDENTIFIER = NEWID();
+DECLARE @mu8 NVARCHAR(4000), @mt8 NVARCHAR(4000), @ok8 BIT, @val NVARCHAR(50), @malos NVARCHAR(500) = N'';
+SELECT TOP 1 @u8 = up.idUsuario
+FROM dbo.uv_usuario_perfil up
+WHERE up.codigoPerfil = 'DO' AND up.estado = 1
+  AND (SELECT COUNT(*) FROM dbo.uv_usuario_perfil x WHERE x.idUsuario = up.idUsuario) = 1
+ORDER BY up.idUsuario;
+IF @u8 IS NULL THROW 57918, 'TEST FAILED: DEUDA001_P2_TD115_08 fixture: falta un docente activo con un solo perfil.', 1;
+DECLARE cn CURSOR LOCAL FAST_FORWARD FOR SELECT v FROM (VALUES (N'DOCENTE'), (N'docente'), (N'Docente'), (N'ES,DOCENTE')) x(v);
+OPEN cn; FETCH NEXT FROM cn INTO @val;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @u8, @codigoPerfilRequerido = @val, @idCorrelacion = @corr8,
+        @mensajeUsuarioResultado = @mu8 OUTPUT, @mensajeTecnicoResultado = @mt8 OUTPUT, @estadoResultado = @ok8 OUTPUT;
+    IF @ok8 <> 0 OR @mt8 NOT LIKE N'DBCODE=SEC_001|%' SET @malos = CONCAT(@malos, @val, N'; ');
+    FETCH NEXT FROM cn INTO @val;
+END
+CLOSE cn; DEALLOCATE cn;
+IF @malos <> N''
+BEGIN
+    DECLARE @m8 NVARCHAR(1000) = CONCAT(N'TEST FAILED: DEUDA001_P2_TD115_08 el validador debe rechazar (estadoResultado=0, DBCODE=SEC_001) los nombres de perfil; se aceptaron: ', @malos);
+    THROW 57932, @m8, 1;
+END
+PRINT 'TEST_PASS:DEUDA001_P2_TD115_08_VALIDADOR_RECHAZA_NOMBRE';
 GO
 
 IF @@TRANCOUNT <> 0 THROW 57919, 'TEST FAILED: DEUDA001_P2_TD115 dejo transacciones abiertas.', 1;

@@ -514,13 +514,13 @@ BEGIN TRY
         THROW 58144, 'TEST FAILED: A2-T-12 desactivar al decano sin programas activos; con otro rol activo conserva Usuario.estado = 1.', 1;
     IF EXISTS (SELECT 1 FROM dbo.uv_usuario_perfil WHERE idUsuario = @uDecD AND codigoPerfil = 'DE')
         THROW 58145, 'TEST FAILED: A2-T-12 un decano desactivado no figura como perfil DE.', 1;
-    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDecD, @codigoPerfilRequerido = 'DECANO', @idCorrelacion = @c,
+    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDecD, @codigoPerfilRequerido = 'DE', @idCorrelacion = @c,
         @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @ok OUTPUT;
     IF @ok <> 0 OR @mt NOT LIKE N'DBCODE=SEC[_]001|%'
         THROW 58146, 'TEST FAILED: A2-T-12 el RBAC DECANO rechaza al decano desactivado (SEC_001).', 1;
     TRUNCATE TABLE #dec;
     INSERT INTO #dec EXEC dbo.usp_cambiar_estado_decano @idDecano = @kD, @estaActivo = NULL, @idCorrelacion = @c, @idUsuarioEjecutor = @uAdmin1;
-    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDecD, @codigoPerfilRequerido = 'DECANO', @idCorrelacion = @c,
+    EXEC dbo.usp_validar_permiso_rbac_usuario_interno @idUsuario = @uDecD, @codigoPerfilRequerido = 'DE', @idCorrelacion = @c,
         @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @ok OUTPUT;
     IF NOT EXISTS (SELECT 1 FROM #dec WHERE estadoResultado = 1 AND estaActivoDecano = 1) OR @ok <> 1
        OR NOT EXISTS (SELECT 1 FROM dbo.Decano WHERE id = @kD AND estado = 1)
