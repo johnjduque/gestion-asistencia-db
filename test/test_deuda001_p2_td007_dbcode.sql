@@ -239,12 +239,14 @@ UPDATE dbo.CatalogoParametro SET valor = @zonaOrig4 WHERE grupo = 'TIEMPO' AND c
 IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 IF @msg4 IS NULL
     THROW 57949, 'TEST FAILED: DEUDA001_P2_TD007_04 fixture: el error nativo no llego al llamador.', 1;
-IF @msg4 NOT LIKE N'DBCODE=SYS_001|%' OR (LEN(@msg4) - LEN(REPLACE(@msg4, N'DBCODE=', N''))) / LEN(N'DBCODE=') <> 1
+-- Decision del orquestador (2026-12-05, DECISIONES.md): los SP de lectura relanzan con THROW; y conservan el numero nativo de
+-- SQL Server, que es un codigo estable que el backend clasifica. Se exige que ese numero llegue intacto (no 51000 ni 0).
+IF @num4 IS NULL OR @num4 IN (0, 51000) OR @num4 >= 50000
 BEGIN
-    DECLARE @m4 NVARCHAR(2000) = CONCAT(N'TEST FAILED: DEUDA001_P2_TD007_04 el error nativo (numero ', @num4, N') de un SP de lectura debe llegar al llamador con el prefijo DBCODE=SYS_001| exactamente una vez; recibido: ', LEFT(@msg4, 200));
+    DECLARE @m4 NVARCHAR(2000) = CONCAT(N'TEST FAILED: DEUDA001_P2_TD007_04 el error nativo de un SP de lectura debe llegar al llamador con su numero de SQL Server intacto; llego ', COALESCE(CONVERT(NVARCHAR(20), @num4), N'NULL'), N': ', LEFT(@msg4, 300));
     THROW 57950, @m4, 1;
 END
-PRINT 'TEST_PASS:DEUDA001_P2_TD007_04_ERROR_NATIVO_LECTURA_PREFIJO_UNICO';
+PRINT 'TEST_PASS:DEUDA001_P2_TD007_04_ERROR_NATIVO_LECTURA_CONSERVA_NUMERO';
 GO
 
 IF @@TRANCOUNT <> 0 THROW 57951, 'TEST FAILED: DEUDA001_P2_TD007 dejo transacciones abiertas.', 1;

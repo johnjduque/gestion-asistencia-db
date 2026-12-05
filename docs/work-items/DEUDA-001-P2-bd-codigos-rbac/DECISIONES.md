@@ -14,3 +14,14 @@ Fecha: 2026-12-05. Origen: respuesta del orquestador al informe de la fase RED.
    - `test/test_w1b_directorios.sql` linea 72: `'DECANO'` a `'DE'`; linea 98: `'DOCENTE,'` a `'DO,'`; linea 103: `'COORDINADOR, decano ,ADMINISTRADOR'` a `'CD, de ,AD'`. Observacion: el mensaje de `W1B_RBAC_01` ("el nombre completo del perfil debe seguir siendo valido") y el de `W1B_RBAC_06` quedan desactualizados en texto; no se tocaron por la regla de no cambiar aserciones. `'de'` (codigo en minusculas), `'DECAN'`, `'ECANO'` y `'%'` no se cambian: siguen siendo casos negativos o de codigo.
    - `test/test_consultas_transversales_hu112_hu157.sql` lineas 304, 311, 317 y 323 (`usp_validar_consulta_paginada_interno`): `'ADMINISTRADOR'` a `'AD'`.
 3. **Estados de periodo por parametro.** Se aceptan `PERIODO/ESTADO_PLANEACION`, `ESTADO_ACTIVO` y `ESTADO_CERRADO` con valores `PLANEACION`, `ACTIVO`, `CERRADO` (seed 90).
+
+## 2026-12-05: TD007_04 pasa de "prefijo DBCODE en SP de lectura" a "número nativo intacto" (orquestador)
+
+**Problema.** La versión original exigía que un error nativo en un SP de lectura llegara al llamador como `DBCODE=SYS_001|...`.
+
+**Por qué se cambió.** Los SP de lectura relanzan con `THROW;` (229 archivos). Cumplir esa versión obligaba a reescribir el CATCH de todos ellos, sin ganar información: `THROW;` conserva el número de error de SQL Server (por ejemplo 9820), que ya es un código estable y legible por máquina. El backend lo clasifica por `SQLException.getErrorCode()`. Esa clasificación la verifica el lado backend de TD-007.
+
+**Ajuste.**
+- Se exige que el número nativo llegue intacto al llamador: no NULL, no 0 y no un número de usuario (50000 o mayor).
+- La versión anterior pasaba por convención SYS_001 un error nativo no clasificado. La nueva la sustituye por un código estable más preciso; la parte (b) para los SP de comando (TD007_03) se mantiene.
+- Es una decisión de alcance tomada antes del congelamiento, no un ajuste para que una implementación pase.
