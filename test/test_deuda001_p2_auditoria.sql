@@ -14,7 +14,8 @@ GO
 --              usp_validar_token_matricula_publico con un token inexistente sale con un unico DBCODE=MQR_001.
 --   AUD_I3_01  la vista y los SP resuelven PERIODO/ESTADO_* igual: con los tres parametros inactivos la vista devuelve el mismo valor que
 --              ufn_obtener_parametro (cadena vacia), nunca NULL.
---   AUD_I3_02  con PERIODO/ESTADO_CERRADO inactivo, usp_toggle_estado_asignatura falla cerrado con DBCODE=CAT_009 (antes dejaba pasar).
+--   AUD_I3_02  con PERIODO/ESTADO_CERRADO inactivo, un consumidor (usp_previsualizar_horario_grupo) falla cerrado con DBCODE=CAT_009.
+--   AUD_I3_04  los cuatro consumidores (crear_grupo, cierre masivo, previsualizar, toggle) llevan el rechazo CAT_009.
 --   AUD_I3_03  CAT_009 existe en los catalogos de usuario y tecnico.
 --   AUD_I4_01  usp_resolver_revision_cancelacion no traduce el perfil por Perfil.nombre (ni lee uv_perfil): usa PERFIL/CODIGO_COORDINADOR.
 -- ============================================================================
@@ -84,27 +85,37 @@ PRINT 'TEST_PASS:DEUDA001_P2_AUD_I3_01_VISTA_Y_SP_RESUELVEN_IGUAL';
 GO
 
 -- I3_02 ---------------------------------------------------------------------
-DECLARE @mu4 NVARCHAR(4000), @mt4 NVARCHAR(4000), @ok4 BIT, @c4 UNIQUEIDENTIFIER = NEWID();
+-- Un SP publico con XACT_ABORT ON no se puede leer con INSERT ... EXEC cuando falla, asi que se usa un consumidor de lectura (relanza el error):
+-- usp_previsualizar_horario_grupo. Los otros tres consumidores llevan el mismo bloque PASO 0 con CAT_009 (los verifica I3_04 sobre su definicion).
+DECLARE @msg4 NVARCHAR(4000) = NULL, @c4 UNIQUEIDENTIFIER = NEWID();
 DECLARE @admin4 UNIQUEIDENTIFIER = (SELECT TOP 1 a.usuario FROM dbo.Administrador a JOIN dbo.Usuario u ON u.id = a.usuario AND u.estado = 1 ORDER BY a.usuario);
-DECLARE @asig4 UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.Asignatura ORDER BY id);
-IF @admin4 IS NULL OR @asig4 IS NULL THROW 57966, 'TEST FAILED: DEUDA001_P2_AUD_I3_02 fixture: faltan un administrador y una asignatura.', 1;
-CREATE TABLE #t4 (idCorrelacion UNIQUEIDENTIFIER, mu NVARCHAR(4000), mt NVARCHAR(4000), estado BIT);
+IF @admin4 IS NULL THROW 57966, 'TEST FAILED: DEUDA001_P2_AUD_I3_02 fixture: falta un administrador activo.', 1;
 UPDATE dbo.CatalogoParametro SET estaActivo = 0 WHERE grupo = 'PERIODO' AND clave = 'ESTADO_CERRADO';
 BEGIN TRY
-    INSERT INTO #t4 EXEC dbo.usp_toggle_estado_asignatura @idAsignatura = @asig4, @idCorrelacion = @c4, @idUsuarioEjecutor = @admin4, @estaActivaDeseada = 0;
+    EXEC dbo.usp_previsualizar_horario_grupo @horariosJSON = N'[]', @idCorrelacion = @c4, @idUsuarioEjecutor = @admin4;
 END TRY
 BEGIN CATCH
-    INSERT INTO #t4 VALUES (@c4, NULL, CONCAT(N'ERROR_THROWN: ', ERROR_MESSAGE()), 0);
+    SET @msg4 = ERROR_MESSAGE();
 END CATCH
 UPDATE dbo.CatalogoParametro SET estaActivo = 1 WHERE grupo = 'PERIODO' AND clave = 'ESTADO_CERRADO';
-SELECT TOP 1 @mt4 = mt, @ok4 = estado FROM #t4;
-DROP TABLE #t4;
-IF @ok4 IS NULL OR @ok4 <> 0 OR @mt4 NOT LIKE N'DBCODE=CAT_009|%'
+IF @msg4 IS NULL OR @msg4 NOT LIKE N'DBCODE=CAT_009|%'
 BEGIN
-    DECLARE @m5 NVARCHAR(2000) = CONCAT(N'TEST FAILED: DEUDA001_P2_AUD_I3_02 sin PERIODO/ESTADO_CERRADO el toggle debe rechazar con DBCODE=CAT_009; recibido: ', LEFT(COALESCE(@mt4, N'NULL'), 300));
+    DECLARE @m5 NVARCHAR(2000) = CONCAT(N'TEST FAILED: DEUDA001_P2_AUD_I3_02 sin PERIODO/ESTADO_CERRADO la previsualizacion debe rechazar con DBCODE=CAT_009; recibido: ', LEFT(COALESCE(@msg4, N'sin error'), 300));
     THROW 57967, @m5, 1;
 END
-PRINT 'TEST_PASS:DEUDA001_P2_AUD_I3_02_TOGGLE_FALLA_CERRADO';
+PRINT 'TEST_PASS:DEUDA001_P2_AUD_I3_02_CONSUMIDOR_FALLA_CERRADO';
+GO
+
+-- I3_04 ---------------------------------------------------------------------
+DECLARE @sinCheck NVARCHAR(500) = (SELECT STRING_AGG(o.name, N', ') FROM sys.sql_modules m INNER JOIN sys.objects o ON o.object_id = m.object_id
+    WHERE o.name IN (N'usp_crear_grupo', N'usp_ejecutar_cierre_masivo_periodo', N'usp_previsualizar_horario_grupo', N'usp_toggle_estado_asignatura')
+      AND m.definition NOT LIKE N'%DBCODE=CAT_009|%');
+IF @sinCheck IS NOT NULL
+BEGIN
+    DECLARE @m6 NVARCHAR(1000) = CONCAT(N'TEST FAILED: DEUDA001_P2_AUD_I3_04 consumidores de PERIODO/ESTADO_* sin el rechazo CAT_009: ', @sinCheck);
+    THROW 57971, @m6, 1;
+END
+PRINT 'TEST_PASS:DEUDA001_P2_AUD_I3_04_LOS_CUATRO_CONSUMIDORES_FALLAN_CERRADO';
 GO
 
 -- I3_03 ---------------------------------------------------------------------
