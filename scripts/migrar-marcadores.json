@@ -634,6 +634,12 @@
       { "objeto": "dbo.usp_generar_sesiones_grupo", "contiene": "SET @codigoVerif = CONCAT(N'GEN-', @numeroSesion);" },
       { "objeto": "dbo.usp_precargar_sesiones_grupo_interno", "contiene": "CONCAT(N'GEN-', n.numero)" },
       { "objeto": "dbo.usp_retirar_estudiante_grupo", "contiene": "ufn_obtener_parametro('MATRICULA', 'ESTADO_RETIRADA')" }
+    ],
+    "98_deuda001_p1_depuracion_soportes": [
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'ARCHIVO' AND clave = 'ESTADO_HUERFANO'" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'ARCHIVO' AND clave = 'DIAS_DEPURACION_BORRADOR'" },
+      { "objeto": "dbo.usp_consultar_soportes_borrador_vencidos" },
+      { "objeto": "dbo.usp_marcar_soporte_huerfano" }
     ]
   }
 }
