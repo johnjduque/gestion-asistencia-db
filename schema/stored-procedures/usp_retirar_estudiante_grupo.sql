@@ -10,7 +10,7 @@ GO
 --
 -- Clasificacion: NON_GOLDEN_PATH_EXTENSION, comando con resultset canonico de 4 columnas.
 -- El DOCENTE TITULAR (Grupo.docente -> Docente.usuario = ejecutor) retira a un estudiante de su grupo:
---   - la matricula activa (EstudianteGrupo estado A) pasa al estado existente I (inactivo); no se borra nada;
+--   - la matricula activa (EstudianteGrupo estado A) pasa al estado del parametro MATRICULA/ESTADO_RETIRADA (hoy I, inactivo); no se borra nada;
 --   - las asistencias del estudiante se conservan como historial;
 --   - el cupo se libera solo (uv_grupo.cuposDisponibles = capacidad - matriculas activas);
 --   - el motivo es obligatorio (1..500 caracteres, sin espacios extremos) y queda en dbo.AuditoriaEvento;
@@ -39,7 +39,7 @@ AS
     DECLARE @fechaFinPeriodo          DATE;
     DECLARE @idEstudianteGrupo        UNIQUEIDENTIFIER;
     DECLARE @estadoActivo             UNIQUEIDENTIFIER = (SELECT id FROM dbo.uv_estado_estudiante_grupo WHERE codigo = 'A');
-    DECLARE @estadoInactivo           UNIQUEIDENTIFIER = (SELECT id FROM dbo.uv_estado_estudiante_grupo WHERE codigo = 'I');
+    DECLARE @estadoInactivo           UNIQUEIDENTIFIER = (SELECT id FROM dbo.uv_estado_estudiante_grupo WHERE codigo = UPPER(TRIM(CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_RETIRADA') AS NVARCHAR(10)))));
 
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');

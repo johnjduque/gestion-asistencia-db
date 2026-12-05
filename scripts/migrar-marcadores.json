@@ -629,6 +629,11 @@
       { "objeto": "dbo.usp_resolver_persona_alta_interno" },
       { "objeto": "dbo.usp_crear_coordinador_interno", "contiene": "COO_005" },
       { "objeto": "dbo.usp_crear_decano", "contiene": "usp_resolver_persona_alta_interno" }
+    ],
+    "97_deuda001_p1_codigo_sesion_retiro": [
+      { "objeto": "dbo.usp_generar_sesiones_grupo", "contiene": "SET @codigoVerif = CONCAT(N'GEN-', @numeroSesion);" },
+      { "objeto": "dbo.usp_precargar_sesiones_grupo_interno", "contiene": "CONCAT(N'GEN-', n.numero)" },
+      { "objeto": "dbo.usp_retirar_estudiante_grupo", "contiene": "ufn_obtener_parametro('MATRICULA', 'ESTADO_RETIRADA')" }
     ]
   }
 }
