@@ -557,7 +557,7 @@ catch {
     $resultFailures += "CULM001_B2_RUNNER $($_.Exception.Message)"
 }
 # CULM-001 C.1: migracion 19 (up/down/up, C-DB-60) en test/test_culm001_c.ps1.
-$culm001CIds = @('CULM001_C_MIG_19_UP_DOWN_UP')
+$culm001CIds = @('CULM001_C_MIG_19_UP_DOWN_UP', 'CULM001_C_MIG_19_DOWN_HASH_SP_RESTAURADOS')
 try {
     $culm001COutput = @(& (Join-Path $PSScriptRoot 'test/test_culm001_c.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
     foreach ($line in $culm001COutput) { Write-Host $line }
@@ -568,6 +568,32 @@ try {
 }
 catch {
     $resultFailures += "CULM001_C_RUNNER $($_.Exception.Message)"
+}
+# DEUDA-001 P1 / TD-046: el contrato DB_BASELINE_CONTRACT.md documenta uv_usuario y uv_estudiante_identidad con sus columnas reales (prueba de archivos).
+$deuda001Td046Ids = @('DEUDA001_P1_TD046_01', 'DEUDA001_P1_TD046_02')
+try {
+    $deuda001Td046Output = @(& (Join-Path $PSScriptRoot 'test/test_deuda001_p1_td046_contrato_vistas.ps1') *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $deuda001Td046Output) { Write-Host $line }
+    foreach ($id in $deuda001Td046Ids) {
+        if ($deuda001Td046Output -contains "TEST_PASS:$id") { $clientPassed += $id }
+        else { $resultFailures += "$id not reported by test_deuda001_p1_td046_contrato_vistas.ps1" }
+    }
+}
+catch {
+    $resultFailures += "DEUDA001_TD046_RUNNER $($_.Exception.Message)"
+}
+# DEUDA-001 P1 / TD-067: concurrencia real (dos sesiones sqlcmd) del motor de alertas (C-DB-50) y de dos resolutores de una revision (C-DB-46).
+$deuda001Td067Ids = @('DEUDA001_P1_TD067_CDB50_MOTOR_PARALELO_SIN_DUPLICADOS', 'DEUDA001_P1_TD067_CDB46_DOS_RESOLUTORES_UN_GANADOR', 'DEUDA001_P1_TD067_FIXTURE_LIMPIO')
+try {
+    $deuda001Td067Output = @(& (Join-Path $PSScriptRoot 'test/test_cdb50_cdb46_concurrencia.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $deuda001Td067Output) { Write-Host $line }
+    foreach ($id in $deuda001Td067Ids) {
+        if ($deuda001Td067Output -contains "TEST_PASS:$id") { $clientPassed += $id }
+        else { $resultFailures += "$id not reported by test_cdb50_cdb46_concurrencia.ps1" }
+    }
+}
+catch {
+    $resultFailures += "DEUDA001_TD067_RUNNER $($_.Exception.Message)"
 }
 # CULM-001 D.3 (D3-09 concurrencia, D3-16 migracion 22) y D.6 (migracion 25) en test/test_culm001_d3.ps1.
 $culm001D3Ids = @('CULM001_D3_09_CONCURRENCIA', 'CULM001_D3_16_MIG_UP_DOWN_UP', 'CULM001_D6_MIG_01_UP_DOWN_UP')
@@ -1619,7 +1645,9 @@ $criticalIds = @(
     'TEST_USP_REGISTRAR_FALLO_NOTIFICACION', 'TEST_USP_REGISTRAR_NOTIFICACION_SALIENTE', 'TEST_USP_RESERVAR_NOTIFICACIONES_SALIENTES',
     'TEST_USP_RETIRAR_ESTUDIANTE_GRUPO', 'TEST_USP_ROTAR_TOKEN_MATRICULA_GRUPO', 'TEST_USP_VALIDAR_TOKEN_MATRICULA_PUBLICO',
     'TEST_USP_VINCULAR_DOCENTE_PROGRAMA', 'USP_CONSULTAR_ASISTENCIAS_SESION_PAGINADO_SUCCESS', 'USP_CONSULTAR_SESIONES_GRUPO_PAGINADO_INVALID_GROUP',
-    'USP_CONSULTAR_SESIONES_GRUPO_PAGINADO_SUCCESS', 'VAL_REA02_01_MENSAJE_ALMACENAMIENTO', 'VAL_REA02_TRANCOUNT_ZERO'
+    'USP_CONSULTAR_SESIONES_GRUPO_PAGINADO_SUCCESS', 'VAL_REA02_01_MENSAJE_ALMACENAMIENTO', 'VAL_REA02_TRANCOUNT_ZERO',
+    # DEUDA-001 P1 (pruebas escritas en rojo antes de implementar; ver docs/work-items/DEUDA-001-P1-bd-estabilidad/RED.md)
+    'CULM001_C_MIG_19_DOWN_HASH_SP_RESTAURADOS', 'DEUDA001_P1_TD080_01', 'DEUDA001_P1_TD085_01_CODIGO_SIN_AZAR_NO_CONTROLADO', 'DEUDA001_P1_TD085_02_INDICE_UNICO_VIGENTE', 'DEUDA001_P1_TD085_03_CARGA_20_GRUPOS_SIN_COLISION', 'DEUDA001_P1_A01_01_RETIRO_USA_PARAMETRO', 'DEUDA001_P1_D04_01_PARAMETROS', 'DEUDA001_P1_D04_02_OBJETOS_SIN_LITERALES', 'DEUDA001_P1_D04_03_VENCIDOS_6_7_8_DIAS', 'DEUDA001_P1_D04_04_REFERENCIA_NULL', 'DEUDA001_P1_D04_05_MAXIMO_REGISTROS', 'DEUDA001_P1_D04_06_PLAZO_POR_PARAMETRO', 'DEUDA001_P1_D04_07_NO_ELEGIBLE_ARC_007', 'DEUDA001_P1_D04_08_INEXISTENTE', 'DEUDA001_P1_D04_09_MARCAR_IDEMPOTENTE', 'DEUDA001_P1_D04_10_MARCAR_REFERENCIA_NULL', 'DEUDA001_P1_TD046_01', 'DEUDA001_P1_TD046_02', 'DEUDA001_P1_TD067_CDB50_MOTOR_PARALELO_SIN_DUPLICADOS', 'DEUDA001_P1_TD067_CDB46_DOS_RESOLUTORES_UN_GANADOR', 'DEUDA001_P1_TD067_FIXTURE_LIMPIO'
 )
 if ($Concurrencia) { $criticalIds += 'CULM001_B2_CON_01_5X40' }
 $sqlPasses = @([regex]::Matches($outputStr, '(?m)^TEST_PASS:([A-Z0-9_]+)\s*$') | ForEach-Object { $_.Groups[1].Value })

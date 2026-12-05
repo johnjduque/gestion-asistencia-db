@@ -46,6 +46,8 @@ $frozenFiles = @(
 )
 # UTC-D06-POST-FREEZE: frozen files the work item is authorized to supersede, and the sources it adds.
 $postFreezeSuperseded = @(
+    # DEUDA-001 P1 (TD-046, autorizado por el responsable): el contrato documenta uv_usuario y uv_estudiante_identidad (seccion nueva al final del Golden Path Read Projections; nada de lo congelado cambia).
+    'docs/contracts/DB_BASELINE_CONTRACT.md',
     'schema/stored-procedures/usp_crear_sesion.sql',
     'schema/stored-procedures/usp_actualizar_sesion.sql',
     'schema/stored-procedures/usp_generar_sesiones_grupo.sql',

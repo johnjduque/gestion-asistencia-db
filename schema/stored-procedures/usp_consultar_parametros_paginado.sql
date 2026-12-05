@@ -16,7 +16,7 @@ GO
 -- Resultset: READ_QUERY_RESULTSET (filas + totalRegistros), NO el resultset canonico de 4 columnas. Las fallas de validacion
 -- se propagan con THROW (VAL_001 / SEC_001 / PAG_001 / PRM_012). Solo perfil ADMINISTRADOR. [SUPUESTO-D-16]: con mas de una
 -- Institucion activa falla con PRM_012 y sin filas (los parametros no tienen institucion).
--- SESSION_CONTEXT: lo fija el interno de validacion; se captura el previo y SIEMPRE se restaura.
+-- SESSION_CONTEXT: no se fija (no lee vistas uv_auth_*); asi el SP puede describirse con sp_describe_first_result_set (DEUDA-001 P1, TD-080).
 -- ============================================================================
 -- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): PASO en el CATCH e IIF en lugar de ISNULL sobre el parametro.
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
@@ -37,7 +37,6 @@ AS
     DECLARE @grupoFiltro             VARCHAR(100) = NULLIF(TRIM(@grupo), '');
     DECLARE @textoFiltro             NVARCHAR(200) = NULLIF(TRIM(@texto), '');
     DECLARE @soloEditablesFiltro     BIT = IIF(@soloEditables IS NULL, 1, @soloEditables);
-    DECLARE @contextoPrevio          SQL_VARIANT = SESSION_CONTEXT(N'idUsuarioEjecutor');
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @estadoResultado         BIT = 1;
@@ -45,8 +44,8 @@ BEGIN
     SET NOCOUNT ON;
     -- Consulta de solo lectura: sin XACT_ABORT para no invalidar la transaccion del llamador ante un THROW de validacion.
     BEGIN TRY
-        -- PASO 1: Correlacion, ejecutor, perfil ADMINISTRADOR y paginacion; fija el contexto (usp_validar_consulta_paginada_interno)
-        EXEC dbo.usp_validar_consulta_paginada_interno
+        -- PASO 1: Correlacion, ejecutor, perfil ADMINISTRADOR y paginacion (usp_validar_consulta_paginada_sin_contexto_interno)
+        EXEC dbo.usp_validar_consulta_paginada_sin_contexto_interno
             @idUsuarioEjecutor = @idUsuarioEjecutor,
             @idCorrelacion = @idCorrelacion,
             @codigoPerfilRequerido = 'ADMINISTRADOR',
@@ -109,13 +108,10 @@ BEGIN
         OFFSET @offset ROWS
         FETCH NEXT @tamanoPagina ROWS ONLY;
 
-        -- PASO 4: restaurar el contexto de sesion previo
-        EXEC sys.sp_set_session_context @key = N'idUsuarioEjecutor', @value = @contextoPrevio, @read_only = 0;
     END TRY
     BEGIN CATCH
-        -- PASO 5: consulta de lectura (READ_QUERY_RESULTSET): restaurar el contexto previo y propagar el error al llamador,
+        -- PASO 5: consulta de lectura (READ_QUERY_RESULTSET): propagar el error al llamador,
         -- que lo traduce a SYS_001 (sin triplete propio).
-        EXEC sys.sp_set_session_context @key = N'idUsuarioEjecutor', @value = @contextoPrevio, @read_only = 0;
         THROW;
     END CATCH;
 END;

@@ -56,6 +56,13 @@ IF OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_ejecutar_cierre_masivo_periodo')) LIKE 
    OR OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_ejecutar_cierre_masivo_periodo')) NOT LIKE N'%InasistenciasPorEstudiante%'
    OR OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_consultar_resumen_asistencia_grupo_docente_paginado')) LIKE N'%uv_marca_inasistencia%'
     THROW 58508, 'TEST FAILED: C-DB-60 el down debe restaurar el cierre masivo (B.2) y el resumen del docente (B2).', 1;
+-- DEUDA-001 P1 / TD-066: hash SHA-256 del texto real de cada SP restaurado por el down. Se normaliza igual que test_culm001_c.ps1:
+-- sin espacios, tabuladores ni saltos de linea, UTF-16LE, y desde `PROCEDURE[dbo].[nombre]` (SQL Server conserva los comentarios previos
+-- del lote y guarda CREATE PROCEDURE cuando el CREATE OR ALTER crea el objeto). test_culm001_c.ps1 lo compara con el hash del bloque literal
+-- del archivo down: un SP restaurado con un texto distinto al del down (aunque conserve las palabras que busca el LIKE de arriba) falla.
+SELECT CONCAT('HASH_SP|', x.name, '|', CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', CAST(SUBSTRING(x.limpio, CHARINDEX(CONCAT(N'PROCEDURE[dbo].[', x.name, N']'), x.limpio), LEN(x.limpio)) AS NVARCHAR(MAX))), 2))
+FROM (SELECT o.name, limpio = CAST(REPLACE(REPLACE(REPLACE(REPLACE(OBJECT_DEFINITION(o.object_id), CHAR(13), N''), CHAR(10), N''), CHAR(9), N''), N' ', N'') AS NVARCHAR(MAX))
+      FROM sys.objects o WHERE o.type = 'P' AND o.name IN (N'usp_ejecutar_cierre_masivo_periodo', N'usp_consultar_resumen_asistencia_grupo_docente_paginado')) x;
 GO
 :r $(MIGDIR)/19_culm001_c_cancelacion_inasistencia_up.sql
 GO

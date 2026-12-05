@@ -17,6 +17,8 @@ GO
 -- Si todo es valido fija el SESSION_CONTEXT del ejecutor para las vistas uv_auth_* (el caller captura el previo y lo
 -- restaura) y devuelve el ejecutor normalizado y el desplazamiento de la pagina. El caller hace THROW con el mensaje
 -- tecnico cuando @estadoResultado = 0. Solo lectura: no abre transaccion ni usa XACT_ABORT.
+-- DEUDA-001 P1 (TD-080): la validacion vive en usp_validar_consulta_paginada_sin_contexto_interno; este SP la invoca y agrega el
+-- contexto (los SP que no leen uv_auth_* usan directamente la variante sin contexto y pueden describirse con sp_describe_first_result_set).
 -- ============================================================================
 CREATE OR ALTER PROCEDURE [dbo].[usp_validar_consulta_paginada_interno]
 (
@@ -33,69 +35,26 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_validar_consulta_paginada_interno]
 )
 AS
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
-    DECLARE @idGuidVacio          UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(NULL, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
-    DECLARE @tamanoMaximo         INT = TRY_CAST(dbo.ufn_obtener_parametro('PAGINACION', 'TAMANO_MAXIMO') AS INT);
-
-    SELECT
-        @idUsuarioValidado = dbo.ufn_obtener_parametro_guid(@idUsuarioEjecutor, 'GENERAL', 'GUID_DEFECTO_CORRELACION'),
-        @offset = NULL,
-        @mensajeUsuarioResultado = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA'),
-        @mensajeTecnicoResultado = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA'),
-        @estadoResultado = 1;
 
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        -- PASO 1: idCorrelacion presente
-        EXEC dbo.usp_validar_id_correlacion_esta_presente_interno
-            @idCorrelacion = @idCorrelacionDefecto,
+        -- PASO 1: correlacion, ejecutor, perfil y paginacion
+        EXEC dbo.usp_validar_consulta_paginada_sin_contexto_interno
+            @idUsuarioEjecutor = @idUsuarioEjecutor,
+            @idCorrelacion = @idCorrelacion,
+            @codigoPerfilRequerido = @codigoPerfilRequerido,
+            @numeroPagina = @numeroPagina,
+            @tamanoPagina = @tamanoPagina,
+            @idUsuarioValidado = @idUsuarioValidado OUTPUT,
+            @offset = @offset OUTPUT,
             @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
             @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
             @estadoResultado = @estadoResultado OUTPUT;
 
-        -- PASO 2: Ejecutor obligatorio (VAL_001)
-        IF @estadoResultado = 1 AND (@idUsuarioValidado IS NULL OR @idUsuarioValidado = @idGuidVacio)
-        BEGIN
-            EXEC dbo.usp_obtener_mensaje_catalogo
-                @p_codigo = 'VAL_001',
-                @p_param1 = 'UsuarioEjecutor',
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
-            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', CAST(@idCorrelacionDefecto AS NVARCHAR(50)));
-            SET @estadoResultado = 0;
-        END
-
-        -- PASO 3: Perfil del ejecutor (SEC_001)
+        -- PASO 2: Contexto del ejecutor para las vistas uv_auth_*
         IF @estadoResultado = 1
         BEGIN
-            EXEC dbo.usp_validar_permiso_rbac_usuario_interno
-                @idUsuario = @idUsuarioValidado,
-                @codigoPerfilRequerido = @codigoPerfilRequerido,
-                @idCorrelacion = @idCorrelacionDefecto,
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
-                @estadoResultado = @estadoResultado OUTPUT;
-        END
-
-        -- PASO 4: Pagina y tamano validos (PAG_001)
-        IF @estadoResultado = 1
-           AND (@numeroPagina IS NULL OR @numeroPagina < 1 OR @tamanoPagina IS NULL OR @tamanoPagina < 1
-                OR @tamanoMaximo IS NULL OR @tamanoPagina > @tamanoMaximo)
-        BEGIN
-            EXEC dbo.usp_obtener_mensaje_catalogo
-                @p_codigo = 'PAG_001',
-                @p_param1 = @numeroPagina,
-                @p_param2 = @tamanoPagina,
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
-            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', CAST(@idCorrelacionDefecto AS NVARCHAR(50)));
-            SET @estadoResultado = 0;
-        END
-
-        -- PASO 5: Desplazamiento y contexto del ejecutor para las vistas uv_auth_*
-        IF @estadoResultado = 1
-        BEGIN
-            SET @offset = (@numeroPagina - 1) * @tamanoPagina;
             EXEC dbo.usp_establecer_contexto_usuario_ejecutor
                 @p_idUsuario = @idUsuarioValidado;
         END

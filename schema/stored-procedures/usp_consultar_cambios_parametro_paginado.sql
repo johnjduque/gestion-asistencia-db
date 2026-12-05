@@ -11,7 +11,8 @@ GO
 -- Historial de cambios de un parametro (CambioParametro) del mas reciente al mas antiguo: valor anterior y nuevo, motivo,
 -- ejecutor, correlacion y fecha UTC. El parametro debe existir (PRM_002). Solo perfil ADMINISTRADOR; [SUPUESTO-D-16]: con
 -- mas de una Institucion activa falla con PRM_012. Resultset READ_QUERY_RESULTSET (filas + totalRegistros); las fallas de
--- validacion se propagan con THROW. Sin XACT_ABORT; restaura el SESSION_CONTEXT.
+-- validacion se propagan con THROW. Sin XACT_ABORT; no fija SESSION_CONTEXT (no lee vistas uv_auth_*), por eso
+-- puede describirse con sp_describe_first_result_set (DEUDA-001 P1, TD-080).
 -- ============================================================================
 -- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): PASO n y PASO en el CATCH.
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
@@ -27,15 +28,14 @@ AS
     DECLARE @idUsuario               UNIQUEIDENTIFIER;
     DECLARE @offset                  INT;
     DECLARE @idCorrelacionDefecto    UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
-    DECLARE @contextoPrevio          SQL_VARIANT = SESSION_CONTEXT(N'idUsuarioEjecutor');
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @estadoResultado         BIT = 1;
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        -- PASO 1: correlacion, ejecutor, perfil ADMINISTRADOR y paginacion; fija el contexto
-        EXEC dbo.usp_validar_consulta_paginada_interno
+        -- PASO 1: correlacion, ejecutor, perfil ADMINISTRADOR y paginacion (sin contexto de sesion)
+        EXEC dbo.usp_validar_consulta_paginada_sin_contexto_interno
             @idUsuarioEjecutor = @idUsuarioEjecutor,
             @idCorrelacion = @idCorrelacion,
             @codigoPerfilRequerido = 'ADMINISTRADOR',
@@ -95,13 +95,10 @@ BEGIN
         OFFSET @offset ROWS
         FETCH NEXT @tamanoPagina ROWS ONLY;
 
-        -- PASO 6: restaurar el contexto de sesion previo
-        EXEC sys.sp_set_session_context @key = N'idUsuarioEjecutor', @value = @contextoPrevio, @read_only = 0;
     END TRY
     BEGIN CATCH
-        -- PASO 7: consulta de lectura (READ_QUERY_RESULTSET): restaurar el contexto previo y propagar el error al llamador,
+        -- PASO 7: consulta de lectura (READ_QUERY_RESULTSET): propagar el error al llamador,
         -- que lo traduce a SYS_001 (sin triplete propio).
-        EXEC sys.sp_set_session_context @key = N'idUsuarioEjecutor', @value = @contextoPrevio, @read_only = 0;
         THROW;
     END CATCH;
 END;

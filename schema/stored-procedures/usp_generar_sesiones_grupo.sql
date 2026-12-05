@@ -305,7 +305,8 @@ BEGIN
                         )
                         BEGIN
                             SET @numSemana = DATEDIFF(week, @fechaInicio, @currentDate) + 1;
-                            SET @codigoVerif = UPPER(LEFT(REPLACE(CAST(NEWID() AS NVARCHAR(50)), '-', ''), 6));
+                            -- TD-085: codigo unico por construccion en el grupo (derivado del correlativo, que se calcula bajo UPDLOCK, HOLDLOCK); sin azar.
+                            SET @codigoVerif = CONCAT(N'GEN-', @numeroSesion);
                             SET @nombreSesion = CONCAT('Sesión ', @numeroSesion);
 
                             -- UTC-D06: horas convertidas desde la zona institucional validada (PASO 4.5/4.6)

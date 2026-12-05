@@ -62,6 +62,13 @@ GO
 -- TD-093: schema/ tambien incluye la 96 (unicidad de personas y roles en altas de decano y coordinador); se aplica encima de la 95.
 :r $(MIGDIR)/96_td093_unicidad_altas_up.sql
 GO
+-- DEUDA-001 P1: schema/ tambien incluye la 97 (codigo de sesion y retiro), la 98 (depuracion de soportes) y la 99 (consultas describibles); se aplican encima de la 96.
+:r $(MIGDIR)/97_deuda001_p1_codigo_sesion_retiro_up.sql
+GO
+:r $(MIGDIR)/98_deuda001_p1_depuracion_soportes_up.sql
+GO
+:r $(MIGDIR)/99_deuda001_p1_consultas_describibles_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -78,7 +85,13 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
 GO
--- El down se aplica en orden inverso: primero la 96, luego la 95, la 94, la 93, la 92, la 91 y al final la 90.
+-- El down se aplica en orden inverso: primero la 99, la 98 y la 97 (DEUDA-001 P1), luego la 96, luego la 95, la 94, la 93, la 92, la 91 y al final la 90.
+:r $(MIGDIR)/99_deuda001_p1_consultas_describibles_down.sql
+GO
+:r $(MIGDIR)/98_deuda001_p1_depuracion_soportes_down.sql
+GO
+:r $(MIGDIR)/97_deuda001_p1_codigo_sesion_retiro_down.sql
+GO
 :r $(MIGDIR)/96_td093_unicidad_altas_down.sql
 GO
 :r $(MIGDIR)/95_e2e_texto_inp_down.sql
@@ -127,6 +140,13 @@ GO
 GO
 -- TD-093: schema/ tambien incluye la 96 (unicidad de personas y roles en altas de decano y coordinador); se aplica encima de la 95.
 :r $(MIGDIR)/96_td093_unicidad_altas_up.sql
+GO
+-- DEUDA-001 P1: schema/ tambien incluye la 97 (codigo de sesion y retiro), la 98 (depuracion de soportes) y la 99 (consultas describibles); se aplican encima de la 96.
+:r $(MIGDIR)/97_deuda001_p1_codigo_sesion_retiro_up.sql
+GO
+:r $(MIGDIR)/98_deuda001_p1_depuracion_soportes_up.sql
+GO
+:r $(MIGDIR)/99_deuda001_p1_consultas_describibles_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
