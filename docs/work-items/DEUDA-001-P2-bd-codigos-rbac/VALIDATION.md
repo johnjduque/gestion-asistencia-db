@@ -61,3 +61,20 @@ exigiria un fixture completo; el mecanismo es el mismo `THROW 525xx, @mensajeErr
 
 Resultados tras la correccion: gate completo `GATE_RESULTADO=0`, `PASSED=1360 FAILED=0` (log `C:\jtmp\p2_full3.log`), migraciones 100 a 104 up/down/up OK
 (`SKBD_MIG90_UP_DOWN_UP`), `sha256sum -c TESTS_FROZEN.sha256` 8/8 OK, `freeze-manifest.ps1 -Mode Verify` OK.
+
+## Refactor de duplicacion (SonarCloud, PR #188)
+El gate de calidad fallaba solo por `new_duplicated_lines_density` 3.8 % (> 3 %): 7 lineas nuevas (el codigo de perfil) dentro de dos
+preambulos ya duplicados. Se extrajeron a dos internos nuevos, sin cambiar codigos, mensajes ni orden de validacion:
+- `usp_validar_docente_titular_toma_interno` (GEN_002, RBAC `DO`, TOM_001, titularidad SESION; OUTPUT `idSesion`/`idGrupo`; flags
+  `@validarPerfil` y `@validarToma` para respetar el orden de las consultas paginadas, que validan la paginacion entre el perfil y la toma).
+  Consumidores: `usp_registrar_asistencias_toma`, `usp_cerrar_toma_asistencia`, `usp_cerrar_qr_toma`, `usp_consultar_faltantes_toma_paginado`,
+  `usp_consultar_asistencias_toma_paginado`.
+- `usp_validar_decano_programa_interno` (GEN_002, RBAC `DE`, PROG_001, titularidad FACULTAD; OUTPUT `idFacultad`).
+  Consumidores: `usp_cambiar_estado_programa_academico`, `usp_actualizar_programa_academico`.
+Ambos operan sobre la tupla del llamador (solo validan mientras `@estadoResultado = 1`). Estan en la migracion 104 en su forma final (up los crea
+antes de los llamadores; down restaura los llamadores y luego los elimina). Marcadores y manifiesto actualizados. Pruebas sin cambios.
+Diferencia menor: las dos consultas paginadas ahora unen la toma con `uv_sesion_registro` (como las demas); la FK garantiza que la sesion existe.
+
+Resultados del refactor: gate completo `GATE_RESULTADO=0`, `PASSED=1360 FAILED=0` (log `C:\jtmp\p2_full4.log`), `RBAC_SCAN literales=98 variables=5
+violaciones=0`, `SKBD_MIG90_UP_DOWN_UP` OK (104 con los dos internos nuevos), `migrar` Detectar `104/104`, `sha256sum -c TESTS_FROZEN.sha256` 9 de 9 OK,
+`freeze-manifest.ps1 -Mode Verify` OK (`culm001_d=138`).

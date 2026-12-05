@@ -674,7 +674,9 @@
     ],
     "104_deuda001_p2_rbac_por_codigo": [
       { "objeto": "dbo.usp_validar_permiso_rbac_usuario_interno", "contiene": "solo se acepta Perfil.codigo" },
-      { "objeto": "dbo.usp_abrir_qr_toma", "contiene": "@codigoPerfilRequerido = 'DO'" }
+      { "objeto": "dbo.usp_abrir_qr_toma", "contiene": "@codigoPerfilRequerido = 'DO'" },
+      { "objeto": "dbo.usp_validar_docente_titular_toma_interno", "contiene": "@codigoPerfilRequerido = 'DO'" },
+      { "objeto": "dbo.usp_validar_decano_programa_interno", "contiene": "@codigoPerfilRequerido = 'DE'" }
     ]
   }
 }

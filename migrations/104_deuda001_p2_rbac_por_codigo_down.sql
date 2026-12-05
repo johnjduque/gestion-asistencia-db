@@ -18216,5 +18216,11 @@ BEGIN
         estadoResultado         = @estadoResultado;
 END;
 GO
+-- >>> schema/stored-procedures/usp_validar_docente_titular_toma_interno.sql (objeto nuevo: se elimina)
+DROP PROCEDURE IF EXISTS [dbo].[usp_validar_docente_titular_toma_interno];
+GO
+-- >>> schema/stored-procedures/usp_validar_decano_programa_interno.sql (objeto nuevo: se elimina)
+DROP PROCEDURE IF EXISTS [dbo].[usp_validar_decano_programa_interno];
+GO
 PRINT 'MIGRACION 104 DOWN: completada';
 GO

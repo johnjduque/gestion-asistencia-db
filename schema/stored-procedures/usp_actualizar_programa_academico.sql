@@ -46,68 +46,18 @@ BEGIN
             @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
             @estadoResultado = @estadoResultado OUTPUT;
 
-        IF @estadoResultado = 1 AND @idUsuarioEjecutor IS NULL
-        BEGIN
-            SET @msgP1 = CAST('idUsuarioEjecutor' AS NVARCHAR(500));
-            EXEC dbo.usp_obtener_mensaje_catalogo
-                @p_codigo = 'GEN_002',
-                @p_param1 = @msgP1,
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
-
-            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
-            SET @estadoResultado = 0;
-        END
-
-        -- PASO 2: RBAC DECANO
-        IF @estadoResultado = 1
-        BEGIN
-            EXEC dbo.usp_validar_permiso_rbac_usuario_interno
-                @idUsuario = @idUsuarioEjecutorDefecto,
-                @codigoPerfilRequerido = 'DE',
-                @idCorrelacion = @idCorrelacionDefecto,
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
-                @estadoResultado = @estadoResultado OUTPUT;
-        END
-
-        -- PASO 3: el programa es de la facultad del decano ejecutor (PROG_001) y titularidad
-        IF @estadoResultado = 1
-        BEGIN
-            SELECT @idFacultadDefecto = p.idFacultad
-            FROM dbo.uv_programa p
-            INNER JOIN dbo.uv_facultad f ON f.id = p.idFacultad
-            INNER JOIN dbo.uv_decano_identidad di ON di.id = f.idDecano
-            WHERE p.id = @idPrograma AND di.idUsuario = @idUsuarioEjecutorDefecto;
-        END
-
-        IF @estadoResultado = 1 AND (@idPrograma IS NULL OR @idFacultadDefecto IS NULL)
-        BEGIN
-            SET @msgP1 = CAST(CONVERT(NVARCHAR(36), @idPrograma) AS NVARCHAR(500));
-            EXEC dbo.usp_obtener_mensaje_catalogo
-                @p_codigo = 'PROG_001',
-                @p_param1 = @msgP1,
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
-
-            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
-            SET @estadoResultado = 0;
-        END
-
-        IF @estadoResultado = 1
-        BEGIN
-            EXEC dbo.usp_validar_titularidad_jerarquica_interno
-                @idUsuario = @idUsuarioEjecutorDefecto,
-                @idEntidadPadre = @idFacultadDefecto,
-                @tipoEntidadPadre = 'FACULTAD',
-                @idCorrelacion = @idCorrelacionDefecto,
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
-                @estadoResultado = @estadoResultado OUTPUT;
-        END
+        -- PASO 2: Ejecutor, perfil decano, programa de su facultad y titularidad (GEN_002, PROG_001)
+        EXEC dbo.usp_validar_decano_programa_interno
+            @idUsuarioEjecutor = @idUsuarioEjecutor,
+            @idPrograma = @idPrograma,
+            @idCorrelacion = @idCorrelacionDefecto,
+            @idFacultad = @idFacultadDefecto OUTPUT,
+            @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+            @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
+            @estadoResultado = @estadoResultado OUTPUT;
 
 
-        -- PASO 4: validacion y persistencia en el interno
+        -- PASO 3: validacion y persistencia en el interno
         IF @estadoResultado = 1
         BEGIN
             EXEC dbo.usp_actualizar_programa_academico_interno
