@@ -65,7 +65,7 @@ BEGIN
     SELECT @idEstadoCerrada = e.id FROM dbo.uv_estado_toma_asistencia e WHERE e.estaAbierta = 0;
     IF @idEstadoCerrada IS NULL
     BEGIN
-        THROW 52512, 'CULM001_B2_CATALOGO_INCONSISTENTE: falta EstadoTomaAsistencia(estaAbierta = 0).', 1;
+        THROW 52512, 'DBCODE=CAT_003|CULM001_B2_CATALOGO_INCONSISTENTE: falta EstadoTomaAsistencia(estaAbierta = 0).', 1;
     END
 
     -- PASO 2: candidatas (abiertas con la ventana vencida o la sesion cancelada), sin esperar filas bloqueadas

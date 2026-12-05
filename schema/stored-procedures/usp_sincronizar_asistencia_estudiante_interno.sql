@@ -205,7 +205,7 @@ BEGIN
 
                     IF @@ROWCOUNT <> 1
                     BEGIN
-                        THROW 52501, 'CULM001_B2_CATALOGO_INCONSISTENTE: faltan ModoTomaAsistencia(usaCodigoQr = 0) o EstadoTomaAsistencia(estaAbierta = 0).', 1;
+                        THROW 52501, 'DBCODE=CAT_005|CULM001_B2_CATALOGO_INCONSISTENTE: faltan ModoTomaAsistencia(usaCodigoQr = 0) o EstadoTomaAsistencia(estaAbierta = 0).', 1;
                     END
                 END
             END

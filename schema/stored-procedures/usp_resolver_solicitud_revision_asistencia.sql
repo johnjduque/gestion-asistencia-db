@@ -107,7 +107,7 @@ BEGIN
         BEGIN
             EXEC dbo.usp_validar_permiso_rbac_usuario_interno
                 @idUsuario = @idUsuarioEjecutorDefecto,
-                @codigoPerfilRequerido = 'DOCENTE',
+                @codigoPerfilRequerido = 'DO',
                 @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
@@ -299,7 +299,7 @@ BEGIN
                         SELECT @idRazonJustificada = id FROM dbo.uv_razon_causa WHERE codigo = @codigoResultado;
                         IF @idEstadoNuevo IS NULL OR (@codigoEstadoNuevo = 'A' AND @idRazonJustificada IS NULL)
                         BEGIN
-                            THROW 52401, 'SES04_CATALOGO_INCONSISTENTE: falta Estado A/R o RazonCausa EX.', 1;
+                            THROW 52401, 'DBCODE=CAT_008|SES04_CATALOGO_INCONSISTENTE: falta Estado A/R o RazonCausa EX.', 1;
                         END
 
                         SET @modificaDetalle = CASE WHEN @codigoEstadoNuevo = 'A' AND @codigoCausaAnterior <> @codigoResultado THEN 1 ELSE 0 END;
