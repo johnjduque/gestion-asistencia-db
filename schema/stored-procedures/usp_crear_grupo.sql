@@ -44,6 +44,9 @@ AS
     DECLARE @idProgramaResponsableResuelto UNIQUEIDENTIFIER;
     DECLARE @transaccionPropia         BIT = 0;
     DECLARE @nombrePeriodoRechazo      NVARCHAR(500);
+    DECLARE @estadoPeriodoPlaneacion   VARCHAR(20) = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_PLANEACION') AS VARCHAR(20));
+    DECLARE @estadoPeriodoActivo       VARCHAR(20) = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_ACTIVO') AS VARCHAR(20));
+    DECLARE @estadoPeriodoCerrado      VARCHAR(20) = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_CERRADO') AS VARCHAR(20));
 
     -- Variables locales de respuesta
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
@@ -78,7 +81,7 @@ BEGIN
         BEGIN
             EXEC dbo.usp_validar_permiso_rbac_usuario_interno
                 @idUsuario = @idUsuarioEjecutorDefecto,
-                @codigoPerfilRequerido = 'COORDINADOR',
+                @codigoPerfilRequerido = 'CD',
                 @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
@@ -183,14 +186,14 @@ BEGIN
 
                 SELECT TOP (1) @idPeriodoResolved = id
                 FROM [dbo].[uv_periodo_academico]
-                WHERE estado = 'ACTIVO'
+                WHERE estado = @estadoPeriodoActivo
                 ORDER BY fechaInicio DESC, id;
 
                 IF @idPeriodoResolved IS NULL
                 BEGIN
                     SELECT TOP (1) @idPeriodoResolved = id
                     FROM [dbo].[uv_periodo_academico]
-                    WHERE estado = 'PLANEACION'
+                    WHERE estado = @estadoPeriodoPlaneacion
                     ORDER BY fechaInicio ASC, id;
                 END
             END
@@ -214,7 +217,7 @@ BEGIN
                            FROM dbo.uv_periodo_academico pa
                            INNER JOIN dbo.uv_periodo_academico_cierre pc ON pc.id = pa.id
                            WHERE pa.id = @idPeriodoResolved
-                             AND pa.estado <> 'CERRADO'
+                             AND pa.estado <> @estadoPeriodoCerrado
                              AND pc.fechaCierreUtc IS NULL
                              AND pa.idInstitucion IN (SELECT pr.idInstitucion FROM dbo.uv_programa pr
                                                       WHERE pr.id IN (SELECT cp.idPrograma

@@ -40,6 +40,7 @@ AS
     DECLARE @estaActivaNueva      BIT;
     DECLARE @codigoResultado      NVARCHAR(10);
     DECLARE @transaccionPropia    BIT = 0;
+    DECLARE @estadoPeriodoCerrado VARCHAR(20) = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_CERRADO') AS VARCHAR(20));
 
     -- Variables locales de respuesta
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
@@ -91,7 +92,7 @@ BEGIN
                AND EXISTS (SELECT 1
                            FROM dbo.uv_grupo g
                            INNER JOIN dbo.uv_periodo_academico pa ON pa.id = g.idPeriodoAcademico
-                           WHERE g.idAsignatura = @idAsignaturaDefecto AND pa.estado <> 'CERRADO')
+                           WHERE g.idAsignatura = @idAsignaturaDefecto AND pa.estado <> @estadoPeriodoCerrado)
             BEGIN
                 SET @codigoResultado = 'ASI_009';
                 SET @estadoResultado = 0;

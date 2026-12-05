@@ -46,7 +46,7 @@ AS
 
     DECLARE @idPeriodoTarget               UNIQUEIDENTIFIER;
     DECLARE @estadoPeriodo                 VARCHAR(20);
-    DECLARE @estadoPeriodoTerminado        VARCHAR(20) = 'CERRADO'; -- mismo valor que calcula uv_periodo_academico para un periodo ya terminado
+    DECLARE @estadoPeriodoTerminado        VARCHAR(20) = CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_CERRADO') AS VARCHAR(20)); -- mismo valor que calcula uv_periodo_academico para un periodo ya terminado
     DECLARE @fechaFinPeriodo               DATE;
     DECLARE @fechaCierrePeriodoUtc         DATETIME2(7);
     DECLARE @zonaHorariaParametro          NVARCHAR(128)    = CAST(dbo.ufn_obtener_parametro_texto(NULL, 'TIEMPO', 'ZONA_HORARIA_SQLSERVER') AS NVARCHAR(128));
@@ -109,7 +109,7 @@ BEGIN
         BEGIN
             EXEC dbo.usp_validar_permiso_rbac_usuario_interno
                 @idUsuario = @idUsuarioEjecutorDefecto,
-                @codigoPerfilRequerido = 'ADMINISTRADOR',
+                @codigoPerfilRequerido = 'AD',
                 @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
