@@ -196,6 +196,8 @@ PRINT '======================================================================';
 :r /tmp/test/test_deuda002_c_td130_objeto_borrado.sql
 -- DEUDA-001 P2 (auditoria I-1, I-3, I-4): DBCODE unico del origen, estados de periodo que fallan cerrado y resolutor sin Perfil.nombre
 :r /tmp/test/test_deuda001_p2_auditoria.sql
+-- DEUDA-002 A / TD-131 (lado BD): tipos del catalogo de mensajes alineados con lo que publica el backend
+:r /tmp/test/test_deuda002_a_td131_tipos_catalogo.sql
 -- CULM-001 D.3 y D.6 (parametros editables y auditoria de /admin/**): registro por nombre exacto (DEC-028, sin comodin)
 -- CULM-001 / DEC-065 (solicitud de sesion extraordinaria con aval del coordinador): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_mrm_solicitud_sesion.sql

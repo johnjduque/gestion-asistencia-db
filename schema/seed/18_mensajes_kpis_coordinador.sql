@@ -9,7 +9,7 @@ GO
 MERGE INTO [dbo].[CatalogoMensajeUsuario] AS Target
 USING (VALUES
     ('KPI_001', 'BUSINESS_ERROR', 'ALTO', N'No tiene un programa académico a su cargo para consultar estos indicadores.'),
-    ('KPI_002', 'BUSINESS_ERROR', 'CRITICO', N'No fue posible calcular los indicadores porque falta la configuración de umbrales de asistencia.')
+    ('KPI_002', 'TECHNICAL_ERROR', 'CRITICO', N'No fue posible calcular los indicadores porque falta la configuración de umbrales de asistencia.')
 ) AS Source (codigo, tipoMensaje, severidad, contenido)
 ON (Target.codigo = Source.codigo)
 WHEN MATCHED THEN
@@ -22,7 +22,7 @@ GO
 MERGE INTO [dbo].[CatalogoMensajeTecnico] AS Target
 USING (VALUES
     ('KPI_001', 'BUSINESS_ERROR', 'ALTO', N'Ámbito: el ejecutor {} no coordina ningún programa en uv_programa.'),
-    ('KPI_002', 'BUSINESS_ERROR', 'CRITICO', N'Falta el parámetro ASISTENCIA/UMBRAL_ALERTA_ADVERTENCIA o ASISTENCIA/UMBRAL_ALERTA_PERDIDA en CatalogoParametro.')
+    ('KPI_002', 'TECHNICAL_ERROR', 'CRITICO', N'Falta el parámetro ASISTENCIA/UMBRAL_ALERTA_ADVERTENCIA o ASISTENCIA/UMBRAL_ALERTA_PERDIDA en CatalogoParametro.')
 ) AS Source (codigo, tipoMensaje, severidad, contenido)
 ON (Target.codigo = Source.codigo)
 WHEN MATCHED THEN

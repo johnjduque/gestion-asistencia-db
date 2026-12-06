@@ -9,7 +9,7 @@ GO
 MERGE INTO [dbo].[CatalogoMensajeUsuario] AS Target
 USING (VALUES
     -- Correlación y Transacción
-    ('CORR_001', 'BUSINESS_ERROR', 'ALTO', N'El identificador de correlación no está presente o está vacío.'),
+    ('CORR_001', 'TECHNICAL_ERROR', 'ALTO', N'El identificador de correlación no está presente o está vacío.'),
     ('ERR_CORRELACION_REQUERIDA', 'BUSINESS_ERROR', 'ALTO', N'El código de correlación es requerido.'),
 
     -- Plantillas Generales Dinámicas ({})
@@ -153,7 +153,7 @@ GO
 MERGE INTO [dbo].[CatalogoMensajeTecnico] AS Target
 USING (VALUES
     -- Correlación y Transacción
-    ('CORR_001', 'BUSINESS_ERROR', 'CRITICO', N'Validación fallida: idCorrelacion no está presente o no es un UUID válido. Transacción no procesable.'),
+    ('CORR_001', 'TECHNICAL_ERROR', 'CRITICO', N'Validación fallida: idCorrelacion no está presente o no es un UUID válido. Transacción no procesable.'),
     ('ERR_CORRELACION_REQUERIDA', 'BUSINESS_ERROR', 'CRITICO', N'Error: idCorrelacion no esta presente o es invalido.'),
 
     -- Plantillas Generales Dinámicas ({})
