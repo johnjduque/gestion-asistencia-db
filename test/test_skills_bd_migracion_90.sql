@@ -83,6 +83,9 @@ GO
 -- DEUDA-002 C: schema/ tambien incluye la 105 (reintento por BD del borrado de objetos de soportes huerfanos); se aplica encima de la 104.
 :r $(MIGDIR)/105_deuda002_c_td130_borrado_objeto_up.sql
 GO
+-- UTC-ZONA-001: schema/ tambien incluye la 107 (hora local y zona IANA de sesiones futuras); se aplica encima de la 105.
+:r $(MIGDIR)/107_utc_zona_sesiones_futuras_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -98,6 +101,9 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
                            AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')))
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
+GO
+-- UTC-ZONA-001: primero la 107 (su SP lee vistas que borra el down de la 90).
+:r $(MIGDIR)/107_utc_zona_sesiones_futuras_down.sql
 GO
 -- DEUDA-002 C: primero la 105.
 :r $(MIGDIR)/105_deuda002_c_td130_borrado_objeto_down.sql
@@ -189,6 +195,9 @@ GO
 GO
 -- DEUDA-002 C: schema/ tambien incluye la 105 (reintento por BD del borrado de objetos de soportes huerfanos); se aplica encima de la 104.
 :r $(MIGDIR)/105_deuda002_c_td130_borrado_objeto_up.sql
+GO
+-- UTC-ZONA-001: schema/ tambien incluye la 107 (hora local y zona IANA de sesiones futuras); se aplica encima de la 105.
+:r $(MIGDIR)/107_utc_zona_sesiones_futuras_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
