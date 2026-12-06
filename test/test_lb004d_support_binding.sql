@@ -104,8 +104,9 @@ BEGIN TRY
     VALUES (@session2, N'QA Soporte 2', @number2, @sessionCode2, 1, @group2, @inicioSesion, DATEADD(HOUR, 1, @inicioSesion));
 
     -- ---------------------------------------------------------------- forma de la tabla (ONE_TABLE)
+    -- DEUDA-002 C (TD-130): 14 columnas; la 14 es fechaBorradoObjetoUtc (borrado del objeto de un huerfano), con CK_ArchivoSoporte_BorradoObjeto.
     SET @ok = IIF(
-        (SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.ArchivoSoporte')) = 13
+        (SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.ArchivoSoporte')) = 14
         AND (SELECT COUNT(*) FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
              WHERE c.object_id = OBJECT_ID('dbo.ArchivoSoporte') AND c.name IN ('fechaRegistroUtc', 'fechaAdjuncionUtc', 'fechaCambioEstadoUtc')
                AND t.name = 'datetime2' AND c.scale = 7) = 3
