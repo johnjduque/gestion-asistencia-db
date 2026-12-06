@@ -695,6 +695,10 @@
       { "restriccion": "FK_SesionHorarioLocal_Sesion" },
       { "objeto": "dbo.uv_sesion_horario_local" },
       { "objeto": "dbo.usp_recalcular_sesiones_futuras_zona" }
+    ],
+    "108_pag_servidor_lote1": [
+      { "objeto": "dbo.usp_consultar_grupos_docente_paginado" },
+      { "objeto": "dbo.usp_consultar_materias_estudiante_paginado" }
     ]
   }
 }

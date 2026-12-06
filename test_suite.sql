@@ -314,6 +314,7 @@ PRINT '======================================================================';
 -- COMP-ELE (migracion 60): componente de formacion electivas (ELE)
 :r /tmp/test/test_componente_electiva.sql
 :r /tmp/test/test_usp_recalcular_sesiones_futuras_zona.sql
+:r /tmp/test/test_pag_servidor_lote1.sql
 
 IF @@TRANCOUNT <> 0
 BEGIN
