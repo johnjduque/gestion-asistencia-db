@@ -684,6 +684,11 @@
       { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'ARC_008'" },
       { "objeto": "dbo.usp_consultar_soportes_huerfanos_pendientes_borrado" },
       { "objeto": "dbo.usp_marcar_objeto_soporte_borrado" }
+    ],
+    "106_deuda002_a_td131_tipos_catalogo": [
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'CORR_001' AND tipoMensaje = 'TECHNICAL_ERROR'" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'AQR_006' AND tipoMensaje = 'BUSINESS_ERROR'" },
+      { "tabla": "dbo.CatalogoMensajeTecnico", "donde": "codigo = 'FES_003' AND tipoMensaje = 'TECHNICAL_ERROR'" }
     ]
   }
 }

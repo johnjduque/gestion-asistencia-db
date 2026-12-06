@@ -18,13 +18,13 @@ USING (VALUES
     ('SES_016', 'BUSINESS_ERROR',   'MEDIO', N'La sesión ya terminó y tiene asistencia registrada; no se puede cancelar. Las correcciones se hacen por reclamo.'),
     ('FES_001', 'VALIDATION_ERROR', 'BAJO',  N'El año de festivos no es válido.'),
     ('FES_002', 'VALIDATION_ERROR', 'MEDIO', N'El listado de festivos recibido no es válido.'),
-    ('FES_003', 'VALIDATION_ERROR', 'MEDIO', N'El listado de festivos no tiene una cantidad válida de días.'),
+    ('FES_003', 'TECHNICAL_ERROR', 'MEDIO', N'El listado de festivos no tiene una cantidad válida de días.'),
     ('FES_004', 'VALIDATION_ERROR', 'MEDIO', N'La fuente de festivos no es válida.'),
     ('FES_005', 'SUCCESS',          'BAJO',  N'Se cargaron {} días festivos de {}.'),
     ('FES_006', 'VALIDATION_ERROR', 'BAJO',  N'Indica el período académico o el año, no ambos.'),
     ('FES_007', 'BUSINESS_ERROR',   'BAJO',  N'El período académico no existe.'),
     ('FES_008', 'SUCCESS',          'BAJO',  N'Se cancelaron {} sesiones por festivo; {} sesiones con asistencia quedaron sin cambios.'),
-    ('FES_009', 'BUSINESS_ERROR',   'MEDIO', N'Algunos grupos no se pudieron actualizar con los festivos.'),
+    ('FES_009', 'TECHNICAL_ERROR',   'MEDIO', N'Algunos grupos no se pudieron actualizar con los festivos.'),
     ('FES_010', 'TECHNICAL_ERROR',  'ALTO',  N'No fue posible obtener los festivos del año; se usó el cálculo local.')
 ) AS Source (codigo, tipoMensaje, severidad, contenido)
 ON (Target.codigo = Source.codigo)
@@ -45,13 +45,13 @@ USING (VALUES
     ('SES_016', 'BUSINESS_ERROR',   'MEDIO', N'Sesión [{}] con Asistencia o TomaAsistencia y SYSUTCDATETIME() >= fin + MARGEN_RETARDO_MINUTOS; cancelación rechazada.'),
     ('FES_001', 'VALIDATION_ERROR', 'BAJO',  N'@anio [{}] fuera de FESTIVOS/ANIO_MINIMO..ANIO_MAXIMO.'),
     ('FES_002', 'VALIDATION_ERROR', 'MEDIO', N'@festivosJSON inválido: {}.'),
-    ('FES_003', 'VALIDATION_ERROR', 'MEDIO', N'Total [{}] fuera de FESTIVOS/MINIMO_POR_ANIO..MAXIMO_POR_ANIO.'),
+    ('FES_003', 'TECHNICAL_ERROR', 'MEDIO', N'Total [{}] fuera de FESTIVOS/MINIMO_POR_ANIO..MAXIMO_POR_ANIO.'),
     ('FES_004', 'VALIDATION_ERROR', 'MEDIO', N'@fuente [{}] no está en FESTIVOS/FUENTES_VALIDAS.'),
     ('FES_005', 'SUCCESS',          'BAJO',  N'Carga [{}]: insertados {}, actualizados {}, desactivados {}.'),
     ('FES_006', 'VALIDATION_ERROR', 'BAJO',  N'@idPeriodoAcademico y @anio: exactamente uno.'),
     ('FES_007', 'BUSINESS_ERROR',   'BAJO',  N'Periodo [{}] inexistente.'),
     ('FES_008', 'SUCCESS',          'BAJO',  N'Aplicación de festivos grupo/periodo [{}].'),
-    ('FES_009', 'BUSINESS_ERROR',   'MEDIO', N'{} grupos con error; ver log con la correlación.'),
+    ('FES_009', 'TECHNICAL_ERROR',   'MEDIO', N'{} grupos con error; ver log con la correlación.'),
     ('FES_010', 'TECHNICAL_ERROR',  'ALTO',  N'Proveedores [{}] fallaron; respaldo CALCULO_LOCAL.')
 ) AS Source (codigo, tipoMensaje, severidad, contenido)
 ON (Target.codigo = Source.codigo)
