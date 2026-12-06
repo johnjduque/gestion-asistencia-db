@@ -32,6 +32,7 @@ BEGIN
         [fechaCambioEstadoUtc]        datetime2(7)     NOT NULL,
         [idCorrelacionRegistro]       uniqueidentifier NOT NULL,
         [idCorrelacionAdjuncion]      uniqueidentifier NULL,
+        [fechaBorradoObjetoUtc]       datetime2(7)     NULL,
         CONSTRAINT [PK_ArchivoSoporte] PRIMARY KEY CLUSTERED ([id]),
         CONSTRAINT [CK_ArchivoSoporte_Estado]
             CHECK ([estado] IN ('DRAFT', 'ATTACHED', 'ORPHAN')),
@@ -52,7 +53,9 @@ BEGIN
                     AND [solicitudRevisionAsistencia] IS NULL
                     AND [fechaAdjuncionUtc] IS NULL
                     AND [idCorrelacionAdjuncion] IS NULL)
-            )
+            ),
+        CONSTRAINT [CK_ArchivoSoporte_BorradoObjeto]
+            CHECK ([fechaBorradoObjetoUtc] IS NULL OR [estado] = 'ORPHAN')
     );
 END
 GO
@@ -82,4 +85,18 @@ IF NOT EXISTS (
 )
     CREATE NONCLUSTERED INDEX [IX_ArchivoSoporte_UsuarioPropietario]
     ON [dbo].[ArchivoSoporte] ([usuarioPropietario]);
+GO
+
+-- DEUDA-002 C / TD-130 (migracion 105): instante UTC en que el servidor confirmo el borrado del objeto de un soporte huerfano en el
+-- almacenamiento (o que ya no existia). NULL = borrado pendiente: la tarea programada de depuracion lo reintenta en cada pasada.
+-- Solo un soporte huerfano puede tener la marca. Los bloques de abajo cubren las bases creadas antes de la 105.
+IF COL_LENGTH('dbo.ArchivoSoporte', 'fechaBorradoObjetoUtc') IS NULL
+    ALTER TABLE [dbo].[ArchivoSoporte] ADD [fechaBorradoObjetoUtc] datetime2(7) NULL;
+GO
+IF NOT EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID('dbo.ArchivoSoporte') AND name = 'CK_ArchivoSoporte_BorradoObjeto'
+)
+    ALTER TABLE [dbo].[ArchivoSoporte] WITH CHECK ADD CONSTRAINT [CK_ArchivoSoporte_BorradoObjeto]
+        CHECK ([fechaBorradoObjetoUtc] IS NULL OR [estado] = 'ORPHAN');
 GO

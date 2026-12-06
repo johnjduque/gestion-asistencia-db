@@ -677,6 +677,13 @@
       { "objeto": "dbo.usp_abrir_qr_toma", "contiene": "@codigoPerfilRequerido = 'DO'" },
       { "objeto": "dbo.usp_validar_docente_titular_toma_interno", "contiene": "@codigoPerfilRequerido = 'DO'" },
       { "objeto": "dbo.usp_validar_decano_programa_interno", "contiene": "@codigoPerfilRequerido = 'DE'" }
+    ],
+    "105_deuda002_c_td130_borrado_objeto": [
+      { "columna": "dbo.ArchivoSoporte.fechaBorradoObjetoUtc" },
+      { "restriccion": "CK_ArchivoSoporte_BorradoObjeto" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'ARC_008'" },
+      { "objeto": "dbo.usp_consultar_soportes_huerfanos_pendientes_borrado" },
+      { "objeto": "dbo.usp_marcar_objeto_soporte_borrado" }
     ]
   }
 }
