@@ -19,3 +19,19 @@
 Detalle de columnas en `docs/arquitectura/DOCUMENTACION_PROCEDIMIENTOS_PUBLICOS.md` (addendum PAG-SERVIDOR lote 1).
 Pruebas: `test/test_pag_servidor_lote1.sql` (paridad con la lista anterior, página y total, búsqueda sin tildes, nivel,
 rechazos y permisos). Base de la rama: `feat/utc-zona-sesiones-futuras` (la 108 va después de la 107).
+
+## Lote 3 (migración 109)
+
+| Pantalla | SP nuevo | Filtros | Perfiles |
+|---|---|---|---|
+| Admin → Facultades | `usp_consultar_facultades_resumen_paginado` | `@busqueda` (facultad, decano), `@estaActiva` | AD |
+| Admin → Decanos; Inicio admin | `usp_consultar_decanos_paginado` | `@busqueda` (nombres, apellidos, facultad, documento), `@estaActivo` | AD |
+| Decano → Áreas | `usp_consultar_areas_paginado` | `@busqueda` (código, nombre) | AD, DE, CD |
+
+Mismas columnas y orden que las listas completas (`uv_facultad_resumen`, `uv_decano`, `uv_area`) más `totalRegistros`. Validan con
+`usp_validar_consulta_paginada_sin_contexto_interno` (no leen `uv_auth_*`), por eso se pueden describir con
+`sp_describe_first_result_set`. Pruebas: `test/test_pag_servidor_lote3.sql` (`PAG3_S01..S07`). Base de la rama: `develop` con la 108.
+
+La migración 109 reaplica `uv_decano_identidad` y `uv_decano` con su definición vigente de `schema/views/`: las columnas de nombres
+separados, `correo` y `TipoIdentificacion` se agregaron en `schema/` sin migración, y una BD creada solo con migraciones (prueba
+`VAL_MDET_06`) no las tenía. La down no las revierte (es la definición que usa el backend).
