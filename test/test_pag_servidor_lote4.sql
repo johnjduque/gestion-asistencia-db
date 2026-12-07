@@ -3,7 +3,7 @@
 -- usp_consultar_historial_cierres_masivos_paginado
 --   PAG4_S01_PERIODOS_PARIDAD      sin filtros: los mismos periodos que uv_periodo_academico, mas reciente primero, y el total
 --   PAG4_S02_PERIODOS_FILTROS      busqueda por nombre y codigo, estado, pagina de una fila, sin coincidencias; decano y coordinador
---   PAG4_S03_CIERRES_HISTORIAL     solo cierres exitosos con procesados, mas reciente primero, total y pagina (en transaccion revertida)
+--   PAG4_S03_CIERRES_HISTORIAL     solo cierres exitosos con procesados y periodo existente (sin nulos), mas reciente primero, total y pagina (en transaccion revertida)
 --   PAG4_S04_RECHAZOS              perfil equivocado y pagina invalida: THROW (sin filas)
 --   PAG4_S05_PERMISOS_RUNTIME      EXECUTE al rol runtime
 -- Solo lecturas; los eventos de auditoria de S03 se insertan en una transaccion que se revierte.
@@ -98,10 +98,10 @@ BEGIN TRY
 
     INSERT INTO #pag4Cierres (id, periodoCodigo, occurredAt, metadata, result, actorId, totalRegistros)
     EXEC dbo.usp_consultar_historial_cierres_masivos_paginado @idUsuario = @uAdmin, @numeroPagina = 1, @tamanoPagina = 2, @idCorrelacion = @c;
-    IF (SELECT COUNT(*) FROM #pag4Cierres) <> 2
-       OR EXISTS (SELECT 1 FROM #pag4Cierres WHERE totalRegistros <> @previos + 2)
+    IF (SELECT COUNT(*) FROM #pag4Cierres) <> IIF(@previos + 1 >= 2, 2, @previos + 1)
+       OR EXISTS (SELECT 1 FROM #pag4Cierres WHERE totalRegistros <> @previos + 1)
        OR NOT EXISTS (SELECT 1 FROM #pag4Cierres WHERE fila = 1 AND id = @nuevo AND periodoCodigo = @nombrePeriodo)
-       OR NOT EXISTS (SELECT 1 FROM #pag4Cierres WHERE fila = 2 AND id = @viejo AND periodoCodigo = N'Periodo')
+       OR EXISTS (SELECT 1 FROM #pag4Cierres WHERE id = @viejo OR periodoCodigo IS NULL)
         THROW 54961, 'TEST FAILED: PAG4_S03_CIERRES_HISTORIAL', 1;
     TRUNCATE TABLE #pag4Cierres;
     INSERT INTO #pag4Cierres (id, periodoCodigo, occurredAt, metadata, result, actorId, totalRegistros)

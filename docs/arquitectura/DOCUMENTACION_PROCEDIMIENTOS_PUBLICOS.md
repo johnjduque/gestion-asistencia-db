@@ -839,7 +839,7 @@ Contrato: `docs/work-items/PAG-SERVIDOR/CONTRACT.md` (lote 4). Migración `110_p
 | Objeto | Qué entrega | Ámbito | Códigos |
 |---|---|---|---|
 | `dbo.usp_consultar_periodos_academicos_consulta_paginado(@idUsuario, @busqueda, @estado, @numeroPagina, @tamanoPagina, @idCorrelacion)` | NUEVO, READ_QUERY_RESULTSET paginado. Las 9 columnas de `uv_periodo_academico` (`id`, `idInstitucion`, `nombreInstitucion`, `nombre`, `codigo`, `fechaInicio`, `fechaFin`, `anio`, `estado`) y `totalRegistros`. Búsqueda sin tildes sobre código y nombre; filtro por estado calculado. Orden: `fechaInicio` descendente, id | ADMINISTRADOR, DECANO, COORDINADOR | `PAG_001`, `SEC_*`, `SYS_001` (THROW 51000) |
-| `dbo.usp_consultar_historial_cierres_masivos_paginado(@idUsuario, @numeroPagina, @tamanoPagina, @idCorrelacion)` | NUEVO, READ_QUERY_RESULTSET paginado. Una fila por cierre masivo exitoso de `uv_auditoria_evento` (`id`, `periodoCodigo` (nombre del período o 'Periodo' si ya no existe), `occurredAt`, `metadata`, `result`, `actorId`, `totalRegistros`). Orden: `occurredAt` descendente, id | ADMINISTRADOR | `PAG_001`, `SEC_*`, `SYS_001` (THROW 51000) |
+| `dbo.usp_consultar_historial_cierres_masivos_paginado(@idUsuario, @numeroPagina, @tamanoPagina, @idCorrelacion)` | NUEVO, READ_QUERY_RESULTSET paginado. Una fila por cierre masivo exitoso de `uv_auditoria_evento` (`id`, `periodoCodigo` (nombre del período; INNER JOIN con `uv_periodo_academico`, sin nulos ni valor por defecto), `occurredAt`, `metadata`, `result`, `actorId`, `totalRegistros`). Orden: `occurredAt` descendente, id | ADMINISTRADOR | `PAG_001`, `SEC_*`, `SYS_001` (THROW 51000) |
 
 ## Addendum PAG-SERVIDOR lote 6 (2026-12-07): toma de asistencia, resumen y detalle de la sesión paginados en la BD
 
