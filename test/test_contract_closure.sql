@@ -348,6 +348,7 @@ WHERE SCHEMA_NAME(sp.schema_id) = 'dbo'
   AND sp.name NOT IN ('usp_consultar_grupos_docente_paginado', 'usp_consultar_materias_estudiante_paginado')  -- PAG-SERVIDOR lote 1: READ_QUERY_RESULTSET paginado
   AND sp.name NOT IN ('usp_consultar_facultades_resumen_paginado', 'usp_consultar_decanos_paginado', 'usp_consultar_areas_paginado')  -- PAG-SERVIDOR lote 3: READ_QUERY_RESULTSET paginado
   AND sp.name NOT IN ('usp_consultar_periodos_academicos_consulta_paginado', 'usp_consultar_historial_cierres_masivos_paginado')  -- PAG-SERVIDOR lote 4: READ_QUERY_RESULTSET paginado
+  AND sp.name NOT IN ('usp_consultar_asistencias_toma_filtrada_paginado', 'usp_consultar_resumen_tomas_sesion_paginado', 'usp_consultar_registros_sesion_paginado', 'usp_marcar_asistencias_toma_masivo')  -- PAG-SERVIDOR lote 6: READ_QUERY_RESULTSET paginados y comando de 8 columnas (4 canonicas + idToma, idSesion, idGrupo, totalRegistros)
   AND d.error_number IS NULL
 GROUP BY sp.name
 HAVING COUNT(d.column_ordinal) <> 4;
@@ -388,6 +389,7 @@ WHERE SCHEMA_NAME(sp.schema_id) = 'dbo'
   AND sp.name NOT IN ('usp_consultar_grupos_docente_paginado', 'usp_consultar_materias_estudiante_paginado')  -- PAG-SERVIDOR lote 1: READ_QUERY_RESULTSET paginado
   AND sp.name NOT IN ('usp_consultar_facultades_resumen_paginado', 'usp_consultar_decanos_paginado', 'usp_consultar_areas_paginado')  -- PAG-SERVIDOR lote 3: READ_QUERY_RESULTSET paginado
   AND sp.name NOT IN ('usp_consultar_periodos_academicos_consulta_paginado', 'usp_consultar_historial_cierres_masivos_paginado')  -- PAG-SERVIDOR lote 4: READ_QUERY_RESULTSET paginado
+  AND sp.name NOT IN ('usp_consultar_asistencias_toma_filtrada_paginado', 'usp_consultar_resumen_tomas_sesion_paginado', 'usp_consultar_registros_sesion_paginado', 'usp_marcar_asistencias_toma_masivo')  -- PAG-SERVIDOR lote 6: READ_QUERY_RESULTSET paginados y comando de 8 columnas (4 canonicas + idToma, idSesion, idGrupo, totalRegistros)
   AND d.error_number IS NULL
   AND (
        (d.column_ordinal = 1 AND (d.name <> 'idCorrelacion' OR d.system_type_name <> 'uniqueidentifier'))
