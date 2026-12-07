@@ -20,7 +20,7 @@ Origen: auditoría y plan por lotes del 2026-11-25. Las decisiones son de John (
 
 | Tipo | SP |
 |---|---|
-| Jobs programados | `usp_rotar_token_asistencia_automatico`, `usp_rotar_token_matricula_automatico`, `usp_cerrar_tomas_vencidas`, `usp_consultar_tomas_qr_por_rotar`, `usp_consultar_ventanas_matricula_por_rotar`, `usp_consultar_sesiones_pendientes_aviso_falta`, `usp_consultar_sesiones_pendientes_aviso_sin_toma`, `usp_consultar_destinatarios_aviso_sin_toma`, `usp_consultar_faltas_sesion_aviso`, `usp_registrar_aviso_falta_sesion`, `usp_registrar_aviso_sesion_sin_toma`, `usp_consultar_grupos_pendientes_evaluacion_alertas`, `usp_evaluar_alertas_inasistencia_grupo`, `usp_actualizar_resolutores_revisiones_cancelacion`, `usp_aplicar_festivos_automatico`, `usp_cargar_dias_festivos_automatico`, `usp_consultar_carga_festivos_anio` |
+| Jobs programados | `usp_rotar_token_asistencia_automatico`, `usp_rotar_token_matricula_automatico`, `usp_cerrar_tomas_vencidas`, `usp_consultar_tomas_qr_por_rotar`, `usp_consultar_ventanas_matricula_por_rotar`, `usp_consultar_sesiones_pendientes_aviso_falta`, `usp_consultar_sesiones_pendientes_aviso_sin_toma`, `usp_consultar_destinatarios_aviso_sin_toma`, `usp_consultar_faltas_sesion_aviso`, `usp_registrar_aviso_falta_sesion`, `usp_registrar_aviso_sesion_sin_toma`, `usp_consultar_grupos_pendientes_evaluacion_alertas`, `usp_evaluar_alertas_inasistencia_grupo`, `usp_actualizar_resolutores_revisiones_cancelacion`, `usp_aplicar_festivos_automatico`, `usp_cargar_dias_festivos_automatico`, `usp_consultar_carga_festivos_anio`, `usp_recalcular_sesiones_futuras_zona` (UTC-ZONA-001) |
 | Flujos públicos por token | `usp_registrar_estudiante_por_token_publico`, `usp_validar_token_matricula_publico`, `usp_matricular_estudiante_por_token` |
 | Notificaciones y correo | `usp_registrar_notificacion_saliente`, `usp_reservar_notificaciones_salientes`, `usp_marcar_notificacion_entregada`, `usp_registrar_fallo_notificacion`, `usp_depurar_notificaciones_salientes`, `usp_consultar_contacto_notificacion`, `usp_emitir_token_verificacion_correo`, `usp_consultar_token_verificacion_correo`, `usp_confirmar_verificacion_correo` |
 | Integraciones externas | `usp_vincular_identidad_externa`, `usp_revocar_identidad_externa`, `usp_sincronizar_parametro_catalogo_externo`, `usp_sincronizar_mensaje_usuario` |
@@ -50,7 +50,7 @@ Origen: auditoría y plan por lotes del 2026-11-25. Las decisiones son de John (
 - la validación de rol y ámbito nunca depende de una vista base: se hace con `uv_auth_*`, en un SP público o en el PDP del componente de seguridad;
 - el backend nunca lee tablas, salvo `AuditoriaEvento` (`SELECT, INSERT`, LB-008).
 - las vistas finas que crearon los lotes 2 a 14 para que los SP no lean tablas (`uv_*_registro`, `uv_notificacion_saliente`,
-  `uv_sesion_cancelacion` y demás, 32 en total) son de uso interno: `schema/security/zz_rol_asistencias_runtime_skills_bd_vistas_internas.sql`
+  `uv_sesion_cancelacion` y demás, 32 en total, más `uv_sesion_horario_local` de UTC-ZONA-001) son de uso interno: `schema/security/zz_rol_asistencias_runtime_skills_bd_vistas_internas.sql`
   les pone `DENY SELECT` para `rol_asistencias_runtime` después del grant genérico de `uv_*` (lote 16). Sin eso, el SELECT de la vista
   pasaría por encima de los `DENY` de tabla (por ejemplo `dbo.ArchivoSoporte`). Los SP las siguen leyendo por encadenamiento de
   propiedad. Lo prueban `SKL16_S01` y `SKL16_S02` (`test/test_skills_lote16_correcciones.sql`). Una vista interna nueva se agrega a esa lista.

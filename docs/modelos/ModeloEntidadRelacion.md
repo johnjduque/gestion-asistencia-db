@@ -198,6 +198,19 @@ erDiagram
         DATETIME fechaHoraFin
     }
 
+    SesionHorarioLocal {
+        UUID sesion PK, FK
+        DATETIME fechaHoraInicioLocal
+        DATETIME fechaHoraFinLocal
+        NVARCHAR zonaHorariaIana
+        NVARCHAR zonaHorariaSqlServer
+        DATETIME fechaHoraInicioUtcVigente
+        DATETIME fechaHoraFinUtcVigente
+        DATETIME fechaRegistroUtc
+        DATETIME fechaRecalculoUtc
+        UUID idCorrelacion
+    }
+
     Asistencia {
         UUID id PK
         UUID estudianteGrupo FK
@@ -309,6 +322,7 @@ erDiagram
     Horario }|--|| Dia : "dia"
 
     Sesion }|--|| Grupo : "grupo"
+    SesionHorarioLocal |o--|| Sesion : "sesion (UTC-ZONA-001)"
 
     Asistencia }|--|| EstudianteGrupo : "estudianteGrupo"
     Asistencia }|--|| Sesion : "sesion"

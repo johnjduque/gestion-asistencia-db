@@ -11,6 +11,7 @@ GO
 -- rol_asistencias_runtime_lb004d.sql) y le daria al backend tablas que nunca leyo (notificaciones, tokens, soportes, revisiones).
 -- El backend no usa ninguna de estas vistas (verificado contra develop del backend 2026-11-26), asi que se niegan aqui.
 -- Los SP las siguen leyendo por encadenamiento de propiedad (mismo dueno dbo), que no evalua permisos sobre la vista.
+-- UTC-ZONA-001 (2026-12-06) agrega uv_sesion_horario_local (33 en total).
 -- El prefijo zz_ hace que deploy_schema.ps1 ejecute este script despues del grant generico (ordena los scripts por nombre).
 -- Script idempotente. Lo comprueba test/test_skills_lote16_correcciones.sql (SKL16_S01_VISTAS_INTERNAS_SIN_SELECT).
 -- Una vista interna nueva se agrega a esta lista; una vista que el backend deba leer NO va aqui (E3 de excepciones-skills-bd.md).
@@ -44,6 +45,7 @@ INSERT INTO @vistasInternas (nombre) VALUES
     (N'uv_receso_academico_registro'),
     (N'uv_revision_cancelacion_registro'),
     (N'uv_sesion_cancelacion'),
+    (N'uv_sesion_horario_local'),
     (N'uv_sesion_procedencia_clasificacion_registro'),
     (N'uv_sesion_registro'),
     (N'uv_sincronizacion_parametro_externo_registro'),

@@ -689,6 +689,12 @@
       { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'CORR_001' AND tipoMensaje = 'TECHNICAL_ERROR'" },
       { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'AQR_006' AND tipoMensaje = 'BUSINESS_ERROR'" },
       { "tabla": "dbo.CatalogoMensajeTecnico", "donde": "codigo = 'FES_003' AND tipoMensaje = 'TECHNICAL_ERROR'" }
+    ],
+    "107_utc_zona_sesiones_futuras": [
+      { "tabla": "dbo.SesionHorarioLocal" },
+      { "restriccion": "FK_SesionHorarioLocal_Sesion" },
+      { "objeto": "dbo.uv_sesion_horario_local" },
+      { "objeto": "dbo.usp_recalcular_sesiones_futuras_zona" }
     ]
   }
 }
