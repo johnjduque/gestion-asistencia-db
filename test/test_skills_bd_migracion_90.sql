@@ -92,6 +92,9 @@ GO
 -- PAG-SERVIDOR lote 3: schema/ tambien incluye la 109; se aplica encima de la 108.
 :r $(MIGDIR)/109_pag_servidor_lote3_up.sql
 GO
+-- PAG-SERVIDOR lote 4: schema/ tambien incluye la 110; se aplica encima de la 109.
+:r $(MIGDIR)/110_pag_servidor_lote4_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -107,6 +110,9 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
                            AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')))
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
+GO
+-- PAG-SERVIDOR lote 4: primero la 110.
+:r $(MIGDIR)/110_pag_servidor_lote4_down.sql
 GO
 -- PAG-SERVIDOR lote 3: primero la 109.
 :r $(MIGDIR)/109_pag_servidor_lote3_down.sql
@@ -216,6 +222,9 @@ GO
 GO
 -- PAG-SERVIDOR lote 3: schema/ tambien incluye la 109; se aplica encima de la 108.
 :r $(MIGDIR)/109_pag_servidor_lote3_up.sql
+GO
+-- PAG-SERVIDOR lote 4: schema/ tambien incluye la 110; se aplica encima de la 109.
+:r $(MIGDIR)/110_pag_servidor_lote4_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)

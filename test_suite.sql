@@ -316,6 +316,7 @@ PRINT '======================================================================';
 :r /tmp/test/test_usp_recalcular_sesiones_futuras_zona.sql
 :r /tmp/test/test_pag_servidor_lote1.sql
 :r /tmp/test/test_pag_servidor_lote3.sql
+:r /tmp/test/test_pag_servidor_lote4.sql
 
 IF @@TRANCOUNT <> 0
 BEGIN

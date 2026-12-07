@@ -704,6 +704,10 @@
       { "objeto": "dbo.usp_consultar_facultades_resumen_paginado" },
       { "objeto": "dbo.usp_consultar_decanos_paginado" },
       { "objeto": "dbo.usp_consultar_areas_paginado" }
+    ],
+    "110_pag_servidor_lote4": [
+      { "objeto": "dbo.usp_consultar_periodos_academicos_consulta_paginado" },
+      { "objeto": "dbo.usp_consultar_historial_cierres_masivos_paginado" }
     ]
   }
 }
