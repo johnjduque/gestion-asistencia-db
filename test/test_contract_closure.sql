@@ -308,6 +308,7 @@ WHERE SCHEMA_NAME(sp.schema_id) = 'dbo'
   AND sp.name NOT IN ('usp_consultar_configuracion_reclamos', 'usp_evaluar_alertas_inasistencia_grupo', 'usp_consultar_grupos_pendientes_evaluacion_alertas', 'usp_consultar_alertas_estudiante', 'usp_decidir_revision_cancelacion', 'usp_resolver_revision_cancelacion', 'usp_consultar_revisiones_cancelacion_coordinador_paginado', 'usp_consultar_revisiones_cancelacion_decano_paginado', 'usp_consultar_revisiones_cancelacion_docente_paginado', 'usp_consultar_destinatarios_revision_cancelacion', 'usp_consultar_audiencias_realtime_grupo', 'usp_actualizar_resolutores_revisiones_cancelacion')
   AND sp.name <> 'usp_previsualizar_horario_grupo' -- SES-GEN-01 READ_QUERY_RESULTSET
   AND sp.name NOT IN ('usp_consultar_recesos_periodo', 'usp_consultar_destinatarios_receso_academico') -- DEC-081: comando de 7 columnas (4 canonicas + idReceso, sesionesCanceladas, sesionesConAsistencia; ademas un 2.o resultset de detalle) y READ_QUERY_RESULTSET
+  AND sp.name NOT IN ('usp_consultar_grupos_docente_paginado', 'usp_consultar_materias_estudiante_paginado')  -- PAG-SERVIDOR lote 1: READ_QUERY_RESULTSET paginado que restaura SESSION_CONTEXT (metadata no determinable, como los demas *_paginado)
   AND d.error_number IS NOT NULL;
 
 INSERT @badResultSets (procedureName, reason)
