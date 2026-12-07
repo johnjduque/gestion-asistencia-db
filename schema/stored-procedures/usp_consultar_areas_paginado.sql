@@ -1,0 +1,73 @@
+USE [gestionasistenciadb];
+GO
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
+GO
+
+-- ============================================================================
+-- usp_consultar_areas_paginado (PAG-SERVIDOR lote 3, 2026-12-07)
+--
+-- Clasificacion: NON_GOLDEN_PATH_EXTENSION, READ_QUERY_RESULTSET paginado (PAG_001 + totalRegistros).
+-- Areas de conocimiento (catalogo de solo consulta) con la busqueda y la paginacion resueltas en la BD (antes /admin/areas devolvia
+-- todas y la pestana Areas del decano filtraba en el navegador). Mismas columnas y orden que la lista completa (uv_area: nombre, id).
+-- @busqueda: sin tildes ni mayusculas sobre el codigo o el nombre del area.
+-- Validacion compartida (correlacion, ejecutor, RBAC AD,DE,CD, PAG_001) en usp_validar_consulta_paginada_sin_contexto_interno (no lee
+-- vistas uv_auth_*, por eso no fija ni restaura el contexto de sesion); THROW 51000 si falla.
+-- ============================================================================
+CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_areas_paginado]
+(
+    @idUsuario      UNIQUEIDENTIFIER,
+    @busqueda       NVARCHAR(100)    = NULL,
+    @numeroPagina   INT              = 1,
+    @tamanoPagina   INT              = 20,
+    @idCorrelacion  UNIQUEIDENTIFIER
+)
+AS
+    DECLARE @idUsuarioValidado       UNIQUEIDENTIFIER;
+    DECLARE @offset                  INT;
+    DECLARE @patron                  NVARCHAR(220);
+    DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
+    DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
+    DECLARE @estadoResultado         BIT = 1;
+BEGIN
+    SET NOCOUNT ON;
+
+    BEGIN TRY
+        -- PASO 1: ejecutor con perfil AD,DE,CD y paginacion
+        EXEC dbo.usp_validar_consulta_paginada_sin_contexto_interno
+            @idUsuarioEjecutor = @idUsuario, @idCorrelacion = @idCorrelacion, @codigoPerfilRequerido = 'AD,DE,CD',
+            @numeroPagina = @numeroPagina, @tamanoPagina = @tamanoPagina,
+            @idUsuarioValidado = @idUsuarioValidado OUTPUT, @offset = @offset OUTPUT,
+            @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
+            @estadoResultado = @estadoResultado OUTPUT;
+        -- PASO 2: rechazo de validacion: se propaga al llamador
+        IF @estadoResultado = 0
+        BEGIN
+            THROW 51000, @mensajeTecnicoResultado, 1;
+        END
+
+        -- PASO 3: patron de busqueda (comodines escapados)
+        SET @patron = IIF(NULLIF(TRIM(@busqueda), N'') IS NULL, NULL,
+            CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%'));
+
+        -- PASO 4: filas filtradas y paginadas
+        SELECT  id             = a.id,
+                codigo         = a.codigo,
+                nombre         = a.nombre,
+                estaActivaArea = CAST(a.estaActivaArea AS BIT),
+                totalRegistros = COUNT(*) OVER()
+        FROM    dbo.uv_area a
+        WHERE   (@patron IS NULL
+                 OR UPPER(a.codigo) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\'
+                 OR UPPER(a.nombre) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\')
+        ORDER BY a.nombre, a.id
+        OFFSET @offset ROWS FETCH NEXT @tamanoPagina ROWS ONLY;
+    END TRY
+    BEGIN CATCH
+        -- PASO 5: consulta de lectura (READ_QUERY_RESULTSET): el error, incluido el rechazo de validacion,
+        -- se propaga al llamador, que lo traduce a SYS_001 (sin triplete propio).
+        THROW;
+    END CATCH
+END;
+GO
