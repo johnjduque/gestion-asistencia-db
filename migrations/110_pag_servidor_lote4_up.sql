@@ -150,7 +150,7 @@ BEGIN
 
         -- PASO 3: cierres masivos exitosos, paginados
         SELECT  id             = a.id,
-                periodoCodigo  = ISNULL(p.nombre, N'Periodo'),
+                periodoCodigo  = IIF(p.nombre IS NULL, N'Periodo', p.nombre),
                 occurredAt     = a.occurredAt,
                 metadata       = a.metadata,
                 result         = a.result,
