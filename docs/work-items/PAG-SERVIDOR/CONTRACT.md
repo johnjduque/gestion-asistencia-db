@@ -51,3 +51,31 @@ se prueba dentro de una transacción revertida). Base de la rama: `feat/pag-serv
 
 Fuera del lote: los festivos se paginan en la consulta del backend (`FESTIVOS/MAXIMO_POR_ANIO` filas por año) y la lista de
 plantillas es un catálogo fijo de pocas filas.
+
+## Lote 6 (migración 111)
+
+Decisión de John (2026-12-07): la toma de asistencia del docente pagina en el servidor, con los filtros y las acciones también en el
+servidor.
+
+| Pantalla | SP nuevo | Filtros / parámetros | Perfiles |
+|---|---|---|---|
+| Docente → Toma de asistencia | `usp_consultar_asistencias_toma_filtrada_paginado` | `@filtroEstado` (TODOS, AN, SJC, EX, SIN, POR_VALIDAR), `@busqueda` (nombre) | DOCENTE titular |
+| Docente → Toma de asistencia (acciones masivas) | `usp_marcar_asistencias_toma_masivo` | `@accion` (PRESENTES, FALTANTES) | DOCENTE titular |
+| Docente → Resumen de la sesión (matriz estudiante × toma) | `usp_consultar_resumen_tomas_sesion_paginado` | `@busqueda` (nombre) | DOCENTE titular |
+| Docente → Detalle de la sesión | `usp_consultar_registros_sesion_paginado` | `@busqueda` (nombre o documento) | DOCENTE titular |
+
+Toma filtrada: matrículas activas con su detalle en la toma (mismas validaciones que `usp_consultar_asistencias_toma_paginado`), más
+`esFaltante` (sin registro o SJC, la regla de `uv_faltantes_toma`) y `fueMarcadoAlCerrar`, y en cada fila los conteos de TODA la toma
+(`totalEstudiantes`, `totalPresentes`, `totalAusentes`, `totalExcusas`, `totalSinRegistro`, `totalMarcadosAlCerrar`). Una página sin
+filas devuelve una fila con `idEstudiante` NULL que solo lleva los conteos (`totalRegistros` = 0).
+Acción masiva: comando con la tupla canónica + `idToma`, `idSesion`, `idGrupo`, `totalRegistros` (estudiantes cambiados), con las
+reglas de `usp_registrar_asistencias_toma` (titularidad, ventana al escribir y al confirmar, registro manual, éxito `TOM_010`); los
+estudiantes se eligen con la toma bloqueada. PRESENTES respeta las excusas; FALTANTES solo marca a quien no tiene registro.
+Resumen: las columnas de `usp_consultar_resumen_tomas_sesion` más `estadosTomasJson` (`[{"idToma","codigo"}]` en orden de toma,
+`codigo` NULL sin registro) y `totalRegistros`; los minutos nunca llegan en NULL (sin asistencia en la sesión: 0 minutos
+clasificados, toda la sesión sin registro y `NO_DISPONIBLE`). Detalle: `idEstudiante`, `documento`, `nombreCompleto`, `codigoRazonCausa` (último
+detalle de la sesión por `fechaRegistroUtc`) y `totalRegistros`.
+Validación compartida del resumen y el detalle: `usp_validar_consulta_sesion_docente_paginada_interno` (titularidad, `PAG_001`,
+desplazamiento y patrón de búsqueda; SonarCloud: duplicación en código nuevo <= 3 %).
+Pruebas: `test/test_pag_servidor_lote6.sql` (`PAG6_S01..S10`; todo lo que escribe va en una transacción revertida). Base de la rama:
+`feat/pag-servidor-lote4` (el lote 5 no tiene cambios de BD; la 111 va después de la 110).

@@ -708,6 +708,13 @@
     "110_pag_servidor_lote4": [
       { "objeto": "dbo.usp_consultar_periodos_academicos_consulta_paginado" },
       { "objeto": "dbo.usp_consultar_historial_cierres_masivos_paginado" }
+    ],
+    "111_pag_servidor_lote6": [
+      { "objeto": "dbo.usp_consultar_asistencias_toma_filtrada_paginado" },
+      { "objeto": "dbo.usp_marcar_asistencias_toma_masivo" },
+      { "objeto": "dbo.usp_consultar_resumen_tomas_sesion_paginado" },
+      { "objeto": "dbo.usp_consultar_registros_sesion_paginado" },
+      { "objeto": "dbo.usp_validar_consulta_sesion_docente_paginada_interno" }
     ]
   }
 }

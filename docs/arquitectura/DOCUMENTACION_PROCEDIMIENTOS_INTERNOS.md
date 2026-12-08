@@ -670,3 +670,13 @@ por `test/test_skills_lote14_caracterizacion.sql` (corrida sobre el código prev
 `usp_validar_sesion_operacion_interno` ya cumplía y no cambia (su hash tampoco).
 
 Vistas nuevas, delgadas y sin cálculos (una tabla cada una, las mismas filas): `uv_administrador_registro`, `uv_asignatura_registro`, `uv_parametro_registro` (todas las filas de `CatalogoParametro`, sin el filtro de activos de `uv_parametro`), `uv_parametro_edicion_registro`, `uv_sincronizacion_parametro_externo_registro` (sin los valores), `uv_estudiante_programa_registro` y `uv_token_matricula_grupo_registro` (sin `tokenHash`, `tokenHashAnterior`, `pin` ni `pinAnterior`, excepción E7).
+
+## Addendum PAG-SERVIDOR lote 6 (2026-12-07): validación compartida de las consultas paginadas de la sesión
+
+### `dbo.usp_validar_consulta_sesion_docente_paginada_interno`
+- **Propósito**: Validación compartida de las consultas paginadas del docente sobre una sesión suya (skill `procedimientos-internos-condiciones`, REC4 #2). Se extrajo para que el resumen y el detalle de la sesión no repitan el preámbulo (SonarCloud falla con más de 3 % de duplicación en código nuevo).
+- **Parámetros de Entrada**: `@idSesion`, `@idUsuarioEjecutor`, `@idCorrelacion`, `@numeroPagina INT`, `@tamanoPagina INT`, `@busqueda NVARCHAR(100)`.
+- **Parámetros de Salida**: `@patron NVARCHAR(220)` (búsqueda en mayúsculas con `\`, `%` y `_` escapados y envuelta en `%`; sin búsqueda queda `%%`, que acepta cualquier texto, así que el caller no compara contra NULL), `@offset INT` y el triplete estándar.
+- **Códigos de Catálogo Consumidos**: los de `usp_validar_docente_titular_sesion_interno` (`GEN_002`, `SEC_001`, `SEC_002`), `PAG_001` (con la correlación en el mensaje técnico) y `SYS_001` en el CATCH.
+- **Flujo de Ejecución**: PASO 1 titularidad del docente sobre la sesión; PASO 2 paginación; PASO 3 desplazamiento y patrón. El primer fallo gana y el caller hace `THROW 51000` con el mensaje técnico. Sin transacción (solo lectura). No recibe `GRANT` del runtime.
+- **Callers**: `usp_consultar_resumen_tomas_sesion_paginado` y `usp_consultar_registros_sesion_paginado` (migración 111). Prueba: `PAG6_S10_VALIDAR_SESION_PAG`.
