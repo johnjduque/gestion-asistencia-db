@@ -20,5 +20,7 @@ DROP PROCEDURE IF EXISTS [dbo].[usp_marcar_asistencias_toma_masivo];
 GO
 DROP PROCEDURE IF EXISTS [dbo].[usp_consultar_asistencias_toma_filtrada_paginado];
 GO
+DROP PROCEDURE IF EXISTS [dbo].[usp_validar_consulta_sesion_docente_paginada_interno];
+GO
 PRINT 'MIGRACION 111 DOWN: completada';
 GO

@@ -17,7 +17,8 @@ SET XACT_ABORT OFF;
 --   PAG6_S06_RESUMEN_PAGINADO      mismas columnas que usp_consultar_resumen_tomas_sesion + estado por toma en JSON, busqueda y pagina
 --   PAG6_S07_REGISTROS_SESION      detalle de la sesion: documento, ultimo estado, busqueda por nombre y documento, pagina
 --   PAG6_S08_RECHAZOS_LECTURA      filtro invalido, toma o sesion inexistente y pagina invalida: THROW
---   PAG6_S09_PERMISOS_RUNTIME      EXECUTE al rol runtime
+--   PAG6_S09_PERMISOS_RUNTIME      EXECUTE al rol runtime (y no sobre el interno de validacion)
+--   PAG6_S10_VALIDAR_SESION_PAG    usp_validar_consulta_sesion_docente_paginada_interno: desplazamiento y patron, PAG_001, docente ajeno
 --   PAG6_TRANCOUNT_ZERO
 -- S01..S07 dentro de una transaccion revertida (fixture propio); S08 sin escrituras.
 -- ============================================================================
@@ -235,6 +236,8 @@ BEGIN TRY
        OR EXISTS (SELECT 1 FROM #p6R r CROSS APPLY OPENJSON(r.estadosTomasJson) WITH (idToma UNIQUEIDENTIFIER, codigo NVARCHAR(10)) j
                   WHERE j.idToma = @t2 AND j.codigo IS NOT NULL)
        OR EXISTS (SELECT 1 FROM #p6R a JOIN #p6R b ON b.fila = a.fila + 1 WHERE b.nombre < a.nombre)
+       OR EXISTS (SELECT 1 FROM #p6R WHERE minutosSesion IS NULL OR minutosAsistidos IS NULL OR minutosFalta IS NULL OR minutosExcusa IS NULL
+                  OR minutosSinRegistro IS NULL OR codigoEstado IS NULL OR tomasAusentes IS NULL)
         THROW 56661, 'TEST FAILED PAG6_S06_RESUMEN_PAGINADO (paridad y JSON)', 1;
     TRUNCATE TABLE #p6R;
     INSERT INTO #p6R (idEstudiante, nombre, minutosSesion, minutosAsistidos, minutosFalta, minutosExcusa, minutosSinRegistro, codigoEstado,
@@ -275,6 +278,36 @@ BEGIN TRY
         THROW 56672, 'TEST FAILED PAG6_S07_REGISTROS_SESION (nombre y pagina)', 1;
     TRUNCATE TABLE #p6D;
     PRINT 'TEST_PASS:PAG6_S07_REGISTROS_SESION';
+
+    -- ----------------------------------------------------------------------------------------------------------
+    -- S10: interno de validacion compartido por el resumen y el detalle de la sesion
+    -- ----------------------------------------------------------------------------------------------------------
+    DECLARE @vPatron NVARCHAR(220), @vOffset INT, @vMu NVARCHAR(4000), @vMt NVARCHAR(4000), @vEstado BIT;
+    EXEC dbo.usp_validar_consulta_sesion_docente_paginada_interno
+        @idSesion = @s, @idUsuarioEjecutor = @uD, @idCorrelacion = @corr, @numeroPagina = 3, @tamanoPagina = 10, @busqueda = N' a%b_c ',
+        @patron = @vPatron OUTPUT, @offset = @vOffset OUTPUT,
+        @mensajeUsuarioResultado = @vMu OUTPUT, @mensajeTecnicoResultado = @vMt OUTPUT, @estadoResultado = @vEstado OUTPUT;
+    IF @vEstado <> 1 OR @vOffset <> 20 OR @vPatron <> N'%A\%B\_C%'
+        THROW 56700, 'TEST FAILED PAG6_S10_VALIDAR_SESION_PAG (valido: desplazamiento y patron escapado)', 1;
+    EXEC dbo.usp_validar_consulta_sesion_docente_paginada_interno
+        @idSesion = @s, @idUsuarioEjecutor = @uD, @idCorrelacion = @corr, @numeroPagina = 1, @tamanoPagina = 10, @busqueda = NULL,
+        @patron = @vPatron OUTPUT, @offset = @vOffset OUTPUT,
+        @mensajeUsuarioResultado = @vMu OUTPUT, @mensajeTecnicoResultado = @vMt OUTPUT, @estadoResultado = @vEstado OUTPUT;
+    IF @vEstado <> 1 OR @vOffset <> 0 OR @vPatron <> N'%%'
+        THROW 56701, 'TEST FAILED PAG6_S10_VALIDAR_SESION_PAG (sin busqueda: patron %%)', 1;
+    EXEC dbo.usp_validar_consulta_sesion_docente_paginada_interno
+        @idSesion = @s, @idUsuarioEjecutor = @uD, @idCorrelacion = @corr, @numeroPagina = 0, @tamanoPagina = 10, @busqueda = NULL,
+        @patron = @vPatron OUTPUT, @offset = @vOffset OUTPUT,
+        @mensajeUsuarioResultado = @vMu OUTPUT, @mensajeTecnicoResultado = @vMt OUTPUT, @estadoResultado = @vEstado OUTPUT;
+    IF @vEstado <> 0 OR @vMt NOT LIKE N'%PAG[_]001%'
+        THROW 56702, 'TEST FAILED PAG6_S10_VALIDAR_SESION_PAG (PAG_001)', 1;
+    EXEC dbo.usp_validar_consulta_sesion_docente_paginada_interno
+        @idSesion = @s, @idUsuarioEjecutor = @corr, @idCorrelacion = @corr, @numeroPagina = 1, @tamanoPagina = 10, @busqueda = NULL,
+        @patron = @vPatron OUTPUT, @offset = @vOffset OUTPUT,
+        @mensajeUsuarioResultado = @vMu OUTPUT, @mensajeTecnicoResultado = @vMt OUTPUT, @estadoResultado = @vEstado OUTPUT;
+    IF @vEstado <> 0
+        THROW 56703, 'TEST FAILED PAG6_S10_VALIDAR_SESION_PAG (ejecutor que no es el docente titular)', 1;
+    PRINT 'TEST_PASS:PAG6_S10_VALIDAR_SESION_PAG';
 
     ROLLBACK TRANSACTION;
 END TRY
@@ -337,6 +370,11 @@ IF EXISTS (SELECT 1 FROM (VALUES (N'usp_consultar_asistencias_toma_filtrada_pagi
                              WHERE r.name = N'rol_asistencias_runtime' AND p.permission_name = N'EXECUTE' AND p.state = 'G'
                                AND p.major_id = OBJECT_ID(N'dbo.' + v.nombre)))
     THROW 56690, 'TEST FAILED: PAG6_S09_PERMISOS_RUNTIME', 1;
+IF EXISTS (SELECT 1 FROM sys.database_permissions p
+           INNER JOIN sys.database_principals r ON r.principal_id = p.grantee_principal_id
+           WHERE r.name = N'rol_asistencias_runtime' AND p.permission_name = N'EXECUTE'
+             AND p.major_id = OBJECT_ID(N'dbo.usp_validar_consulta_sesion_docente_paginada_interno'))
+    THROW 56691, 'TEST FAILED: PAG6_S09_PERMISOS_RUNTIME (el interno no se concede al runtime)', 1;
 PRINT 'TEST_PASS:PAG6_S09_PERMISOS_RUNTIME';
 GO
 

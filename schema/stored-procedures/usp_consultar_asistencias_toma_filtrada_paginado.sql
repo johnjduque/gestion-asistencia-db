@@ -123,24 +123,18 @@ BEGIN
         LEFT JOIN dbo.uv_razon_causa rc ON rc.id = d.razonCausa
         WHERE t.id = @idTomaDefecto;
 
-        -- PASO 8: Conteos de toda la toma (sin filtro ni busqueda)
+        -- PASO 8: Conteos de toda la toma (sin filtro ni busqueda; COUNT da 0 sin estudiantes, nunca NULL)
         SELECT
             @totalEstudiantes      = COUNT(1),
-            @totalPresentes        = SUM(IIF(b.codigoRazonCausa = N'AN', 1, 0)),
-            @totalAusentes         = SUM(IIF(b.codigoRazonCausa = N'SJC', 1, 0)),
-            @totalExcusas          = SUM(IIF(b.codigoRazonCausa = N'EX', 1, 0)),
-            @totalSinRegistro      = SUM(IIF(b.codigoRazonCausa IS NULL, 1, 0)),
-            @totalMarcadosAlCerrar = SUM(IIF(b.fueMarcadoAlCerrar = 1, 1, 0))
+            @totalPresentes        = COUNT(CASE WHEN b.codigoRazonCausa = N'AN' THEN 1 END),
+            @totalAusentes         = COUNT(CASE WHEN b.codigoRazonCausa = N'SJC' THEN 1 END),
+            @totalExcusas          = COUNT(CASE WHEN b.codigoRazonCausa = N'EX' THEN 1 END),
+            @totalSinRegistro      = COUNT(CASE WHEN b.codigoRazonCausa IS NULL THEN 1 END),
+            @totalMarcadosAlCerrar = COUNT(CASE WHEN b.fueMarcadoAlCerrar = 1 THEN 1 END)
         FROM @Base b;
-        -- Sin estudiantes activos las sumas quedan en NULL: los conteos son 0
-        IF @totalEstudiantes = 0
-        BEGIN
-            SELECT @totalPresentes = 0, @totalAusentes = 0, @totalExcusas = 0, @totalSinRegistro = 0, @totalMarcadosAlCerrar = 0;
-        END
 
-        -- PASO 9: Pagina filtrada (patron con comodines escapados)
-        SET @patron = IIF(NULLIF(TRIM(@busqueda), N'') IS NULL, NULL,
-            CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%'));
+        -- PASO 9: Pagina filtrada (patron con comodines escapados; sin busqueda CONCAT deja '%%', que acepta cualquier nombre)
+        SET @patron = CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%');
         SET @offset = (@numeroPagina - 1) * @tamanoPagina;
         INSERT INTO @Pagina (idEstudiante, nombreCompletoEstudiante, codigoRazonCausa, registradoPorEstudiante, fechaRegistroUtc,
                              esFaltante, fueMarcadoAlCerrar, totalRegistros)
@@ -151,8 +145,7 @@ BEGIN
                OR (@filtro = 'SIN' AND b.codigoRazonCausa IS NULL)
                OR (@filtro = 'POR_VALIDAR' AND b.esFaltante = 1)
                OR (@filtro IN ('AN', 'SJC', 'EX') AND b.codigoRazonCausa = @filtro))
-          AND (@patron IS NULL
-               OR UPPER(b.nombreCompletoEstudiante) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\')
+          AND (UPPER(b.nombreCompletoEstudiante) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\')
         ORDER BY b.nombreCompletoEstudiante ASC, b.idEstudiante ASC
         OFFSET @offset ROWS FETCH NEXT @tamanoPagina ROWS ONLY;
 

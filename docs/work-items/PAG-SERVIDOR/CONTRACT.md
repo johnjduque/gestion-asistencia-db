@@ -72,7 +72,10 @@ Acción masiva: comando con la tupla canónica + `idToma`, `idSesion`, `idGrupo`
 reglas de `usp_registrar_asistencias_toma` (titularidad, ventana al escribir y al confirmar, registro manual, éxito `TOM_010`); los
 estudiantes se eligen con la toma bloqueada. PRESENTES respeta las excusas; FALTANTES solo marca a quien no tiene registro.
 Resumen: las columnas de `usp_consultar_resumen_tomas_sesion` más `estadosTomasJson` (`[{"idToma","codigo"}]` en orden de toma,
-`codigo` NULL sin registro) y `totalRegistros`. Detalle: `idEstudiante`, `documento`, `nombreCompleto`, `codigoRazonCausa` (último
+`codigo` NULL sin registro) y `totalRegistros`; los minutos nunca llegan en NULL (sin asistencia en la sesión: 0 minutos
+clasificados, toda la sesión sin registro y `NO_DISPONIBLE`). Detalle: `idEstudiante`, `documento`, `nombreCompleto`, `codigoRazonCausa` (último
 detalle de la sesión por `fechaRegistroUtc`) y `totalRegistros`.
-Pruebas: `test/test_pag_servidor_lote6.sql` (`PAG6_S01..S09`; todo lo que escribe va en una transacción revertida). Base de la rama:
+Validación compartida del resumen y el detalle: `usp_validar_consulta_sesion_docente_paginada_interno` (titularidad, `PAG_001`,
+desplazamiento y patrón de búsqueda; SonarCloud: duplicación en código nuevo <= 3 %).
+Pruebas: `test/test_pag_servidor_lote6.sql` (`PAG6_S01..S10`; todo lo que escribe va en una transacción revertida). Base de la rama:
 `feat/pag-servidor-lote4` (el lote 5 no tiene cambios de BD; la 111 va después de la 110).

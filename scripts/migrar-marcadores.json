@@ -713,7 +713,8 @@
       { "objeto": "dbo.usp_consultar_asistencias_toma_filtrada_paginado" },
       { "objeto": "dbo.usp_marcar_asistencias_toma_masivo" },
       { "objeto": "dbo.usp_consultar_resumen_tomas_sesion_paginado" },
-      { "objeto": "dbo.usp_consultar_registros_sesion_paginado" }
+      { "objeto": "dbo.usp_consultar_registros_sesion_paginado" },
+      { "objeto": "dbo.usp_validar_consulta_sesion_docente_paginada_interno" }
     ]
   }
 }
