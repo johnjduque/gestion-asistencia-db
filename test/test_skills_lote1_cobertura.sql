@@ -9,7 +9,7 @@ GO
 -- Todo corre dentro de una transaccion revertida, sobre la fixture de asignatura compartida de B2NM.
 --   SKL1_F01_VALIDAR_CORREO              ufn_validar_correo: validos, NULL, vacio, sin arroba, doble arroba, puntos seguidos, espacios
 --   SKL1_F02_VALIDAR_NUMERO              ufn_validar_numero: 6 y 10 digitos validos; NULL, 0, negativo, 5 y 11 digitos invalidos
---   SKL1_F03_VALIDAR_TEXTO               ufn_validar_texto: alfanumerico con espacios valido; NULL, vacio, solo espacios y simbolos invalidos
+--   SKL1_F03_VALIDAR_TEXTO               ufn_validar_texto: alfanumerico con espacios valido; guion/apostrofo internos validos; NULL, vacio, solo espacios y simbolos invalidos
 --   SKL1_F04_IDENTIDAD_USUARIO_JSON      ufn_obtener_identidad_usuario_json: JSON del usuario; usuario inexistente o NULL => NULL
 --   SKL1_F05_PROGRAMAS_AMBITO_EJECUTOR   ufn_programas_ambito_ejecutor: coordinador => su programa; decano => programas de su facultad;
 --                                        docente, inexistente o NULL => 0 filas
@@ -54,7 +54,10 @@ BEGIN TRY
     -- ===================================================================== F03
     IF dbo.ufn_validar_texto(N'Ingenieria de Sistemas 2') <> 1
        OR dbo.ufn_validar_texto(NULL) <> 0 OR dbo.ufn_validar_texto(N'') <> 0 OR dbo.ufn_validar_texto(N'   ') <> 0
-       OR dbo.ufn_validar_texto(N'Sistemas#1') <> 0 OR dbo.ufn_validar_texto(N'a-b') <> 0
+       OR dbo.ufn_validar_texto(N'Sistemas#1') <> 0
+       -- E2E P3 F-08: el guion y el apostrofo se admiten dentro del nombre; no al inicio, al final ni repetidos.
+       OR dbo.ufn_validar_texto(N'Maria-Jose') <> 1 OR dbo.ufn_validar_texto(N'O''Neil') <> 1
+       OR dbo.ufn_validar_texto(N'-ab') <> 0 OR dbo.ufn_validar_texto(N'ab-') <> 0 OR dbo.ufn_validar_texto(N'a--b') <> 0
         THROW 54103, 'TEST FAILED: SKL1_F03_VALIDAR_TEXTO', 1;
     PRINT 'TEST_PASS:SKL1_F03_VALIDAR_TEXTO';
 

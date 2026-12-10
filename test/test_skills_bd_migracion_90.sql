@@ -107,6 +107,15 @@ GO
 GO
 :r $(MIGDIR)/119_e2e_p2_resumen_festivo_up.sql
 GO
+-- E2E P3: schema/ tambien incluye la 120 a la 123; se aplican encima de la 111.
+:r $(MIGDIR)/120_e2e_p3_ambito_coordinador_retiro_up.sql
+GO
+:r $(MIGDIR)/121_e2e_p3_indicadores_nombres_aviso_up.sql
+GO
+:r $(MIGDIR)/122_e2e_p3_auditoria_periodos_censo_up.sql
+GO
+:r $(MIGDIR)/123_e2e_p3_facultades_decano_up.sql
+GO
 -- P4 (identidad): schema/ tambien incluye la 124, la 125 y la 126; se aplican encima de la 111.
 :r $(MIGDIR)/124_ident_reenvio_espera_up.sql
 GO
@@ -136,6 +145,15 @@ GO
 :r $(MIGDIR)/125_ident_token_idempotente_down.sql
 GO
 :r $(MIGDIR)/124_ident_reenvio_espera_down.sql
+GO
+-- E2E P3: primero la 123, la 122, la 121 y la 120.
+:r $(MIGDIR)/123_e2e_p3_facultades_decano_down.sql
+GO
+:r $(MIGDIR)/122_e2e_p3_auditoria_periodos_censo_down.sql
+GO
+:r $(MIGDIR)/121_e2e_p3_indicadores_nombres_aviso_down.sql
+GO
+:r $(MIGDIR)/120_e2e_p3_ambito_coordinador_retiro_down.sql
 GO
 -- E2E P2: primero las 119 a 116.
 :r $(MIGDIR)/119_e2e_p2_resumen_festivo_down.sql
@@ -275,6 +293,15 @@ GO
 :r $(MIGDIR)/118_e2e_p2_revisiones_cancelacion_up.sql
 GO
 :r $(MIGDIR)/119_e2e_p2_resumen_festivo_up.sql
+GO
+-- E2E P3: schema/ tambien incluye la 120 a la 123; se aplican encima de la 111.
+:r $(MIGDIR)/120_e2e_p3_ambito_coordinador_retiro_up.sql
+GO
+:r $(MIGDIR)/121_e2e_p3_indicadores_nombres_aviso_up.sql
+GO
+:r $(MIGDIR)/122_e2e_p3_auditoria_periodos_censo_up.sql
+GO
+:r $(MIGDIR)/123_e2e_p3_facultades_decano_up.sql
 GO
 -- P4 (identidad): schema/ tambien incluye la 124, la 125 y la 126; se aplican encima de la 111.
 :r $(MIGDIR)/124_ident_reenvio_espera_up.sql

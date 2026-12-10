@@ -12,6 +12,7 @@ GO
 -- Destinatarios del aviso de retiro: el ESTUDIANTE retirado, el DOCENTE titular del grupo y el COORDINADOR del
 -- programa (Grupo -> Asignatura -> SemestrePlanEstudio -> PlanEstudio -> Programa.coordinador). Solo el docente
 -- titular obtiene filas (otro ejecutor => 0 filas). No exige matricula activa: se consulta despues del retiro.
+-- E2E P3 F-08: el estudiante retirado y el docente se avisan aunque el estudiante no pertenezca a ningun programa del grupo.
 -- El correo es dato de uso interno del NotificacionPort; el backend no lo expone por HTTP ni lo escribe en logs.
 -- ============================================================================
 -- SKILLS-BD lote 7 (2026-11-26): DECLARE en la cabecera, PASO n, TRY/CATCH de lectura y lecturas por uv_grupo,
@@ -63,24 +64,26 @@ BEGIN
         -- PASO 3: Destinatarios del aviso (estudiante, docente titular y coordinadores de los programas comunes)
         ;WITH contexto AS (
             SELECT g.id AS idGrupo, g.codigo AS codigoGrupo, g.nombre AS nombreGrupo, g.nombreAsignatura AS nombreAsignatura,
-                   d.idUsuario AS usuarioDocente, c.idUsuario AS usuarioCoordinador, e.idUsuario AS usuarioEstudiante
+                   d.idUsuario AS usuarioDocente, e.idUsuario AS usuarioEstudiante, eg.idEstudiante AS idEstudiante
             FROM dbo.uv_grupo g
             INNER JOIN dbo.uv_docente_identidad d     ON d.id = g.idDocente
-            INNER JOIN dbo.uv_grupo_programa gpx      ON gpx.idGrupo = g.id   -- CULM-001 B2NM: vigencia S1
-            INNER JOIN dbo.uv_programa pr             ON pr.id = gpx.idPrograma
-            INNER JOIN dbo.uv_coordinador_identidad c ON c.id = pr.idCoordinador
             INNER JOIN dbo.uv_estudiante_grupo eg     ON eg.idGrupo = g.id AND eg.idEstudiante = @idEstudiante
             INNER JOIN dbo.uv_estudiante_identidad e  ON e.id = eg.idEstudiante
             WHERE g.id = @idGrupo AND d.idUsuario = @idUsuarioDefecto
-              -- CULM-001 B2NM: coordinadores de los programas del estudiante que comparten el grupo
-              AND EXISTS (SELECT 1 FROM dbo.uv_estudiante_programa epx WHERE epx.idEstudiante = eg.idEstudiante AND epx.idPrograma = pr.id)
         ),
         destinatarios AS (
+            -- E2E P3 (Ola 3 F-08): el estudiante retirado y el docente titular se avisan siempre, sea cual sea el programa del estudiante.
             SELECT DISTINCT orden = 1, rolDestinatario = 'ESTUDIANTE', idUsuario = usuarioEstudiante, idGrupo, codigoGrupo, nombreGrupo, nombreAsignatura FROM contexto
             UNION ALL
             SELECT DISTINCT 2, 'DOCENTE', usuarioDocente, idGrupo, codigoGrupo, nombreGrupo, nombreAsignatura FROM contexto
             UNION ALL
-            SELECT DISTINCT 3, 'COORDINADOR', usuarioCoordinador, idGrupo, codigoGrupo, nombreGrupo, nombreAsignatura FROM contexto
+            -- CULM-001 B2NM: coordinadores de los programas del estudiante que comparten el grupo (vigencia S1); ninguno si no hay programa comun
+            SELECT DISTINCT 3, 'COORDINADOR', c.idUsuario, ctx.idGrupo, ctx.codigoGrupo, ctx.nombreGrupo, ctx.nombreAsignatura
+            FROM contexto ctx
+            INNER JOIN dbo.uv_grupo_programa gpx      ON gpx.idGrupo = ctx.idGrupo
+            INNER JOIN dbo.uv_programa pr             ON pr.id = gpx.idPrograma
+            INNER JOIN dbo.uv_coordinador_identidad c ON c.id = pr.idCoordinador
+            WHERE EXISTS (SELECT 1 FROM dbo.uv_estudiante_programa epx WHERE epx.idEstudiante = ctx.idEstudiante AND epx.idPrograma = pr.id)
         )
         SELECT
             rolDestinatario  = CAST(dst.rolDestinatario AS VARCHAR(20)),

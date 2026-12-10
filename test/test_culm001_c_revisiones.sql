@@ -116,6 +116,9 @@ BEGIN TRY
     IF (SELECT estadoResultado FROM #c1d) <> 1 OR (SELECT codigoEstadoNuevo FROM #c1d) <> N'PROPUESTA' OR (SELECT mensajeTecnicoResultado FROM #c1d) NOT LIKE N'%RCN_008%'
        OR (SELECT codigoPerfilResolutor FROM #c1d) <> N'COORDINADOR' OR (SELECT esEscalamiento FROM #c1d) <> 0
         THROW 58129, 'TEST FAILED: C-DB-21 PROPONER -> PROPUESTA a COORDINADOR (RCN_008).', 1;
+    -- E2E P3 N10: la auditoria de la decision la escribe el controlador (@AuditableOperation, patron de las demas operaciones); el SP no duplica el evento.
+    IF EXISTS (SELECT 1 FROM dbo.AuditoriaEvento WHERE correlationId = @c AND action = N'DECIDIR_REVISION_CANCELACION')
+        THROW 58129, 'TEST FAILED: E2E P3 N10 usp_decidir_revision_cancelacion no debe insertar AuditoriaEvento (lo hace el controlador).', 1;
     EXEC #c1_decidir @revEA, N'MANTENER', @mot, @uT, @c;
     IF (SELECT mensajeTecnicoResultado FROM #c1d) NOT LIKE N'%RCN_004%' THROW 58130, 'TEST FAILED: C-DB-24 PROPUESTA + MANTENER -> RCN_004.', 1;
     EXEC #c1_decidir @revEA, N'PROPONER', @mot, @uT, @c;
@@ -183,6 +186,8 @@ BEGIN TRY
     IF NOT EXISTS (SELECT 1 FROM dbo.EstudianteGrupo WHERE id = @egEA AND estado = @estCI)
        OR NOT EXISTS (SELECT 1 FROM dbo.RevisionCancelacion WHERE id = @revEA AND estadoMatriculaAnterior = @estA AND codigoPerfilResolucion = N'COORDINADOR' AND usuarioResolucion = @uCA)
         THROW 58161, 'TEST FAILED: C-DB-26 la matricula debe quedar en CI y la revision registrar el estado anterior y al resolutor.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.AuditoriaEvento WHERE correlationId = @c AND action = N'RESOLVER_REVISION_CANCELACION')
+        THROW 58161, 'TEST FAILED: E2E P3 N10 usp_resolver_revision_cancelacion no debe insertar AuditoriaEvento (lo hace el controlador).', 1;
     IF EXISTS (SELECT 1 FROM dbo.uv_faltantes_toma WHERE idEstudianteGrupo = @egEA)
         THROW 58162, 'TEST FAILED: C-DB-26 EA no debe aparecer en uv_faltantes_toma tras la cancelacion.', 1;
     EXEC #c1_eval @grupoG, @c;

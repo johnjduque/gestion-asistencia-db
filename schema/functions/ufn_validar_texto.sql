@@ -21,7 +21,14 @@ BEGIN
     END
     -- 2. Validaci?n de caracteres permitidos (Incluye n?meros 0-9)
     -- Si encuentra algo que NO sea letras, n?meros, tildes o espacios, devuelve 0
-    ELSE IF PATINDEX('%[^A-Za-zaeiouaeiouuu0-9 ]%', @p_texto) > 0
+    ELSE IF PATINDEX('%[^A-Za-zaeiouaeiouuu0-9 ''-]%', REPLACE(@p_texto, NCHAR(8217), N'''')) > 0
+    BEGIN
+        SET @resultado = 0;
+    END
+    -- E2E P3 (Ola 2 F-08 / V2B-073): el guion y el apostrofo (recto o tipografico) se admiten dentro del nombre ('Maria-Jose',
+    -- 'O''Neil'), como en el cliente y el servicio web; no al inicio ni al final ni pegados a otro separador o espacio.
+    ELSE IF REPLACE(@p_texto, NCHAR(8217), N'''') LIKE N'[-'']%' OR REPLACE(@p_texto, NCHAR(8217), N'''') LIKE N'%[-'']'
+         OR REPLACE(@p_texto, NCHAR(8217), N'''') LIKE N'%[-''][-'' ]%' OR REPLACE(@p_texto, NCHAR(8217), N'''') LIKE N'%[ ][-'']%'
     BEGIN
         SET @resultado = 0;
     END

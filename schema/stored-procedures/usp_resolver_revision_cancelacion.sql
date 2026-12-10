@@ -19,6 +19,7 @@ GO
 -- SKILLS-BD lote 11 (2026-11-26): PASO n, IF con BEGIN/END, IIF en lugar de ISNULL y lecturas sin bloqueo por vistas uv_* (antes,
 -- las tablas). Las lecturas con UPDLOCK, HOLDLOCK (RevisionCancelacion, EstudianteGrupo) y las escrituras siguen en las tablas.
 -- Mismo resultado.
+-- E2E P3 N10: sin INSERT en AuditoriaEvento; la auditoria de la resolucion la registra el controlador (@AuditableOperation RESOLVER_REVISION_CANCELACION), como las demas operaciones; antes quedaba doble.
 CREATE OR ALTER PROCEDURE [dbo].[usp_resolver_revision_cancelacion]
 (
     @idRevision        UNIQUEIDENTIFIER,
@@ -225,14 +226,6 @@ BEGIN
                             VALUES (NEWID(), @idRevisionDefecto, @idEstadoActual, @idEstadoDestino, @decision, @motivoLimpio, @idUsuarioEjecutorDefecto, @perfilEjecutor,
                                     @perfilEjecutor, @porcentaje, @ahora, @idCorrelacionDefecto);
 
-                            INSERT INTO dbo.AuditoriaEvento (id, occurredAt, actorId, actorType, action, resourceType, resourceId, result, correlationId, httpMethod, path, httpStatus, metadata)
-                            VALUES (NEWID(), SYSDATETIMEOFFSET(), CAST(@idUsuarioEjecutorDefecto AS NVARCHAR(120)), 'USER', 'RESOLVER_REVISION_CANCELACION', 'RevisionCancelacion',
-                                    CONVERT(NVARCHAR(36), @idRevisionDefecto), 'SUCCESS', @idCorrelacionDefecto, 'PATCH',
-                                    N'/api/v1/coordinador/revisiones-cancelacion/{revisionId}', 200,
-                                    (SELECT estadoAnterior = @codigoEstadoActual, estadoNuevo = @codigoEstadoDestino, decision = @decision, motivo = @motivoLimpio,
-                                            porcentajeInasistencia = @porcentaje, perfilResolutor = @perfilEjecutor,
-                                            matriculaAnterior = IIF(@cambioMatricula = 1, @codigoInscrita, NULL), matriculaNueva = IIF(@cambioMatricula = 1, @codigoCancelada, NULL)
-                                     FOR JSON PATH, WITHOUT_ARRAY_WRAPPER));
                             SELECT @codigoMensajeOk = @codigoMensajeTransicion, @p1ok = CONVERT(NVARCHAR(36), @idRevisionDefecto), @p2ok = CONVERT(NVARCHAR(36), @idEstudianteGrupo);
                         END
                     END

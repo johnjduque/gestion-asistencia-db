@@ -44,6 +44,7 @@ USING (VALUES
     -- Parámetros de Control de Asistencia y Tolerancia
     ('ASISTENCIA', 'TOLERANCIA_MINUTOS', '15', 'INT', '15'),
     ('ASISTENCIA', 'MARGEN_RETARDO_MINUTOS', '0', 'INT', '0'),
+    ('ASISTENCIA', 'AVISO_CIERRE_MINUTOS', '0', 'INT', '0'), -- E2E P3 decision 3A: espera tras el fin de la sesion antes de avisar falta o sesion sin toma
     ('ASISTENCIA', 'DIAS_LIMITE_JUSTIFICACION', '5', 'INT', '5'),
     ('ASISTENCIA', 'UMBRAL_ALERTA_ADVERTENCIA', '15', 'DECIMAL', '15'),
     ('ASISTENCIA', 'UMBRAL_ALERTA_PERDIDA', '20', 'DECIMAL', '20'),
