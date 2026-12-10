@@ -192,7 +192,7 @@ BEGIN TRY
     VALUES (@perAct, @inst, N'P3 BD periodo vigente', 99993, @iniAct, DATEADD(DAY, 111, @iniAct), YEAR(@iniAct));
     UPDATE dbo.Grupo SET periodoAcademico = @perAct, programaResponsable = @progA WHERE id = @grupoG;   -- responsable = A (coordinador CA)
     DECLARE @dia DATE = DATEADD(DAY, 17, @iniAct);
-    DECLARE @i1 DATETIME2 = CAST(DATEADD(HOUR, 5, CAST(@dia AS DATETIME2)) AT TIME ZONE @tz AT TIME ZONE 'UTC' AS DATETIME2);
+    DECLARE @i1 DATETIME2 = CAST(DATEADD(HOUR, 12, CAST(@dia AS DATETIME2)) AT TIME ZONE @tz AT TIME ZONE 'UTC' AS DATETIME2);
     DECLARE @i2 DATETIME2 = DATEADD(DAY, 1, @i1), @i3 DATETIME2 = DATEADD(DAY, 2, @i1);
     DECLARE @e1 DATETIME2 = DATEADD(HOUR, 2, @i1), @e2 DATETIME2 = DATEADD(HOUR, 2, @i2), @e3 DATETIME2 = DATEADD(HOUR, 2, @i3);
     TRUNCATE TABLE #r;
@@ -214,7 +214,7 @@ BEGIN TRY
        OR NOT EXISTS (SELECT 1 FROM dbo.Sesion WHERE id = @sApr AND numero = 1)
         THROW 55051, 'TEST FAILED: P3_BD_05 numeroSemana de una sesion manual debe ser la semana del periodo (3), no su numero de orden.', 1;
     -- una sesion lejana (dia 100 => semana 15) con numero de orden 4
-    DECLARE @iL DATETIME2 = CAST(DATEADD(HOUR, 5, CAST(DATEADD(DAY, 100, @iniAct) AS DATETIME2)) AT TIME ZONE @tz AT TIME ZONE 'UTC' AS DATETIME2);
+    DECLARE @iL DATETIME2 = CAST(DATEADD(HOUR, 12, CAST(DATEADD(DAY, 100, @iniAct) AS DATETIME2)) AT TIME ZONE @tz AT TIME ZONE 'UTC' AS DATETIME2);
     DECLARE @eL DATETIME2 = DATEADD(HOUR, 2, @iL);
     TRUNCATE TABLE #r;
     INSERT #r EXEC dbo.usp_crear_sesion_v2 @idGrupo = @grupoG, @nombre = N'P3 lejana', @fechaHoraInicio = @iL, @fechaHoraFin = @eL, @idCorrelacion = @c, @idUsuarioEjecutor = @uT;

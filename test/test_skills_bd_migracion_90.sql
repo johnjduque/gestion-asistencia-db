@@ -98,6 +98,15 @@ GO
 -- PAG-SERVIDOR lote 6: schema/ tambien incluye la 111; se aplica encima de la 110.
 :r $(MIGDIR)/111_pag_servidor_lote6_up.sql
 GO
+-- E2E P2: schema/ tambien incluye las 116 a 119 (sesiones, tomas, reclamos, revisiones y resumen); se aplican encima de la 111.
+:r $(MIGDIR)/116_e2e_p2_sesiones_tomas_up.sql
+GO
+:r $(MIGDIR)/117_e2e_p2_reclamos_up.sql
+GO
+:r $(MIGDIR)/118_e2e_p2_revisiones_cancelacion_up.sql
+GO
+:r $(MIGDIR)/119_e2e_p2_resumen_festivo_up.sql
+GO
 -- P4 (identidad): schema/ tambien incluye la 124, la 125 y la 126; se aplican encima de la 111.
 :r $(MIGDIR)/124_ident_reenvio_espera_up.sql
 GO
@@ -127,6 +136,15 @@ GO
 :r $(MIGDIR)/125_ident_token_idempotente_down.sql
 GO
 :r $(MIGDIR)/124_ident_reenvio_espera_down.sql
+GO
+-- E2E P2: primero las 119 a 116.
+:r $(MIGDIR)/119_e2e_p2_resumen_festivo_down.sql
+GO
+:r $(MIGDIR)/118_e2e_p2_revisiones_cancelacion_down.sql
+GO
+:r $(MIGDIR)/117_e2e_p2_reclamos_down.sql
+GO
+:r $(MIGDIR)/116_e2e_p2_sesiones_tomas_down.sql
 GO
 -- PAG-SERVIDOR lote 6: primero la 111.
 :r $(MIGDIR)/111_pag_servidor_lote6_down.sql
@@ -248,6 +266,15 @@ GO
 GO
 -- PAG-SERVIDOR lote 6: schema/ tambien incluye la 111; se aplica encima de la 110.
 :r $(MIGDIR)/111_pag_servidor_lote6_up.sql
+GO
+-- E2E P2: schema/ tambien incluye las 116 a 119 (sesiones, tomas, reclamos, revisiones y resumen); se aplican encima de la 111.
+:r $(MIGDIR)/116_e2e_p2_sesiones_tomas_up.sql
+GO
+:r $(MIGDIR)/117_e2e_p2_reclamos_up.sql
+GO
+:r $(MIGDIR)/118_e2e_p2_revisiones_cancelacion_up.sql
+GO
+:r $(MIGDIR)/119_e2e_p2_resumen_festivo_up.sql
 GO
 -- P4 (identidad): schema/ tambien incluye la 124, la 125 y la 126; se aplican encima de la 111.
 :r $(MIGDIR)/124_ident_reenvio_espera_up.sql

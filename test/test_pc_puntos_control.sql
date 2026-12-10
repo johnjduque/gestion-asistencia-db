@@ -405,9 +405,18 @@ BEGIN TRY
     -- PC_REC_07: reclamo de la sesion (v3, legado): aprobar como PRESENTE da REV_029; como EX conserva SES-04 (todos los SJC a EX)
     -- --------------------------------------------------------------------------------------------------------
     SET @corr = NEWID();
+    -- E2E P2 (V2B-158, migracion 117): una sesion con tomas ya no admite un reclamo sin toma (REV_030). Un reclamo legado sin toma solo existe si
+    -- se radico antes de la regla: la prueba lo simula quitando la toma de una solicitud radicada por toma (la tabla es suya dentro de la transaccion).
     INSERT INTO #ptc3 EXEC dbo.usp_radicar_solicitud_revision_asistencia_v3 @idEstudiante = @e2, @idSesion = @sRec, @categoria = N'CAL',
         @justificacion = N'Reclamo de la sesion', @idsArchivoSoporte = NULL, @idCorrelacion = @corr, @idUsuarioEjecutor = @uE2;
-    DECLARE @solLegado UNIQUEIDENTIFIER = (SELECT idSolicitudRevision FROM #ptc3 WHERE estado = 1);
+    IF NOT EXISTS (SELECT 1 FROM #ptc3 WHERE estado = 0 AND mt LIKE N'DBCODE=REV[_]030|%')
+        THROW 58189, 'TEST FAILED PC_REC_07: un reclamo sin toma sobre una sesion con tomas debe responder REV_030.', 1;
+    TRUNCATE TABLE #ptc3;
+    INSERT INTO #ptc4 EXEC dbo.usp_radicar_solicitud_revision_asistencia_v4 @idEstudiante = @e2, @idSesion = @sRec, @idToma = @r2, @categoria = N'CAL',
+        @justificacion = N'Reclamo de la sesion', @idsArchivoSoporte = NULL, @idCorrelacion = @corr, @idUsuarioEjecutor = @uE2;
+    DECLARE @solLegado UNIQUEIDENTIFIER = (SELECT idSolicitudRevision FROM #ptc4 WHERE estado = 1);
+    TRUNCATE TABLE #ptc4;
+    UPDATE dbo.SolicitudRevisionAsistencia SET toma = NULL WHERE id = @solLegado;
     INSERT INTO #ptcK EXEC dbo.usp_resolver_solicitud_revision_asistencia @idSolicitud = @solLegado, @idDocente = @d, @accion = N'APROBADA',
         @respuestaDocente = N'Presente', @idCorrelacion = @corr, @idUsuarioEjecutor = @uD, @codigoResultadoAprobacion = N'AN';
     IF @solLegado IS NULL OR NOT EXISTS (SELECT 1 FROM #ptcK WHERE estado = 0 AND mt LIKE N'DBCODE=REV[_]029|%')
