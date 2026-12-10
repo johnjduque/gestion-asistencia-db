@@ -715,6 +715,12 @@
       { "objeto": "dbo.usp_consultar_resumen_tomas_sesion_paginado" },
       { "objeto": "dbo.usp_consultar_registros_sesion_paginado" },
       { "objeto": "dbo.usp_validar_consulta_sesion_docente_paginada_interno" }
+    ],
+    "124_ident_reenvio_espera": [
+      { "objeto": "dbo.ufn_obtener_ultimo_envio_enlace_usuario" }
+    ],
+    "125_ident_token_idempotente": [
+      { "objeto": "dbo.usp_emitir_token_verificacion_correo", "contiene": "TD-126: el mismo hash ya registrado" }
     ]
   }
 }

@@ -249,6 +249,24 @@ BEGIN TRY
         THROW 55047, 'TEST FAILED DB-T03: no debio crear ninguna fila para un correo verificado.', 1;
     PRINT 'TEST_PASS:DB-T03';
 
+    PRINT '-> DB-T04: TD-126 la re-emision del mismo hash es idempotente y un hash obsoleto se rechaza (VCE_002)';
+    DELETE FROM #r;
+    INSERT INTO #r EXEC dbo.usp_emitir_token_verificacion_correo @idUsuario = @usuarioNuevo, @tokenHash = @h2, @idCorrelacion = @corr;
+    IF (SELECT COUNT(*) FROM #r WHERE estadoResultado = 1) <> 1
+        THROW 55048, 'TEST FAILED DB-T04: repetir el mismo hash vigente debio ser exitoso.', 1;
+    IF (SELECT COUNT(*) FROM dbo.TokenVerificacionCorreo WHERE tokenHash = @h2) <> 1
+        THROW 55049, 'TEST FAILED DB-T04: repetir el mismo hash no debe duplicar la fila.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.TokenVerificacionCorreo WHERE tokenHash = @h2 AND fechaRevocacionUtc IS NULL AND fechaUsoUtc IS NULL)
+        THROW 55063, 'TEST FAILED DB-T04: repetir el mismo hash no debe revocar el token vigente.', 1;
+    DELETE FROM #r;
+    INSERT INTO #r EXEC dbo.usp_emitir_token_verificacion_correo @idUsuario = @usuarioNuevo, @tokenHash = @h1, @idCorrelacion = @corr;
+    EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'VCE_002', @mensajeUsuarioResultado = @msgU OUTPUT, @mensajeTecnicoResultado = @msgT OUTPUT;
+    IF (SELECT COUNT(*) FROM #r WHERE estadoResultado = 0 AND mensajeUsuarioResultado = @msgU) <> 1
+        THROW 55064, 'TEST FAILED DB-T04: un hash ya revocado debio responder VCE_002 con estado 0.', 1;
+    IF NOT EXISTS (SELECT 1 FROM dbo.TokenVerificacionCorreo WHERE tokenHash = @h2 AND fechaRevocacionUtc IS NULL AND fechaUsoUtc IS NULL)
+        THROW 55065, 'TEST FAILED DB-T04: el rechazo no debe tocar el token vigente.', 1;
+    PRINT 'TEST_PASS:DB-T04';
+
     -- =========================================================================
     -- DB-V01 / DB-V02: consulta del token (no consume; uniforme ante invalidos)
     -- =========================================================================
@@ -389,6 +407,31 @@ BEGIN TRY
     IF @capturado NOT LIKE N'%DBCODE=VCE_003%'
         THROW 55074, 'TEST FAILED DB-R03: un reenvio inmediato debio recibir VCE_003.', 1;
     PRINT 'TEST_PASS:DB-R03';
+
+    PRINT '-> DB-R04: V2B-126 el aviso ya encolado (aun sin token emitido) tambien cuenta para la espera minima (VCE_003)';
+    DELETE FROM dbo.TokenVerificacionCorreo WHERE usuario = @usuarioReenvio;
+    DELETE FROM #reenvio;
+    INSERT INTO #reenvio EXEC dbo.usp_consultar_reenvio_verificacion_correo
+        @idGrupo = @grupo, @idEstudiante = @estudianteReenvio, @idUsuarioEjecutor = @userTitular, @idCorrelacion = @corr;
+    IF (SELECT COUNT(*) FROM #reenvio WHERE idUsuario = @usuarioReenvio) <> 1
+        THROW 55076, 'TEST FAILED DB-R04: sin token ni aviso encolado el reenvio debio proceder.', 1;
+    INSERT INTO dbo.NotificacionSaliente (id, tipo, destinatarios, idEstado, creadoEn)
+    SELECT NEWID(), 'VERIFICACION_CORREO',
+           CONCAT('[{"rol":"ESTUDIANTE","idUsuario":"', CONVERT(VARCHAR(36), @usuarioReenvio), '"}]'),
+           e.id, SYSDATETIMEOFFSET()
+    FROM (SELECT TOP (1) id FROM dbo.uv_estado_notificacion ORDER BY id) e;
+    SET @capturado = N'';
+    BEGIN TRY
+        DELETE FROM #reenvio;
+        INSERT INTO #reenvio EXEC dbo.usp_consultar_reenvio_verificacion_correo
+            @idGrupo = @grupo, @idEstudiante = @estudianteReenvio, @idUsuarioEjecutor = @userTitular, @idCorrelacion = @corr;
+    END TRY
+    BEGIN CATCH
+        SET @capturado = ERROR_MESSAGE();
+    END CATCH
+    IF @capturado NOT LIKE N'%DBCODE=VCE_003%'
+        THROW 55077, 'TEST FAILED DB-R04: un aviso encolado sin entregar debio bloquear el reenvio con VCE_003.', 1;
+    PRINT 'TEST_PASS:DB-R04';
 
     PRINT '-> DB-R02: reenvio a un correo ya verificado (VCE_005)';
     UPDATE dbo.Usuario SET correoConfirmado = 1 WHERE id = @usuarioReenvio;
