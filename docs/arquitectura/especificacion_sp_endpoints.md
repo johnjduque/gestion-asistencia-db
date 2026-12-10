@@ -7,10 +7,10 @@
 
 ## Convenciones
 
-- **SP Orquestador (`usp_*`)**: Procedimiento expuesto al Backend vía `SimpleJdbcCall` o `JdbcTemplate.queryForMap`. Retorna siempre el bloque unificado `(idCorrelacion, mensajeUsuarioResultado, mensajeTecnicoResultado, estadoResultado)`.
+- **SP Orquestador (`usp_*`)**: Procedimiento expuesto al Backend a través de un `*JpaRepository` (Spring Data JPA; el backend ya no usa `JdbcTemplate` ni `SimpleJdbcCall`). Retorna siempre el bloque unificado `(idCorrelacion, mensajeUsuarioResultado, mensajeTecnicoResultado, estadoResultado)`.
 - **SP Interno (`usp_*_interno`)**: Procedimiento invocado exclusivamente por orquestadores. Recibe/retorna parámetros `OUTPUT`. **Nunca** invocado directamente desde Spring Boot.
-- **Operación Simple**: Mutación de 1 entidad/1 campo sin lógica multientidad → se ejecuta con `JdbcTemplate` parametrizado en el `*RepositorySqlServerAdapter` del Backend, **sin SP**.
-- **Lectura/Consulta**: Se ejecuta contra vistas (`uv_*`) desde el Backend con `NamedParameterJdbcTemplate` y paginación nativa `OFFSET/FETCH`. **Sin SP**.
+- **Operación Simple** (histórica, ver el aviso del módulo «Operaciones Simples sin SP»): hoy las escrituras van siempre por SP; ya no hay `JdbcTemplate` ni `*RepositorySqlServerAdapter` en el Backend.
+- **Lectura/Consulta**: Se ejecuta contra vistas (`uv_*`) de solo lectura desde un `*JpaRepository` del Backend, o con un SP de consulta `usp_consultar_*` que invoca la vista y pagina con `OFFSET/FETCH`.
 
 ---
 
@@ -396,7 +396,7 @@
 | `Usuario`, `Decano`, `Facultad` | Designar decano y adscribirlo a facultad | `usp_crear_decano` | `POST /api/v1/admin/decanos` | `ADMINISTRADOR` | Busca o crea el `Usuario` vía `usp_sincronizar_usuario_interno`. Crea el registro `Decano` si no existe. Actualiza `Facultad.decano`. Transacción atómica. |
 | `Usuario`, `Coordinador`, `Programa` | Designar coordinador y adscribirlo a programa | `usp_crear_coordinador` | `POST /api/v1/decano/coordinadores` | `DECANO` (de la facultad del programa) | Busca o crea el `Usuario` vía `usp_sincronizar_usuario_interno`. Crea el registro `Coordinador` si no existe. Valida que el programa exista. Actualiza `Programa.coordinador`. Transacción atómica. |
 | `Usuario` | Sincronizar usuario institucional | `usp_sincronizar_usuario_interno` | — *(interno, invocado por otros SPs)* | — (interno) | Valida tipo de identificación. Valida unicidad de correo y número de documento. Inserta o actualiza `Usuario`. Invoca: `usp_validar_tipo_identificacion_exista_por_id_interno`, `usp_validar_unicidad_usuario_interno`. |
-| `Usuario` | Activar/Desactivar usuario | — *(Operación simple: Backend)* | `PATCH /api/v1/admin/decanos/{id}/toggle`, `PATCH /api/v1/decano/coordinadores/{id}/estado`, `PATCH /api/v1/coordinador/docentes/{id}/estado` | `ADMINISTRADOR`, `DECANO`, `COORDINADOR` (según ámbito) | `UPDATE dbo.Usuario SET estado = IIF(estado = 1, 0, 1) WHERE id = ?`. Operación simple ejecutada directamente en el `*RepositorySqlServerAdapter` del Backend. Sin SP. |
+| `Usuario` | Activar/Desactivar usuario | — *(Operación simple: Backend)* | `PATCH /api/v1/admin/decanos/{id}/toggle`, `PATCH /api/v1/decano/coordinadores/{id}/estado`, `PATCH /api/v1/coordinador/docentes/{id}/estado` | `ADMINISTRADOR`, `DECANO`, `COORDINADOR` (según ámbito) | `UPDATE dbo.Usuario SET estado = IIF(estado = 1, 0, 1) WHERE id = ?`. Histórico: hoy lo hacen `usp_cambiar_estado_decano`, `usp_cambiar_estado_coordinador` y `usp_cambiar_estado_docente_programa` (ver el aviso del módulo). |
 
 ## Módulo: Gestión Académica (Grupos, Asignaturas, Planes de Estudio)
 
@@ -417,8 +417,8 @@
 
 ## Módulo: Operaciones Simples sin SP (Backend Directo)
 
-> [!TIP]
-> Estas operaciones se ejecutan con `JdbcTemplate` parametrizado en los `*RepositorySqlServerAdapter` del Backend, **sin procedimiento almacenado**, porque son mutaciones de 1 tabla / 1-2 campos sin lógica multientidad.
+> [!WARNING]
+> Módulo histórico (aviso 2026-12-10). Las filas de esta sección describen el diseño original, en que estas mutaciones iban directo desde el Backend. Hoy el Backend es solo JPA (`*JpaRepository`) y las escrituras van siempre por SP: por ejemplo `usp_crear_facultad`, `usp_actualizar_facultad`, `usp_cambiar_estado_facultad`, `usp_cambiar_estado_decano`, `usp_cambiar_estado_coordinador` y `usp_cambiar_estado_docente_programa`. Las filas no son la referencia vigente: para cada operación consulte el SP real en `schema/stored-procedures/` y el adaptador `*JpaRepository` que lo invoca.
 
 | Tabla | Transacción / Acción de Negocio | Procedimiento Almacenado (BD) | Método del Controlador (Backend) | Rol / Permiso Requerido | Descripción del procedimiento |
 |:---|:---|:---|:---|:---|:---|
@@ -441,7 +441,7 @@
 ## Módulo: Consultas y Lecturas (Sin SP — Vistas `uv_*`)
 
 > [!NOTE]
-> Todas las lecturas se ejecutan directamente sobre las vistas relacionales `uv_*` (**67** en `schema/views` al 2026-11-05) desde los adaptadores secundarios de Spring Boot con `NamedParameterJdbcTemplate` y paginación nativa `OFFSET / FETCH`. No requieren procedimientos almacenados.
+> Las lecturas se ejecutan sobre las vistas relacionales `uv_*` (el conteo vigente está en `schema/views`) desde los adaptadores secundarios `*JpaRepository` de Spring Boot, o por un SP de consulta `usp_consultar_*` que las invoca con paginación `OFFSET / FETCH`.
 
 | Vista | Consulta / Acción | Método del Controlador (Backend) | Rol / Permiso Requerido |
 |:---|:---|:---|:---|
@@ -500,7 +500,7 @@
 | `usp_validar_usuario_existe_por_id_interno` | Validación | Valida existencia del usuario por ID | Reutilizable |
 | `usp_sincronizar_usuario_interno` | Persistencia | Crea o actualiza registro en `Usuario` | `usp_crear_decano`, `usp_crear_coordinador` |
 | `usp_sincronizar_asistencia_estudiante_interno` | Persistencia | Inserta/actualiza `Asistencia` + `DetalleAsistencia` resolviendo una `RazonCausa` existente (catálogo cerrado, `RC_001` si no existe; alias legacy `A→AN`, `F→SJC` solo internos) | `usp_registrar_asistencia*`, `usp_registrar_asistencias_sesion` |
-| `usp_sincronizar_docente_interno` | Persistencia | Crea registro `Docente` desde `Usuario` existente | `DocenteRepositorySqlServerAdapter` |
+| `usp_sincronizar_docente_interno` | Persistencia | Crea registro `Docente` desde `Usuario` existente | `DocenteProgramaJpaRepository` |
 | `usp_sincronizar_estudiante_interno` | Persistencia | Crea registro `Estudiante` desde `Usuario` existente | Orquestadores de registro estudiantil |
 | `usp_obtener_mensaje_catalogo` | Mensajería | Traduce códigos de catálogo a mensajes para usuario/técnico; tipo, severidad y `@estadoResultado` (SKILLS-BD lote 3) son OUTPUT opcionales | Todos los SPs |
 
