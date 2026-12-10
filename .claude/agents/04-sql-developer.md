@@ -42,50 +42,64 @@ END;
 ```
 
 ### 2. Procedimiento Público / Fachada (`usp_<nombre>.sql`)
+Plantilla resumida; el detalle vigente está en `.agents/skills/procedimientos-externos-condiciones` y en `AGENTS.md` (plantilla de ROLLBACK, decisión 11A). La fachada devuelve la tupla `idCorrelacion, mensajeUsuarioResultado, mensajeTecnicoResultado, estadoResultado`, con mensajes del catálogo y sin `ISNULL`, `COALESCE` ni `IIF` (decisión 2026-12-10, tema 10B).
 ```sql
 CREATE OR ALTER PROCEDURE dbo.usp_<nombre>
+    @idCorrelacion UNIQUEIDENTIFIER = NULL,
     @Parametro1 INT,
-    @Parametro2 NVARCHAR(100),
-    @CodigoMensaje NVARCHAR(50) OUTPUT,
-    @Mensaje NVARCHAR(500) OUTPUT,
-    @IdGenerado INT OUTPUT
+    @Parametro2 NVARCHAR(100)
 AS
+    DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
+    DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
+    DECLARE @estadoResultado BIT = 1;
+    DECLARE @transaccionPropia BIT = 0;
+    DECLARE @idGenerado INT;
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    -- Validaciones de entrada previas
-    IF (@Parametro1 IS NULL OR @Parametro1 <= 0)
-    BEGIN
-        SELECT @CodigoMensaje = 'ERROR_PARAMETRO_INVALIDO',
-               @Mensaje = 'El parámetro especificado no es válido.';
-        RETURN;
-    END;
-
     BEGIN TRY
-        BEGIN TRANSACTION;
+        -- PASO 1: validaciones de entrada (los mensajes salen de usp_obtener_mensaje_catalogo)
+        -- PASO 2: transaccion propia o savepoint
+        IF @@TRANCOUNT = 0
+        BEGIN
+            BEGIN TRANSACTION;
+            SET @transaccionPropia = 1;
+        END
+        ELSE
+        BEGIN
+            SAVE TRANSACTION sp_<nombre>;
+        END;
 
-        -- Invocación al interno
+        -- PASO 3: invocacion al interno
         EXEC dbo.usp_<nombre>_interno
             @Parametro1 = @Parametro1,
             @Parametro2 = @Parametro2,
-            @IdGenerado = @IdGenerado OUTPUT;
+            @IdGenerado = @idGenerado OUTPUT;
 
-        SELECT @CodigoMensaje = 'EXITO_OPERACION',
-               @Mensaje = 'Operación completada exitosamente.';
-
-        COMMIT TRANSACTION;
+        IF @transaccionPropia = 1
+        BEGIN
+            COMMIT TRANSACTION;
+        END;
     END TRY
     BEGIN CATCH
-        IF (XACT_STATE() <> 0)
+        -- Con transaccion propia revierte; con la del llamador no confirma ni revierte (el llamador decide)
+        IF @@TRANCOUNT > 0 AND @transaccionPropia = 1
+        BEGIN
             ROLLBACK TRANSACTION;
-
-        SELECT @CodigoMensaje = 'ERROR_TRANSACCION',
-               @Mensaje = ERROR_MESSAGE();
-        THROW;
+        END;
+        -- SYS_001 con dbo.usp_obtener_mensaje_catalogo y dbo.ufn_obtener_detalle_error(@idCorrelacion)
+        SET @estadoResultado = 0;
     END CATCH;
+
+    SELECT
+        idCorrelacion           = @idCorrelacion,
+        mensajeUsuarioResultado = @mensajeUsuarioResultado,
+        mensajeTecnicoResultado = @mensajeTecnicoResultado,
+        estadoResultado         = @estadoResultado;
 END;
 ```
+Si el SP siempre abre su propia transaccion (sin savepoint), el CATCH usa `IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;`.
 
 ---
 

@@ -8,7 +8,7 @@ last-reviewed: 2026-11-26
 
 # Excepciones justificadas a los skills de BD
 
-Los skills de `.agents/skills/` recogen las reglas de organización del código de la BD acordadas con el asesor, y **no se modifican**. El código las cumple. Este documento lista los únicos casos en que el código no puede cumplirlas sin romper el funcionamiento de la app o sin cambiar el backend. Para cada caso se da la razón técnica y la condición que lo acota.
+Los skills de `.agents/skills/` recogen las reglas de organización del código de la BD acordadas con el asesor, y se modifican solo por decisión del equipo o por una auditoría documentada (la auditoría documental del 2026-12-08 y las decisiones del 2026-12-10 ya ajustaron algunas). El código las cumple. Este documento lista los únicos casos en que el código no puede cumplirlas sin romper el funcionamiento de la app o sin cambiar el backend. Para cada caso se da la razón técnica y la condición que lo acota.
 
 Origen: auditoría y plan por lotes del 2026-11-25. Las decisiones son de John (2026-11-25, D1 a D7).
 
@@ -68,7 +68,7 @@ Origen: auditoría y plan por lotes del 2026-11-25. Las decisiones son de John (
 
 ## E5. `XACT_ABORT ON` en el patrón de savepoint
 
-**Regla afectada:** `procedimientos-externos-condiciones`, REC4 §4 (el patrón savepoint no lleva `XACT_ABORT`).
+**Regla afectada:** `procedimientos-externos-condiciones`, REC4 §4. Ya está alineada con las decisiones 11A y 12A: el patrón savepoint también lleva `SET XACT_ABORT ON`, y las únicas excepciones sin `XACT_ABORT` son las cuatro de la lista de abajo. Este caso se conserva como registro del porqué.
 
 **Por qué:** 73 SP que escriben combinan `SAVE TRANSACTION` con `XACT_ABORT ON`, y la auditoría del 2026-11-22 (M-6) lo extendió a propósito. Quitarlo cambia cómo se comportan ante errores, con riesgo de dejar transacciones abiertas.
 
