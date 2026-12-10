@@ -12,7 +12,7 @@ Responsable del análisis conceptual, arquitectónico y de impacto para cualquie
 1. [`AGENTS.md`](../../AGENTS.md) — Gobernanza general y precedencia.
 2. [`docs/contracts/DB_BASELINE_CONTRACT.md`](../../docs/contracts/DB_BASELINE_CONTRACT.md) — Verificar si los objetos a tocar están congelados.
 3. [`docs/modelos/ModeloEntidadRelacion.md`](../../docs/modelos/ModeloEntidadRelacion.md) — Modelo entidad-relación del sistema.
-4. [`docs/arquitectura/backend_specification.md`](../../docs/arquitectura/backend_specification.md) — Especificación de negocio y entidades.
+4. [`docs/arquitectura/especificacion_sp_endpoints.md`](../../docs/arquitectura/especificacion_sp_endpoints.md) — Mapeo SP/endpoints y reglas de negocio vigentes.
 5. [`docs/arquitectura/transaccion-procedimiento.md`](../../docs/arquitectura/transaccion-procedimiento.md) — Patrones canónicos de procedimientos.
 
 ---

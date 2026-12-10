@@ -1,3 +1,5 @@
+> Histórico (2026-12-10). Vigente: [DOCUMENTACION_PROCEDIMIENTOS_PUBLICOS.md](../arquitectura/DOCUMENTACION_PROCEDIMIENTOS_PUBLICOS.md)
+
 # Documentación Técnica de Arquitectura: Procedimientos Almacenados Orquestadores / Públicos (Sin sufijo `_interno`)
 
 ## Generalidades del Estándar Canónico Corporativo
