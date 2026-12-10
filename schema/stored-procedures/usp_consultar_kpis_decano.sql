@@ -20,6 +20,8 @@ GO
 -- ============================================================================
 -- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera (los que dependen del ambito resuelto se asignan con SET en su paso) y
 -- TRY/CATCH de lectura que relanza. Mismas consultas y mismas pistas de consulta. Mismo resultado.
+-- E2E P3 N9: las personas, sesiones y faltas se ligan a la facultad por los programas del GRUPO (como el aforo), no por EstudiantePrograma: una matricula
+-- activa de un estudiante sin vinculo al programa contaba en el aforo (3/30) pero no en 'estudiantes con matricula activa' (0).
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_kpis_decano]
 (
     @idUsuarioEjecutor  UNIQUEIDENTIFIER,
@@ -63,7 +65,7 @@ BEGIN
                     SELECT  r.idEstudiante,
                             peor = MAX(CASE r.codigoPermanencia WHEN N'PERDIDA' THEN 3 WHEN N'RIESGO' THEN 2 ELSE 1 END)
                     FROM    dbo.uv_resumen_asistencia_estudiante_grupo r
-                    WHERE   EXISTS (SELECT 1 FROM dbo.uv_estudiante_grupo_programa egp INNER JOIN dbo.uv_programa p ON p.id = egp.idPrograma WHERE egp.id = r.idEstudianteGrupo AND p.idFacultad = @idFacultad) AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante IN (N'A', @codigoFinalizada)
+                    WHERE   EXISTS (SELECT 1 FROM dbo.uv_grupo_programa gp INNER JOIN dbo.uv_programa p ON p.id = gp.idPrograma WHERE gp.idGrupo = r.idGrupo AND p.idFacultad = @idFacultad) AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante IN (N'A', @codigoFinalizada)
                     GROUP BY r.idEstudiante
                  ) x
             OPTION (NO_PERFORMANCE_SPOOL); -- 2026-11-24: sin esta opcion el plan re-evalua las horas por matricula con un spool (~240 s con 6.3 mil matriculas; ~3 s con ella)
@@ -73,7 +75,7 @@ BEGIN
             SELECT  @sesiones = ISNULL(SUM(r.sesionesEjecutadas), 0),
                     @faltas = ISNULL(SUM(r.faltasSinJustaCausa), 0)
             FROM    dbo.uv_resumen_asistencia_estudiante_grupo r
-            WHERE   EXISTS (SELECT 1 FROM dbo.uv_estudiante_grupo_programa egp INNER JOIN dbo.uv_programa p ON p.id = egp.idPrograma WHERE egp.id = r.idEstudianteGrupo AND p.idFacultad = @idFacultad) AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante IN (N'A', @codigoFinalizada)
+            WHERE   EXISTS (SELECT 1 FROM dbo.uv_grupo_programa gp INNER JOIN dbo.uv_programa p ON p.id = gp.idPrograma WHERE gp.idGrupo = r.idGrupo AND p.idFacultad = @idFacultad) AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante IN (N'A', @codigoFinalizada)
             OPTION (NO_PERFORMANCE_SPOOL);
 
             SELECT  @tomasDictadas = ISNULL(SUM(r.tomasDictadas), 0),
@@ -81,7 +83,7 @@ BEGIN
                     @horasFalta = ISNULL(SUM(r.horasFalta), 0),
                     @horasPeriodo = ISNULL(SUM(r.horasPeriodo), 0)
             FROM    dbo.uv_resumen_asistencia_estudiante_grupo r
-            WHERE   EXISTS (SELECT 1 FROM dbo.uv_estudiante_grupo_programa egp INNER JOIN dbo.uv_programa p ON p.id = egp.idPrograma WHERE egp.id = r.idEstudianteGrupo AND p.idFacultad = @idFacultad) AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante IN (N'A', @codigoFinalizada)
+            WHERE   EXISTS (SELECT 1 FROM dbo.uv_grupo_programa gp INNER JOIN dbo.uv_programa p ON p.id = gp.idPrograma WHERE gp.idGrupo = r.idGrupo AND p.idFacultad = @idFacultad) AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante IN (N'A', @codigoFinalizada)
             OPTION (NO_PERFORMANCE_SPOOL);
 
             SELECT  @grupos = COUNT(*),
@@ -92,11 +94,11 @@ BEGIN
                             WHERE gp.idGrupo = g.id AND p.idFacultad = @idFacultad) AND g.idPeriodoAcademico = @idPeriodo AND g.grupoEstaHablitado = 1;
 
             -- E2E H-17: personas (no matriculas) con alguna matricula cancelada por inasistencia en el periodo, de los programas de la facultad
-            SELECT  @cancelados = COUNT(DISTINCT egp.idEstudiante)
-            FROM    dbo.uv_estudiante_grupo_programa egp
-            INNER JOIN dbo.uv_programa p ON p.id = egp.idPrograma
-            INNER JOIN dbo.uv_grupo g ON g.id = egp.idGrupo
-            WHERE   p.idFacultad = @idFacultad AND g.idPeriodoAcademico = @idPeriodo AND egp.codigoEstadoEstudiante = @codigoCancelada;
+            SELECT  @cancelados = COUNT(DISTINCT eg.idEstudiante)
+            FROM    dbo.uv_estudiante_grupo eg
+            INNER JOIN dbo.uv_grupo g ON g.id = eg.idGrupo
+            WHERE   EXISTS (SELECT 1 FROM dbo.uv_grupo_programa gp INNER JOIN dbo.uv_programa p ON p.id = gp.idPrograma WHERE gp.idGrupo = g.id AND p.idFacultad = @idFacultad)
+              AND   g.idPeriodoAcademico = @idPeriodo AND eg.codigoEstadoEstudiante = @codigoCancelada;
         END
 
         -- CULM-001 B.2 (CONTRACT §2.9, DEC-012/DEC-024): ausentismo por horas = 100 * Sigma horasFalta / Sigma horasDictadas de las

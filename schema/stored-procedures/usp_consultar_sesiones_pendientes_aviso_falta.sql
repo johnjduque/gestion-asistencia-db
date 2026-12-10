@@ -58,8 +58,9 @@ BEGIN
           -- Prefiltro por la fecha de fin (sargable): ventanaCierreUtc = fin + margen, asi que fin <= ahora y fin >= ahora - atraso - margen
           AND se.fechaHoraFin <= @ahora
           AND se.fechaHoraFin >= DATEADD(MINUTE, -(@horasAtraso * 60 + IIF(@margenMinutos < 0, 0, @margenMinutos)), @ahora)
-          AND se.ventanaCierreUtc <= @ahora
-          AND se.ventanaCierreUtc >= DATEADD(HOUR, -@horasAtraso, @ahora)
+          -- E2E P3 decision 3A: la espera del aviso es AVISO_CIERRE_MINUTOS tras el fin (no la ventana de registro MARGEN_RETARDO_MINUTOS)
+          AND DATEADD(MINUTE, CASE WHEN @margenMinutos < 0 THEN 0 ELSE @margenMinutos END, se.fechaHoraFin) <= @ahora
+          AND DATEADD(MINUTE, CASE WHEN @margenMinutos < 0 THEN 0 ELSE @margenMinutos END, se.fechaHoraFin) >= DATEADD(HOUR, -@horasAtraso, @ahora)
           AND NOT EXISTS (SELECT 1 FROM dbo.uv_aviso_falta_sesion a WHERE a.sesion = se.idSesion)
         ORDER BY se.fechaHoraFin ASC, se.idSesion ASC;
     END TRY

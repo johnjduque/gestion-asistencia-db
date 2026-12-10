@@ -727,6 +727,17 @@
       { "objeto": "dbo.usp_consultar_kpis_coordinador", "contiene": "E2E P3 N8" },
       { "objeto": "dbo.usp_consultar_sesiones_pendientes_aviso_falta", "contiene": "E2E P3 decision 3A" },
       { "objeto": "dbo.usp_consultar_sesiones_pendientes_aviso_sin_toma", "contiene": "E2E P3 decision 3A" }
+    ],
+    "122_e2e_p3_auditoria_periodos_censo": [
+      { "objeto": "dbo.usp_decidir_revision_cancelacion", "contiene": "E2E P3 N10" },
+      { "objeto": "dbo.usp_resolver_revision_cancelacion", "contiene": "E2E P3 N10" },
+      { "objeto": "dbo.uv_periodo_academico", "contiene": "E2E P3 F-23" },
+      { "objeto": "dbo.usp_consultar_directorio_estudiantes_paginado", "contiene": "E2E P3 V2B-229" }
+    ],
+    "123_e2e_p3_facultades_decano": [
+      { "objeto": "dbo.usp_consultar_indicadores_facultades" },
+      { "objeto": "dbo.usp_consultar_destinatarios_festivos_aplicados" },
+      { "objeto": "dbo.usp_consultar_kpis_decano", "contiene": "E2E P3 N9" }
     ]
   }
 }

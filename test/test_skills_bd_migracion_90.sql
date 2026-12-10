@@ -98,6 +98,15 @@ GO
 -- PAG-SERVIDOR lote 6: schema/ tambien incluye la 111; se aplica encima de la 110.
 :r $(MIGDIR)/111_pag_servidor_lote6_up.sql
 GO
+-- E2E P3: schema/ tambien incluye la 120 a la 123; se aplican encima de la 111.
+:r $(MIGDIR)/120_e2e_p3_ambito_coordinador_retiro_up.sql
+GO
+:r $(MIGDIR)/121_e2e_p3_indicadores_nombres_aviso_up.sql
+GO
+:r $(MIGDIR)/122_e2e_p3_auditoria_periodos_censo_up.sql
+GO
+:r $(MIGDIR)/123_e2e_p3_facultades_decano_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -113,6 +122,15 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
                            AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')))
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
+GO
+-- E2E P3: primero la 123, la 122, la 121 y la 120.
+:r $(MIGDIR)/123_e2e_p3_facultades_decano_down.sql
+GO
+:r $(MIGDIR)/122_e2e_p3_auditoria_periodos_censo_down.sql
+GO
+:r $(MIGDIR)/121_e2e_p3_indicadores_nombres_aviso_down.sql
+GO
+:r $(MIGDIR)/120_e2e_p3_ambito_coordinador_retiro_down.sql
 GO
 -- PAG-SERVIDOR lote 6: primero la 111.
 :r $(MIGDIR)/111_pag_servidor_lote6_down.sql
@@ -234,6 +252,15 @@ GO
 GO
 -- PAG-SERVIDOR lote 6: schema/ tambien incluye la 111; se aplica encima de la 110.
 :r $(MIGDIR)/111_pag_servidor_lote6_up.sql
+GO
+-- E2E P3: schema/ tambien incluye la 120 a la 123; se aplican encima de la 111.
+:r $(MIGDIR)/120_e2e_p3_ambito_coordinador_retiro_up.sql
+GO
+:r $(MIGDIR)/121_e2e_p3_indicadores_nombres_aviso_up.sql
+GO
+:r $(MIGDIR)/122_e2e_p3_auditoria_periodos_censo_up.sql
+GO
+:r $(MIGDIR)/123_e2e_p3_facultades_decano_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
