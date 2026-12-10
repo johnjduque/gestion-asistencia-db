@@ -30,7 +30,7 @@ GO
 --   * La auditoria agrega idToma y resultadoAprobacion.
 -- VAL-pendientes-john PRU-15: un reclamo pendiente de una sesion de un periodo cerrado por el cierre masivo ya no se resuelve
 --   (PER_008, despues de la titularidad y sin escrituras); el reintento de una decision ya aplicada sigue siendo idempotente.
--- SKILLS-BD lote 11 (2026-11-26): IF con BEGIN/END, IIF en lugar de ISNULL, PASO en el CATCH y lecturas de catalogo y llaves por
+-- SKILLS-BD lote 11 (2026-11-26): IF con BEGIN/END, CASE en lugar de ISNULL, PASO en el CATCH y lecturas de catalogo y llaves por
 -- vistas uv_* (antes, las tablas). Las lecturas con UPDLOCK, HOLDLOCK (SolicitudRevisionAsistencia, DetalleAsistencia) y las
 -- escrituras siguen en las tablas. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_resolver_solicitud_revision_asistencia]
@@ -53,7 +53,7 @@ AS
     -- DEC-073: limites de la respuesta del docente (RECLAMO/RESPUESTA_*); al rechazar es obligatoria.
     DECLARE @respuestaRechazoMinimo   INT = dbo.ufn_obtener_parametro_int(NULL, 'RECLAMO', 'RESPUESTA_RECHAZO_LONGITUD_MINIMA');
     DECLARE @respuestaMaximo          INT = dbo.ufn_obtener_parametro_int(NULL, 'RECLAMO', 'RESPUESTA_LONGITUD_MAXIMA');
-    DECLARE @respuestaLongitud        INT = IIF(@respuestaDocente IS NULL, 0, LEN(TRIM(@respuestaDocente)));
+    DECLARE @respuestaLongitud        INT = CASE WHEN @respuestaDocente IS NULL THEN 0 ELSE LEN(TRIM(@respuestaDocente)) END;
 
     DECLARE @docenteTitularGrupo   UNIQUEIDENTIFIER;
     DECLARE @idAsistencia          UNIQUEIDENTIFIER;
@@ -128,7 +128,7 @@ BEGIN
         END
 
         -- PASO 1.7 (PC): resultado de la aprobacion (NULL = EX); solo AN o EX
-        SET @codigoResultado = UPPER(TRIM(IIF(@codigoResultadoAprobacion IS NULL, @codigoExcusa, @codigoResultadoAprobacion)));
+        SET @codigoResultado = UPPER(TRIM(CASE WHEN @codigoResultadoAprobacion IS NULL THEN @codigoExcusa ELSE @codigoResultadoAprobacion END));
         IF @estadoResultado = 1 AND (@codigoResultado IS NULL OR @codigoResultado NOT IN (@codigoPresente, @codigoExcusa))
         BEGIN
             EXEC dbo.usp_obtener_mensaje_catalogo
@@ -240,7 +240,7 @@ BEGIN
                 IF @codigoEstadoActual <> 'P'
                 BEGIN
                     IF @codigoEstadoActual <> @codigoEstadoNuevo
-                       OR (@codigoEstadoNuevo = 'A' AND IIF(@codigoResultadoPrevio IS NULL, @codigoExcusa, @codigoResultadoPrevio) <> @codigoResultado)
+                       OR (@codigoEstadoNuevo = 'A' AND CASE WHEN @codigoResultadoPrevio IS NULL THEN @codigoExcusa ELSE @codigoResultadoPrevio END <> @codigoResultado)
                     BEGIN
                         EXEC dbo.usp_obtener_mensaje_catalogo
                             @p_codigo = 'REV_002',
@@ -317,7 +317,7 @@ BEGIN
                         BEGIN
                             UPDATE d
                             SET razonCausa = @idRazonJustificada,
-                                asistio = IIF(@codigoResultado = @codigoPresente, 1, 0)
+                                asistio = CASE WHEN @codigoResultado = @codigoPresente THEN 1 ELSE 0 END
                             FROM dbo.DetalleAsistencia d
                             INNER JOIN dbo.uv_razon_causa rc ON rc.id = d.razonCausa
                             WHERE d.asistencia = @idAsistencia
@@ -350,7 +350,7 @@ BEGIN
                                     razonCausaAnterior = @codigoCausaAnterior,
                                     asistioAnterior = @asistioAnterior,
                                     razonCausaNueva = CASE WHEN @modificaDetalle = 1 THEN @codigoResultado ELSE @codigoCausaAnterior END,
-                                    asistioNuevo = CASE WHEN @modificaDetalle = 1 THEN CAST(IIF(@codigoResultado = @codigoPresente, 1, 0) AS BIT) ELSE @asistioAnterior END,
+                                    asistioNuevo = CASE WHEN @modificaDetalle = 1 THEN CAST(CASE WHEN @codigoResultado = @codigoPresente THEN 1 ELSE 0 END AS BIT) ELSE @asistioAnterior END,
                                     respuestaDocente = @respuestaDefecto,
                                     idToma = CAST(@idTomaSolicitud AS NVARCHAR(36)),
                                     resultadoAprobacion = CASE WHEN @codigoEstadoNuevo = 'A' THEN @codigoResultado END

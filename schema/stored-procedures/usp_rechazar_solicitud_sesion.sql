@@ -166,7 +166,7 @@ BEGIN
             IF @codigoRechazo IS NULL
             BEGIN
                 SET @fechaCancelacion = SYSUTCDATETIME();
-                SET @motivoTexto = CONCAT(@prefijoMotivo, N': ', @nombreMotivo, IIF(@observacionLimpia IS NULL, N'', CONCAT(N': ', @observacionLimpia)));
+                SET @motivoTexto = CONCAT(@prefijoMotivo, N': ', @nombreMotivo, CASE WHEN @observacionLimpia IS NULL THEN N'' ELSE CONCAT(N': ', @observacionLimpia) END);
 
                 INSERT INTO dbo.SesionCancelacion (sesion, tipoCancelacion, motivo, diaFestivo, usuarioEjecutor, fechaCancelacionUtc, idCorrelacion)
                 VALUES (@idSesionDefecto, @idTipoManual, @motivoTexto, NULL, @idUsuarioEjecutorDefecto, @fechaCancelacion, @idCorrelacionDefecto);
@@ -247,9 +247,9 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idSesion                = IIF(@estadoResultado = 1, @idSesionDefecto, NULL),
-        idGrupo                 = IIF(@estadoResultado = 1, @idGrupo, NULL),
-        fechaCancelacionUtc     = IIF(@estadoResultado = 1, @fechaCancelacion, NULL),
-        totalEstudiantesActivos = IIF(@estadoResultado = 1, @totalActivos, NULL);
+        idSesion                = CASE WHEN @estadoResultado = 1 THEN @idSesionDefecto ELSE NULL END,
+        idGrupo                 = CASE WHEN @estadoResultado = 1 THEN @idGrupo ELSE NULL END,
+        fechaCancelacionUtc     = CASE WHEN @estadoResultado = 1 THEN @fechaCancelacion ELSE NULL END,
+        totalEstudiantesActivos = CASE WHEN @estadoResultado = 1 THEN @totalActivos ELSE NULL END;
 END;
 GO

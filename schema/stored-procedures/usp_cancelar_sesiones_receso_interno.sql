@@ -116,8 +116,8 @@ BEGIN
         BEGIN
             INSERT INTO @candidatas (idSesion, idReceso, motivo, tieneAsistencia)
             SELECT  s.id, r.id, r.motivo,
-                    CAST(IIF(EXISTS (SELECT 1 FROM dbo.uv_asistencia_registro a WHERE a.idSesion = s.id)
-                             OR EXISTS (SELECT 1 FROM dbo.uv_toma_asistencia_registro t WHERE t.idSesion = s.id), 1, 0) AS BIT)
+                    CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.uv_asistencia_registro a WHERE a.idSesion = s.id)
+                             OR EXISTS (SELECT 1 FROM dbo.uv_toma_asistencia_registro t WHERE t.idSesion = s.id) THEN 1 ELSE 0 END AS BIT)
             FROM    dbo.uv_receso_academico_registro r
             INNER JOIN dbo.uv_grupo_registro g
             ON      g.idPeriodoAcademico = r.idPeriodoAcademico

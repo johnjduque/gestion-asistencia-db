@@ -33,8 +33,8 @@ SELECT		a.id,
 			codigoPerfil = p.codigo,
 			nombrePerfil = p.nombre,
 			nivelAccesoPerfil = p.nivel_acceso,
-			estaActivoAdministrador = IIF(u.estaActivoUsuario = 0 OR i.estaActivaInstitucion = 0, 0, 1),
-			estaActivoTextoAdministrador = IIF(u.estaActivoUsuario = 0 OR i.estaActivaInstitucion = 0, 'NO', 'SI'),
+			estaActivoAdministrador = CASE WHEN u.estaActivoUsuario = 0 OR i.estaActivaInstitucion = 0 THEN 0 ELSE 1 END,
+			estaActivoTextoAdministrador = CASE WHEN u.estaActivoUsuario = 0 OR i.estaActivaInstitucion = 0 THEN 'NO' ELSE 'SI' END,
 			justificacionEstado =	CASE
 										WHEN u.estaActivoUsuario = 0 THEN CONCAT('Perfil ', p.nombre, ' inactivo porque usuario est? inactivo.')
 										WHEN i.estaActivaInstitucion = 0 THEN CONCAT('Perfil ', p.nombre, ' inactivo porque instituci?n est? inactivd.')

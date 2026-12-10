@@ -20,7 +20,7 @@ SELECT  idSesion = s.id,
         fechaHoraInicio = s.fechaHoraInicio,
         fechaHoraFin = s.fechaHoraFin,
         estadoSolicitud = esol.codigo,
-        pendienteAprobacion = CAST(IIF(esol.esFinal = 0, 1, 0) AS BIT)
+        pendienteAprobacion = CAST(CASE WHEN esol.esFinal = 0 THEN 1 ELSE 0 END AS BIT)
 FROM    dbo.Sesion s
 LEFT JOIN dbo.SesionSolicitud ssol ON ssol.sesion = s.id
 LEFT JOIN dbo.EstadoSolicitudSesion esol ON esol.id = ssol.idEstado

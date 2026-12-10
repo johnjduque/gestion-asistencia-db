@@ -35,15 +35,15 @@ SELECT  idToma = t.id,
         totalAusentesMarcados = t.totalAusentesMarcados,
         fechaHoraInicioSesion = s.fechaHoraInicio,
         fechaHoraFinSesion = s.fechaHoraFin,
-        estaSesionCancelada = CAST(IIF(sc.sesion IS NULL, 0, 1) AS BIT),
+        estaSesionCancelada = CAST(CASE WHEN sc.sesion IS NULL THEN 0 ELSE 1 END AS BIT),
         horasSesion = h.horasSesion,
         totalTomasSesion = n.totalTomas,
-        horasToma = CAST(IIF(sc.sesion IS NULL AND n.totalTomas > 0, h.horasSesion / n.totalTomas, 0) AS DECIMAL(12,6)),
-        totalRegistros = ISNULL(d.totalRegistros, 0),
-        totalPresentes = ISNULL(d.totalPresentes, 0),
-        totalAusentes = ISNULL(d.totalAusentes, 0),
-        totalExcusas = ISNULL(d.totalExcusas, 0),
-        tieneQrActivo = CAST(IIF(EXISTS (SELECT 1 FROM dbo.TokenAsistenciaToma tk WHERE tk.toma = t.id AND tk.fechaCierreUtc IS NULL), 1, 0) AS BIT),
+        horasToma = CAST(CASE WHEN sc.sesion IS NULL AND n.totalTomas > 0 THEN h.horasSesion / n.totalTomas ELSE 0 END AS DECIMAL(12,6)),
+        totalRegistros = CASE WHEN d.totalRegistros IS NULL THEN 0 ELSE d.totalRegistros END,
+        totalPresentes = CASE WHEN d.totalPresentes IS NULL THEN 0 ELSE d.totalPresentes END,
+        totalAusentes = CASE WHEN d.totalAusentes IS NULL THEN 0 ELSE d.totalAusentes END,
+        totalExcusas = CASE WHEN d.totalExcusas IS NULL THEN 0 ELSE d.totalExcusas END,
+        tieneQrActivo = CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.TokenAsistenciaToma tk WHERE tk.toma = t.id AND tk.fechaCierreUtc IS NULL) THEN 1 ELSE 0 END AS BIT),
         fechaPuntoControlUtc = pc.fechaPuntoControlUtc,
         ordenPuntoControl = pc.ordenPuntoControl,
         minutosTramoAnterior = pc.minutosTramoAnterior,
@@ -64,9 +64,9 @@ CROSS APPLY (SELECT horasSesion = dbo.ufn_horas_sesion(s.fechaHoraInicio, s.fech
 CROSS APPLY (SELECT totalTomas = COUNT(1) FROM dbo.TomaAsistencia t2 WHERE t2.sesion = t.sesion) n
 OUTER APPLY (
         SELECT  totalRegistros = COUNT(1),
-                totalPresentes = SUM(IIF(rc.codigo = N'AN', 1, 0)),
-                totalAusentes = SUM(IIF(rc.codigo = N'SJC', 1, 0)),
-                totalExcusas = SUM(IIF(rc.codigo = N'EX', 1, 0))
+                totalPresentes = SUM(CASE WHEN rc.codigo = N'AN' THEN 1 ELSE 0 END),
+                totalAusentes = SUM(CASE WHEN rc.codigo = N'SJC' THEN 1 ELSE 0 END),
+                totalExcusas = SUM(CASE WHEN rc.codigo = N'EX' THEN 1 ELSE 0 END)
         FROM    dbo.DetalleAsistencia da
         INNER JOIN dbo.RazonCausa rc ON rc.id = da.razonCausa
         WHERE   da.toma = t.id

@@ -39,10 +39,10 @@ AS
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @estadoResultado         BIT = 1;
 
-    DECLARE @modoDocente BIT = IIF(@idDocente IS NULL, 0, 1);
-    DECLARE @modoUsuario BIT = IIF(@idUsuario IS NULL, 0, 1);
-    DECLARE @modoNuevo   BIT = IIF(@numeroIdentificacion IS NULL AND @correo IS NULL AND @idTipoIdentificacion IS NULL
-                                   AND @primerNombre IS NULL AND @primerApellido IS NULL, 0, 1);
+    DECLARE @modoDocente BIT = CASE WHEN @idDocente IS NULL THEN 0 ELSE 1 END;
+    DECLARE @modoUsuario BIT = CASE WHEN @idUsuario IS NULL THEN 0 ELSE 1 END;
+    DECLARE @modoNuevo   BIT = CASE WHEN @numeroIdentificacion IS NULL AND @correo IS NULL AND @idTipoIdentificacion IS NULL
+                                   AND @primerNombre IS NULL AND @primerApellido IS NULL THEN 0 ELSE 1 END;
     DECLARE @idUsuarioResuelto  UNIQUEIDENTIFIER;
     DECLARE @idDocenteResuelto  UNIQUEIDENTIFIER;
     DECLARE @idInstitucion      UNIQUEIDENTIFIER;

@@ -40,7 +40,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_radicar_solicitud_revision_asistencia_v2]
 )
 AS
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
-    DECLARE @idsArchivoSoporte    NVARCHAR(MAX)    = IIF(@idArchivoSoporte IS NULL, NULL, CONCAT(N'["', CAST(@idArchivoSoporte AS NVARCHAR(36)), N'"]'));
+    DECLARE @idsArchivoSoporte    NVARCHAR(MAX)    = CASE WHEN @idArchivoSoporte IS NULL THEN NULL ELSE CONCAT(N'["', CAST(@idArchivoSoporte AS NVARCHAR(36)), N'"]') END;
     DECLARE @idSolicitudRevision  UNIQUEIDENTIFIER = NULL;
     DECLARE @totalSoportes        INT = 0;
 

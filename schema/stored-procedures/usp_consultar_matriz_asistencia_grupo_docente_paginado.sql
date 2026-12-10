@@ -19,7 +19,7 @@ GO
 -- codigoEstadoSesionEstudiante de la vista (PRESENTE, AUSENTE, JUSTIFICADA, PARCIAL, NO_DISPONIBLE); minutosAsistidos y
 -- minutosSesion salen de la misma vista.
 -- ============================================================================
--- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END, sin ISNULL (IIF equivalente) y TRY/CATCH
+-- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END, sin ISNULL: (CASE equivalente) y TRY/CATCH
 -- de lectura que relanza. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_matriz_asistencia_grupo_docente_paginado]
 (
@@ -86,9 +86,9 @@ BEGIN
                                                  WHEN s.estaCancelada = 1 THEN N'NO_DISPONIBLE'
                                                  WHEN h.idAsistencia IS NULL THEN N'SIN_REGISTRO'
                                                  ELSE h.codigoEstadoSesionEstudiante END AS NVARCHAR(20)),
-            minutosAsistidos         = CASE WHEN s.idSesion IS NULL THEN NULL ELSE IIF(h.minutosAsistidos IS NULL, 0, h.minutosAsistidos) END,
+            minutosAsistidos         = CASE WHEN s.idSesion IS NULL THEN NULL ELSE CASE WHEN h.minutosAsistidos IS NULL THEN 0 ELSE h.minutosAsistidos END END,
             minutosSesion            = CASE WHEN s.idSesion IS NULL THEN NULL
-                                            ELSE IIF(s.fechaHoraFin > s.fechaHoraInicio, DATEDIFF(MINUTE, s.fechaHoraInicio, s.fechaHoraFin), 0) END
+                                            ELSE CASE WHEN s.fechaHoraFin > s.fechaHoraInicio THEN DATEDIFF(MINUTE, s.fechaHoraInicio, s.fechaHoraFin) ELSE 0 END END
         FROM alumnos a
         LEFT JOIN dbo.uv_sesion_estado s ON s.idGrupo = @idGrupoDefecto
         LEFT JOIN dbo.uv_asistencia_sesion_horas h

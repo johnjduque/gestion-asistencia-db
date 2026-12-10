@@ -135,10 +135,10 @@ BEGIN
             END
 
             SELECT @propietarioExistente = a.usuarioPropietario,
-                   @metadataCoincide = IIF(a.nombreOriginal = @nombreDefecto
+                   @metadataCoincide = CASE WHEN a.nombreOriginal = @nombreDefecto
                                            AND a.tipoContenido = @tipoDefecto
                                            AND a.tamanioBytes = @tamanioBytes
-                                           AND a.checksumSha256 = @checksumSha256, 1, 0)
+                                           AND a.checksumSha256 = @checksumSha256 THEN 1 ELSE 0 END
             FROM dbo.ArchivoSoporte a WITH (UPDLOCK, HOLDLOCK)
             WHERE a.id = @idArchivoDefecto;
 

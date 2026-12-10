@@ -128,6 +128,11 @@ GO
 GO
 :r $(MIGDIR)/126_ident_tipos_aviso_parametros_up.sql
 GO
+-- Decision 10B parte 1: schema/ tambien incluye la 128 y la 129 (sin ISNULL, COALESCE ni IIF); se aplican encima de la 111.
+:r $(MIGDIR)/128_sin_isnull_funciones_vistas_up.sql
+GO
+:r $(MIGDIR)/129_sin_isnull_procedimientos_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -143,6 +148,11 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
                            AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')))
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
+GO
+-- Decision 10B parte 1: primero la 129 y la 128.
+:r $(MIGDIR)/129_sin_isnull_procedimientos_down.sql
+GO
+:r $(MIGDIR)/128_sin_isnull_funciones_vistas_down.sql
 GO
 -- P4 (identidad): primero la 126, la 125 y la 124 (sus objetos leen vistas que borra el down de la 90).
 :r $(MIGDIR)/126_ident_tipos_aviso_parametros_down.sql
@@ -324,6 +334,11 @@ GO
 :r $(MIGDIR)/125_ident_token_idempotente_up.sql
 GO
 :r $(MIGDIR)/126_ident_tipos_aviso_parametros_up.sql
+GO
+-- Decision 10B parte 1: schema/ tambien incluye la 128 y la 129 (sin ISNULL, COALESCE ni IIF); se aplican encima de la 111.
+:r $(MIGDIR)/128_sin_isnull_funciones_vistas_up.sql
+GO
+:r $(MIGDIR)/129_sin_isnull_procedimientos_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)

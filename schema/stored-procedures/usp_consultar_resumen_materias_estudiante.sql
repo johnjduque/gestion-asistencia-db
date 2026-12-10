@@ -68,13 +68,13 @@ BEGIN
             THROW 51000, @mensajeTecnicoResultado, 1;
         END
 
-        -- PASO 5: Totales de las materias inscritas del estudiante (ISNULL sobre agregacion (permitido): SUM sin filas es NULL)
+        -- PASO 5: Totales de las materias inscritas del estudiante (CASE sobre agregacion: SUM sin filas es NULL)
         SELECT
             totalMaterias    = COUNT(1),
             materiasEnRiesgo = CASE WHEN COUNT(1) > 0 AND COUNT(r.codigoPermanencia) = 0 THEN NULL
-                                    ELSE ISNULL(SUM(IIF(r.codigoPermanencia IN (N'RIESGO', N'PERDIDA'), 1, 0)), 0) END,
-            totalHorasFalta  = CAST(ISNULL(SUM(ROUND(r.horasFalta, 2)), 0) AS DECIMAL(12, 2)),
-            totalCreditos    = CAST(ISNULL(SUM(m.creditos), 0) AS INT)
+                                    ELSE CASE WHEN SUM(CASE WHEN r.codigoPermanencia IN (N'RIESGO', N'PERDIDA') THEN 1 ELSE 0 END) IS NULL THEN 0 ELSE SUM(CASE WHEN r.codigoPermanencia IN (N'RIESGO', N'PERDIDA') THEN 1 ELSE 0 END) END END,
+            totalHorasFalta  = CAST(CASE WHEN SUM(ROUND(r.horasFalta, 2)) IS NULL THEN 0 ELSE SUM(ROUND(r.horasFalta, 2)) END AS DECIMAL(12, 2)),
+            totalCreditos    = CAST(CASE WHEN SUM(m.creditos) IS NULL THEN 0 ELSE SUM(m.creditos) END AS INT)
         FROM (
             -- una fila por materia del listado (asignatura y grupo), igual que el DISTINCT de usp_consultar_materias_estudiante
             SELECT DISTINCT x.idEstudianteGrupo, x.idAsignatura, x.idGrupo, x.creditos

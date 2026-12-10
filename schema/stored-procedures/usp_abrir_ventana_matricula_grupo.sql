@@ -250,7 +250,7 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idVentana               = IIF(@estadoResultado = 1, @idVentana, NULL),
-        fechaExpiracionUtc      = IIF(@estadoResultado = 1, @fechaExpiracionUtc, NULL);
+        idVentana               = CASE WHEN @estadoResultado = 1 THEN @idVentana ELSE NULL END,
+        fechaExpiracionUtc      = CASE WHEN @estadoResultado = 1 THEN @fechaExpiracionUtc ELSE NULL END;
 END;
 GO

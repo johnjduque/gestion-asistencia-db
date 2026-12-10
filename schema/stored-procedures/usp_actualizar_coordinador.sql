@@ -284,6 +284,6 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idUsuario               = IIF(@estadoResultado = 1, @idUsuarioCoordinador, NULL);
+        idUsuario               = CASE WHEN @estadoResultado = 1 THEN @idUsuarioCoordinador ELSE NULL END;
 END;
 GO

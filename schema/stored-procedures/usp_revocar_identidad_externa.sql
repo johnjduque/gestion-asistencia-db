@@ -86,7 +86,7 @@ BEGIN
                 UPDATE dbo.IdentidadExterna
                 SET estado = 0, fechaRevocacion = SYSUTCDATETIME()
                 WHERE emisor = @emisor AND sujeto = @sujeto AND estado = 1;
-                SET @mutacionRealizada = IIF(@@ROWCOUNT > 0, 1, 0);
+                SET @mutacionRealizada = CASE WHEN @@ROWCOUNT > 0 THEN 1 ELSE 0 END;
 
                 EXEC dbo.usp_obtener_mensaje_catalogo
                     @p_codigo = 'GEN_005', @p_param1 = 'IdentidadExterna',

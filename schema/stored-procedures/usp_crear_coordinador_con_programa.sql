@@ -278,8 +278,8 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idCoordinador           = IIF(@estadoResultado = 1, @idCoordinadorDefecto, NULL),
-        idPrograma              = IIF(@estadoResultado = 1, @idProgramaNuevo, NULL),
-        nombrePrograma          = IIF(@estadoResultado = 1, @nombreProgramaDef, NULL);
+        idCoordinador           = CASE WHEN @estadoResultado = 1 THEN @idCoordinadorDefecto ELSE NULL END,
+        idPrograma              = CASE WHEN @estadoResultado = 1 THEN @idProgramaNuevo ELSE NULL END,
+        nombrePrograma          = CASE WHEN @estadoResultado = 1 THEN @nombreProgramaDef ELSE NULL END;
 END;
 GO

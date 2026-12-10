@@ -158,7 +158,7 @@ BEGIN
                 -- D1: la persona solo se apaga si no conserva otro rol activo; al reactivar se enciende
                 IF @estaActivo = 0
                 BEGIN
-                    SET @personaSinRolesActivos = IIF(dbo.ufn_usuario_tiene_roles_activos(@idUsuarioCoordinador) = 0, 1, 0);
+                    SET @personaSinRolesActivos = CASE WHEN dbo.ufn_usuario_tiene_roles_activos(@idUsuarioCoordinador) = 0 THEN 1 ELSE 0 END;
                 END
 
                 IF @estaActivo = 1 OR @personaSinRolesActivos = 1
@@ -248,7 +248,7 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idUsuario               = IIF(@estadoResultado = 1, @idUsuarioCoordinador, NULL),
-        personaSinRolesActivos  = IIF(@estadoResultado = 1, @personaSinRolesActivos, 0);
+        idUsuario               = CASE WHEN @estadoResultado = 1 THEN @idUsuarioCoordinador ELSE NULL END,
+        personaSinRolesActivos  = CASE WHEN @estadoResultado = 1 THEN @personaSinRolesActivos ELSE 0 END;
 END;
 GO

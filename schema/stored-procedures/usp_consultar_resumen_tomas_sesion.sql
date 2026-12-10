@@ -18,7 +18,7 @@ GO
 -- Columnas: idEstudiante, nombreCompletoEstudiante, minutosSesion, minutosAsistidos, minutosFalta, minutosExcusa,
 -- minutosSinRegistro, codigoEstadoSesionEstudiante, tomasAusentes.
 -- ============================================================================
--- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END, sin ISNULL (IIF equivalentes), sesion por
+-- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END, sin ISNULL: (CASE equivalentes), sesion por
 -- uv_sesion (antes, la tabla) y TRY/CATCH de lectura que relanza. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_resumen_tomas_sesion]
 (
@@ -52,14 +52,14 @@ BEGIN
             idEstudiante                 = eg.idEstudiante,
             nombreCompletoEstudiante     = eg.nombreCompletoEstudiante,
             minutosSesion                = ms.minutosSesion,
-            minutosAsistidos             = IIF(h.minutosAsistidos IS NULL, 0, h.minutosAsistidos),
-            minutosFalta                 = IIF(h.minutosFalta IS NULL, 0, h.minutosFalta),
-            minutosExcusa                = IIF(h.minutosExcusa IS NULL, 0, h.minutosExcusa),
-            minutosSinRegistro           = IIF(h.minutosSinRegistro IS NULL, ms.minutosSesion, h.minutosSinRegistro),
-            codigoEstadoSesionEstudiante = IIF(h.codigoEstadoSesionEstudiante IS NULL, CAST(N'NO_DISPONIBLE' AS NVARCHAR(20)), h.codigoEstadoSesionEstudiante),
-            tomasAusentes                = IIF(h.tomasAusentes IS NULL, 0, h.tomasAusentes)
+            minutosAsistidos             = CASE WHEN h.minutosAsistidos IS NULL THEN 0 ELSE h.minutosAsistidos END,
+            minutosFalta                 = CASE WHEN h.minutosFalta IS NULL THEN 0 ELSE h.minutosFalta END,
+            minutosExcusa                = CASE WHEN h.minutosExcusa IS NULL THEN 0 ELSE h.minutosExcusa END,
+            minutosSinRegistro           = CASE WHEN h.minutosSinRegistro IS NULL THEN ms.minutosSesion ELSE h.minutosSinRegistro END,
+            codigoEstadoSesionEstudiante = CASE WHEN h.codigoEstadoSesionEstudiante IS NULL THEN CAST(N'NO_DISPONIBLE' AS NVARCHAR(20)) ELSE h.codigoEstadoSesionEstudiante END,
+            tomasAusentes                = CASE WHEN h.tomasAusentes IS NULL THEN 0 ELSE h.tomasAusentes END
         FROM dbo.uv_sesion s
-        CROSS APPLY (SELECT minutosSesion = IIF(s.fechaHoraFin > s.fechaHoraInicio, DATEDIFF(MINUTE, s.fechaHoraInicio, s.fechaHoraFin), 0)) ms
+        CROSS APPLY (SELECT minutosSesion = CASE WHEN s.fechaHoraFin > s.fechaHoraInicio THEN DATEDIFF(MINUTE, s.fechaHoraInicio, s.fechaHoraFin) ELSE 0 END) ms
         INNER JOIN dbo.uv_estudiante_grupo eg ON eg.idGrupo = s.idGrupo AND eg.codigoEstadoEstudiante = @codigoActiva
         LEFT JOIN dbo.uv_asistencia_sesion_horas h ON h.idSesion = s.id AND h.idEstudianteGrupo = eg.id
         WHERE s.id = @idSesionDefecto

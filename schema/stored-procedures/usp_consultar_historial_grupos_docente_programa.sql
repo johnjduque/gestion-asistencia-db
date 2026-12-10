@@ -37,8 +37,8 @@ AS
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @msgP1 NVARCHAR(500);
-    DECLARE @pagina INT = IIF(@numeroPagina IS NULL OR @numeroPagina < 1, 1, @numeroPagina);
-    DECLARE @tamano INT = IIF(@tamanoPagina IS NULL OR @tamanoPagina < 1, 10, IIF(@tamanoPagina > 100, 100, @tamanoPagina));
+    DECLARE @pagina INT = CASE WHEN @numeroPagina IS NULL OR @numeroPagina < 1 THEN 1 ELSE @numeroPagina END;
+    DECLARE @tamano INT = CASE WHEN @tamanoPagina IS NULL OR @tamanoPagina < 1 THEN 10 ELSE CASE WHEN @tamanoPagina > 100 THEN 100 ELSE @tamanoPagina END END;
     DECLARE @offset INT = (@pagina - 1) * @tamano;
     DECLARE @zonaHoraria NVARCHAR(100) = CAST(dbo.ufn_obtener_parametro('TIEMPO', 'ZONA_HORARIA_SQLSERVER') AS NVARCHAR(100));
     DECLARE @hoyLocal DATE = CAST(SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE @zonaHoraria AS DATE);
@@ -100,11 +100,11 @@ BEGIN
             SELECT
                 totalGrupos      = COUNT(*),
                 totalPeriodos    = COUNT(DISTINCT h.idPeriodoAcademico),
-                gruposVigentes   = SUM(IIF(h.estadoPeriodo = 'VIGENTE', 1, 0)),
-                activosVigentes  = SUM(IIF(h.estadoPeriodo = 'VIGENTE', h.estudiantesActivos, 0))
+                gruposVigentes   = SUM(CASE WHEN h.estadoPeriodo = 'VIGENTE' THEN 1 ELSE 0 END),
+                activosVigentes  = SUM(CASE WHEN h.estadoPeriodo = 'VIGENTE' THEN h.estudiantesActivos ELSE 0 END)
             FROM historial h
         )
-        -- PASO 5: Consulta y retorno de resultados (ISNULL sobre agregacion (permitido): SUM de un historial vacio es NULL)
+        -- PASO 5: Consulta y retorno de resultados (CASE sobre agregacion: SUM de un historial vacio es NULL)
         SELECT
             idGrupo                           = h.id,
             codigoGrupo                       = h.codigo,
@@ -124,8 +124,8 @@ BEGIN
             estudiantesCanceladosInasistencia = h.estudiantesCanceladosInasistencia,
             resumenTotalGrupos                = r.totalGrupos,
             resumenTotalPeriodos              = r.totalPeriodos,
-            resumenGruposVigentes             = ISNULL(r.gruposVigentes, 0),
-            resumenEstudiantesActivosVigentes = ISNULL(r.activosVigentes, 0),
+            resumenGruposVigentes             = CASE WHEN r.gruposVigentes IS NULL THEN 0 ELSE r.gruposVigentes END,
+            resumenEstudiantesActivosVigentes = CASE WHEN r.activosVigentes IS NULL THEN 0 ELSE r.activosVigentes END,
             totalRegistros                    = COUNT(*) OVER()
         FROM historial h
         CROSS JOIN resumen r

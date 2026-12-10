@@ -49,8 +49,8 @@ BEGIN
     SET NOCOUNT ON;
 
     -- PASO 1: respuesta inicial y parametros de rotacion
-    SET @rotacionSegundos = IIF(@rotacionSegundos IS NULL OR @rotacionSegundos < 1, 60, @rotacionSegundos);
-    SET @toleranciaSegundos = IIF(@toleranciaSegundos IS NULL OR @toleranciaSegundos < 0, 0, @toleranciaSegundos);
+    SET @rotacionSegundos = CASE WHEN @rotacionSegundos IS NULL OR @rotacionSegundos < 1 THEN 60 ELSE @rotacionSegundos END;
+    SET @toleranciaSegundos = CASE WHEN @toleranciaSegundos IS NULL OR @toleranciaSegundos < 0 THEN 0 ELSE @toleranciaSegundos END;
     SELECT @mensajeUsuarioResultado = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA'),
            @mensajeTecnicoResultado = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA'),
            @estadoResultado = 1, @rotado = 0, @idTokenAsistencia = NULL, @idDocenteEmisor = NULL, @idGrupo = NULL,
@@ -80,7 +80,7 @@ BEGIN
             IF @idSesion IS NOT NULL
             BEGIN
                 SELECT @idGrupo = s.grupo FROM dbo.Sesion s WITH (UPDLOCK, HOLDLOCK) WHERE s.id = @idSesion;
-                SELECT @tomaAbierta = IIF(t.fechaCierreUtc IS NULL, 1, 0) FROM dbo.TomaAsistencia t WITH (UPDLOCK, HOLDLOCK) WHERE t.id = @idToma;
+                SELECT @tomaAbierta = CASE WHEN t.fechaCierreUtc IS NULL THEN 1 ELSE 0 END FROM dbo.TomaAsistencia t WITH (UPDLOCK, HOLDLOCK) WHERE t.id = @idToma;
                 SELECT @idTokenAsistencia = tk.id, @idDocenteEmisor = tk.docenteEmisor, @fechaRotacionUtc = tk.fechaRotacionUtc,
                        @fechaExpiracionUtc = tk.fechaExpiracionUtc
                 FROM dbo.TokenAsistenciaToma tk WITH (UPDLOCK, HOLDLOCK)

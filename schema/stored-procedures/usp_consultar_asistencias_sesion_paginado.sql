@@ -35,8 +35,8 @@ AS
     DECLARE @guidVacio            UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(NULL, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
 
     -- Paginación normalizada
-    DECLARE @pagina INT = IIF(@numeroPagina IS NULL OR @numeroPagina < 1, 1, @numeroPagina);
-    DECLARE @tamano INT = IIF(@tamanoPagina IS NULL OR @tamanoPagina < 1, 10, IIF(@tamanoPagina > 100, 100, @tamanoPagina));
+    DECLARE @pagina INT = CASE WHEN @numeroPagina IS NULL OR @numeroPagina < 1 THEN 1 ELSE @numeroPagina END;
+    DECLARE @tamano INT = CASE WHEN @tamanoPagina IS NULL OR @tamanoPagina < 1 THEN 10 ELSE CASE WHEN @tamanoPagina > 100 THEN 100 ELSE @tamanoPagina END END;
     DECLARE @offset INT = (@pagina - 1) * @tamano;
 
     -- Filtros normalizados
@@ -130,7 +130,7 @@ BEGIN
         INNER JOIN dbo.uv_asistencia asi ON se.id = asi.idSesion
         INNER JOIN dbo.uv_asistencia_sesion_horas h ON h.idAsistencia = asi.id AND h.codigoRazonCausaConsolidado IS NOT NULL
         INNER JOIN dbo.uv_razon_causa rc ON rc.codigo = h.codigoRazonCausaConsolidado
-        CROSS APPLY (SELECT asistio = CAST(IIF(h.codigoRazonCausaConsolidado = N'AN', 1, 0) AS BIT)) co
+        CROSS APPLY (SELECT asistio = CAST(CASE WHEN h.codigoRazonCausaConsolidado = N'AN' THEN 1 ELSE 0 END AS BIT)) co
         CROSS APPLY (
             SELECT TOP 1 v.id, v.codigo, v.fechaHoraInicio, v.fechaHoraFin
             FROM dbo.uv_detalle_asistencia_v2 v

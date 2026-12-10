@@ -11,6 +11,6 @@ SELECT  id,
 		nombre,
 		codigo,
 		estaActivaArea = estado,
-		estaActivaTextoArea = IIF(estado = 1, 'SI', 'NO')
+		estaActivaTextoArea = CASE WHEN estado = 1 THEN 'SI' ELSE 'NO' END
 FROM	Area
 GO

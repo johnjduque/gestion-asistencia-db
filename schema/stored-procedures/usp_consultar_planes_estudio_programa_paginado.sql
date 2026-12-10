@@ -21,8 +21,8 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_planes_estudio_programa_paginado]
 )
 AS
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
-    DECLARE @pagina INT = IIF(@numeroPagina IS NULL OR @numeroPagina < 1, 1, @numeroPagina);
-    DECLARE @tamano INT = IIF(@tamanoPagina IS NULL OR @tamanoPagina < 1, 20, IIF(@tamanoPagina > 100, 100, @tamanoPagina));
+    DECLARE @pagina INT = CASE WHEN @numeroPagina IS NULL OR @numeroPagina < 1 THEN 1 ELSE @numeroPagina END;
+    DECLARE @tamano INT = CASE WHEN @tamanoPagina IS NULL OR @tamanoPagina < 1 THEN 20 ELSE CASE WHEN @tamanoPagina > 100 THEN 100 ELSE @tamanoPagina END END;
     DECLARE @offset INT = (@pagina - 1) * @tamano;
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
@@ -73,9 +73,9 @@ BEGIN
             estaActivoPlanEstudio = pe.estaActivoPlanEstudio,
             estaActivoTextoPlanEstudio = pe.estaActivoTextoPlanEstudio,
             justificacionEstado   = pe.justificacionEstado,
-            totalSemestres        = ISNULL((SELECT MAX(sp.numeroSemestre) FROM dbo.uv_semestre_plan_estudio sp WHERE sp.idPlanEstudio = pe.id), 0),   -- ISNULL sobre agregacion (permitido)
+            totalSemestres        = (SELECT CASE WHEN s.v IS NULL THEN 0 ELSE s.v END FROM (SELECT (SELECT MAX(sp.numeroSemestre) FROM dbo.uv_semestre_plan_estudio sp WHERE sp.idPlanEstudio = pe.id) AS v) AS s),   -- CASE sobre agregacion
             totalAsignaturas      = (SELECT COUNT(*) FROM dbo.uv_asignatura_plan_estudio v WHERE v.idPlanEstudio = pe.id AND v.estaActivoVinculo = 1),
-            totalCreditos         = ISNULL((SELECT SUM(v.credito) FROM dbo.uv_asignatura_plan_estudio v WHERE v.idPlanEstudio = pe.id AND v.estaActivoVinculo = 1), 0),   -- ISNULL sobre agregacion (permitido)
+            totalCreditos         = (SELECT CASE WHEN s.v IS NULL THEN 0 ELSE s.v END FROM (SELECT (SELECT SUM(v.credito) FROM dbo.uv_asignatura_plan_estudio v WHERE v.idPlanEstudio = pe.id AND v.estaActivoVinculo = 1) AS v) AS s),   -- CASE sobre agregacion
             totalRegistros        = COUNT(*) OVER()
         FROM dbo.uv_plan_estudio pe
         WHERE pe.idPrograma IN (SELECT cp.idPrograma FROM dbo.ufn_programas_coordinador(@idUsuarioEjecutor) cp WHERE @idPrograma IS NULL OR cp.idPrograma = @idPrograma)

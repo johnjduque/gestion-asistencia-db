@@ -179,8 +179,8 @@ BEGIN
                 END
                 ELSE IF @codigoRechazo = 'PRM_005'
                 BEGIN
-                    SET @param1 = IIF(@valorMinimo IS NULL, N'-', IIF(@valorMinimo = FLOOR(@valorMinimo), CONVERT(NVARCHAR(40), CONVERT(BIGINT, @valorMinimo)), CONVERT(NVARCHAR(40), @valorMinimo)));
-                    SET @param2 = IIF(@valorMaximo IS NULL, N'-', IIF(@valorMaximo = FLOOR(@valorMaximo), CONVERT(NVARCHAR(40), CONVERT(BIGINT, @valorMaximo)), CONVERT(NVARCHAR(40), @valorMaximo)));
+                    SET @param1 = CASE WHEN @valorMinimo IS NULL THEN N'-' ELSE CASE WHEN @valorMinimo = FLOOR(@valorMinimo) THEN CONVERT(NVARCHAR(40), CONVERT(BIGINT, @valorMinimo)) ELSE CONVERT(NVARCHAR(40), @valorMinimo) END END;
+                    SET @param2 = CASE WHEN @valorMaximo IS NULL THEN N'-' ELSE CASE WHEN @valorMaximo = FLOOR(@valorMaximo) THEN CONVERT(NVARCHAR(40), CONVERT(BIGINT, @valorMaximo)) ELSE CONVERT(NVARCHAR(40), @valorMaximo) END END;
                 END
                 ELSE IF @codigoRechazo = 'PRM_006'
                 BEGIN
@@ -317,11 +317,11 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idParametro             = IIF(@estadoResultado = 1, @idParametroDefecto, NULL),
-        grupo                   = IIF(@estadoResultado = 1, @grupo, NULL),
-        clave                   = IIF(@estadoResultado = 1, @clave, NULL),
-        valorAnterior           = IIF(@estadoResultado = 1, @valorAnterior, NULL),
-        valorNuevo              = IIF(@estadoResultado = 1, IIF(@sinCambios = 1, @valorAnterior, @valorLimpio), NULL),
-        fechaModificacion       = IIF(@estadoResultado = 1, @fechaNueva, NULL);
+        idParametro             = CASE WHEN @estadoResultado = 1 THEN @idParametroDefecto ELSE NULL END,
+        grupo                   = CASE WHEN @estadoResultado = 1 THEN @grupo ELSE NULL END,
+        clave                   = CASE WHEN @estadoResultado = 1 THEN @clave ELSE NULL END,
+        valorAnterior           = CASE WHEN @estadoResultado = 1 THEN @valorAnterior ELSE NULL END,
+        valorNuevo              = CASE WHEN @estadoResultado = 1 THEN CASE WHEN @sinCambios = 1 THEN @valorAnterior ELSE @valorLimpio END ELSE NULL END,
+        fechaModificacion       = CASE WHEN @estadoResultado = 1 THEN @fechaNueva ELSE NULL END;
 END;
 GO

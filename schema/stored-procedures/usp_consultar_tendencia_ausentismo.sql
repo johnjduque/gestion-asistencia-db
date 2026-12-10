@@ -15,7 +15,7 @@ GO
 -- uv_cumplimiento_sesion_grupo). sesionesEjecutadas y faltasSinJustaCausa siguen en sesiones-estudiante. Columnas nuevas al final:
 -- horasDictadasEstudiante y horasFalta (horas-estudiante, 2 decimales).
 -- ============================================================================
--- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE en la cabecera (uno por variable), PASO n, IIF en lugar de ISNULL/COALESCE sobre variables, zona horaria
+-- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE en la cabecera (uno por variable), PASO n, CASE en lugar de ISNULL/COALESCE sobre variables, zona horaria
 -- por uv_parametro (antes, la tabla) y TRY/CATCH de lectura que relanza (antes, sin TRY).
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_tendencia_ausentismo]
@@ -42,7 +42,7 @@ BEGIN
         EXEC dbo.usp_resolver_institucion_administrador_interno @idUsuarioEjecutor = @idUsuarioEjecutor, @idCorrelacion = @idCorrelacion, @validarUmbrales = 0, @idInstitucion = @idInstitucion OUTPUT;
 
         -- PASO 2: granularidad SEMANA (por defecto) o MES (GEN_002)
-        SET @g = UPPER(TRIM(IIF(@granularidad IS NULL, N'SEMANA', @granularidad)));
+        SET @g = UPPER(TRIM(CASE WHEN @granularidad IS NULL THEN N'SEMANA' ELSE @granularidad END));
         IF @g NOT IN (N'SEMANA', N'MES')
         BEGIN
             SET @msgP1 = CAST(N'granularidad' AS NVARCHAR(500));
@@ -59,9 +59,9 @@ BEGIN
 
         -- PASO 4: zona horaria institucional del catalogo (por defecto, SA Pacific Standard Time)
         SELECT TOP 1 @zona = valor FROM dbo.uv_parametro WHERE grupo = 'TIEMPO' AND clave = 'ZONA_HORARIA_SQLSERVER' AND estaActivo = 1;
-        SET @zona = IIF(@zona IS NULL, 'SA Pacific Standard Time', @zona);
+        SET @zona = CASE WHEN @zona IS NULL THEN 'SA Pacific Standard Time' ELSE @zona END;
 
-        -- PASO 5: sesiones ejecutadas y faltas por intervalo (ISNULL sobre agregacion (permitido): conteos y sumas de los CTE agregados)
+        -- PASO 5: sesiones ejecutadas y faltas por intervalo (CASE sobre agregacion: conteos y sumas de los CTE agregados)
         WITH ejecutadas AS (
             SELECT  c.idSesion, c.idGrupo, c.horasSesion,
                     fechaLocal = CAST(c.fechaHoraInicio AT TIME ZONE 'UTC' AT TIME ZONE @zona AS DATE)
@@ -76,7 +76,7 @@ BEGIN
         faltas AS (
             -- CULM-001 B.2 (CONTRACT 2.9): una falta por estudiante y sesion segun el estado consolidado (uv_asistencia_sesion_horas);
             -- CULM-001 D.8: ademas las horas de falta sin justa causa de esas matriculas activas.
-            SELECT  h.idSesion, f = SUM(IIF(h.tieneFaltaSinJustaCausa = 1, 1, 0)), hf = CAST(SUM(h.horasFalta) AS DECIMAL(19,6))
+            SELECT  h.idSesion, f = SUM(CASE WHEN h.tieneFaltaSinJustaCausa = 1 THEN 1 ELSE 0 END), hf = CAST(SUM(h.horasFalta) AS DECIMAL(19,6))
             FROM    dbo.uv_asistencia_sesion_horas h
             INNER JOIN dbo.uv_estudiante_grupo eg ON eg.id = h.idEstudianteGrupo AND eg.codigoEstadoEstudiante = @codigoInscrita
             GROUP BY h.idSesion
@@ -87,10 +87,10 @@ BEGIN
                                      ELSE DATEADD(DAY, -(DATEDIFF(DAY, '19000101', e.fechaLocal) % 7), e.fechaLocal) END,
                     fin = CASE @g WHEN N'MES' THEN EOMONTH(e.fechaLocal)
                                   ELSE DATEADD(DAY, 6, DATEADD(DAY, -(DATEDIFF(DAY, '19000101', e.fechaLocal) % 7), e.fechaLocal)) END,
-                    sesionesEstudiante = ISNULL(ac.n, 0),
-                    faltas = ISNULL(fa.f, 0),
-                    horasDictadasEstudiante = CAST(e.horasSesion * ISNULL(ac.n, 0) AS DECIMAL(19,6)),
-                    horasFalta = ISNULL(fa.hf, 0)
+                    sesionesEstudiante = CASE WHEN ac.n IS NULL THEN 0 ELSE ac.n END,
+                    faltas = CASE WHEN fa.f IS NULL THEN 0 ELSE fa.f END,
+                    horasDictadasEstudiante = CAST(e.horasSesion * CASE WHEN ac.n IS NULL THEN 0 ELSE ac.n END AS DECIMAL(19,6)),
+                    horasFalta = CASE WHEN fa.hf IS NULL THEN 0 ELSE fa.hf END
             FROM    ejecutadas e
             LEFT JOIN activos ac ON ac.idGrupo = e.idGrupo
             LEFT JOIN faltas fa ON fa.idSesion = e.idSesion
@@ -101,7 +101,7 @@ BEGIN
             finIntervalo = fin,
             sesionesEjecutadas = SUM(sesionesEstudiante),
             faltasSinJustaCausa = SUM(faltas),
-            porcentajeAusentismo = CAST(IIF(SUM(horasDictadasEstudiante) = 0, NULL, ROUND(100.0 * SUM(horasFalta) / SUM(horasDictadasEstudiante), 2)) AS DECIMAL(5,2)),
+            porcentajeAusentismo = CAST(CASE WHEN SUM(horasDictadasEstudiante) = 0 THEN NULL ELSE ROUND(100.0 * SUM(horasFalta) / SUM(horasDictadasEstudiante), 2) END AS DECIMAL(5,2)),
             horasDictadasEstudiante = CAST(SUM(horasDictadasEstudiante) AS DECIMAL(14,2)),
             horasFalta = CAST(SUM(horasFalta) AS DECIMAL(14,2))
         FROM intervalo

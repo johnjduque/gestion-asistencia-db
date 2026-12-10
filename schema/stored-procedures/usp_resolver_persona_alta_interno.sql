@@ -87,12 +87,12 @@ BEGIN
     BEGIN
         IF @codigoRol = 'DECANO'
         BEGIN
-            SELECT TOP 1 @codigoRechazoRol = IIF(d.estaActivoRolDecano = 1, 'DEC_020', 'DEC_021')
+            SELECT TOP 1 @codigoRechazoRol = CASE WHEN d.estaActivoRolDecano = 1 THEN 'DEC_020' ELSE 'DEC_021' END
             FROM dbo.uv_decano_rol d WHERE d.idUsuario = @idUsuario;
         END
         ELSE IF @codigoRol = 'COORDINADOR'
         BEGIN
-            SELECT TOP 1 @codigoRechazoRol = IIF(c.estaActivoRolCoordinador = 1, 'COO_004', 'COO_005')
+            SELECT TOP 1 @codigoRechazoRol = CASE WHEN c.estaActivoRolCoordinador = 1 THEN 'COO_004' ELSE 'COO_005' END
             FROM dbo.uv_coordinador_identidad c WHERE c.idUsuario = @idUsuario;
         END
 

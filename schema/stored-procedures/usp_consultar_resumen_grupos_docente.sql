@@ -54,13 +54,12 @@ BEGIN
         END;
 
         -- PASO 2: Consulta y retorno de resultados (el ambito son los grupos del docente ejecutor)
-        -- ISNULL sobre agregacion (permitido): SUM de un conjunto vacio es NULL y el contrato devuelve 0.
+        -- CASE sobre agregacion: SUM de un conjunto vacio es NULL y el contrato devuelve 0.
         SELECT
             gruposHabilitados  = COUNT(g.id),
-            estudiantesActivos = ISNULL(SUM(g.estudiantesActivos), 0),
-            cupoTotal          = ISNULL(SUM(g.capacidadMaximaPermitida), 0),
-            tasaOcupacion      = CAST(IIF(ISNULL(SUM(g.capacidadMaximaPermitida), 0) = 0, NULL,
-                                          100.0 * SUM(g.estudiantesActivos) / SUM(g.capacidadMaximaPermitida)) AS DECIMAL(7,2))
+            estudiantesActivos = CASE WHEN SUM(g.estudiantesActivos) IS NULL THEN 0 ELSE SUM(g.estudiantesActivos) END,
+            cupoTotal          = CASE WHEN SUM(g.capacidadMaximaPermitida) IS NULL THEN 0 ELSE SUM(g.capacidadMaximaPermitida) END,
+            tasaOcupacion      = CAST(CASE WHEN CASE WHEN SUM(g.capacidadMaximaPermitida) IS NULL THEN 0 ELSE SUM(g.capacidadMaximaPermitida) END = 0 THEN NULL ELSE 100.0 * SUM(g.estudiantesActivos) / SUM(g.capacidadMaximaPermitida) END AS DECIMAL(7,2))
         FROM dbo.uv_grupo g
         WHERE g.grupoEstaHablitado = 1
           AND EXISTS (SELECT 1 FROM dbo.uv_docente_identidad di WHERE di.id = g.idDocente AND di.idUsuario = @idUsuario);

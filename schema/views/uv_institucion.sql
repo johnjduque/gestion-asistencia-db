@@ -10,6 +10,6 @@ AS
 SELECT	id,
 		nombre,
 		estaActivaInstitucion =  estado,
-		estaActivaTextoInstitucion = IIF(estado = 1, 'SI', 'NO')
+		estaActivaTextoInstitucion = CASE WHEN estado = 1 THEN 'SI' ELSE 'NO' END
 FROM	Institucion
 GO

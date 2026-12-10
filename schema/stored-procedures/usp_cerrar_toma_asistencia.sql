@@ -184,12 +184,12 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idToma                  = IIF(@estadoResultado = 1, @idTomaDefecto, NULL),
-        idSesion                = IIF(@estadoResultado = 1, @idSesion, NULL),
-        idGrupo                 = IIF(@estadoResultado = 1, @idGrupo, NULL),
-        fechaCierreUtc          = IIF(@estadoResultado = 1, @fechaCierre, NULL),
-        totalAusentesMarcados   = IIF(@estadoResultado = 1, @totalMarcados, NULL),
-        totalFaltantes          = IIF(@estadoResultado = 1, @totalFaltantes, NULL),
-        yaEstabaCerrada         = IIF(@estadoResultado = 1, @yaEstabaCerrada, NULL);
+        idToma                  = CASE WHEN @estadoResultado = 1 THEN @idTomaDefecto ELSE NULL END,
+        idSesion                = CASE WHEN @estadoResultado = 1 THEN @idSesion ELSE NULL END,
+        idGrupo                 = CASE WHEN @estadoResultado = 1 THEN @idGrupo ELSE NULL END,
+        fechaCierreUtc          = CASE WHEN @estadoResultado = 1 THEN @fechaCierre ELSE NULL END,
+        totalAusentesMarcados   = CASE WHEN @estadoResultado = 1 THEN @totalMarcados ELSE NULL END,
+        totalFaltantes          = CASE WHEN @estadoResultado = 1 THEN @totalFaltantes ELSE NULL END,
+        yaEstabaCerrada         = CASE WHEN @estadoResultado = 1 THEN @yaEstabaCerrada ELSE NULL END;
 END;
 GO

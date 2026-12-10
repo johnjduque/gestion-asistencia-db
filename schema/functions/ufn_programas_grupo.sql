@@ -24,9 +24,8 @@ RETURN
         INNER JOIN dbo.AsignaturaPlanEstudio ape ON ape.asignatura = g.asignatura
         INNER JOIN dbo.SemestrePlanEstudio spe ON spe.id = ape.semestrePlanEstudio
         INNER JOIN dbo.PlanEstudio pe ON pe.id = spe.planEstudio
-        CROSS APPLY (SELECT zona = COALESCE((SELECT TOP 1 valor FROM dbo.CatalogoParametro
-                                             WHERE grupo = 'TIEMPO' AND clave = 'ZONA_HORARIA_SQLSERVER' AND estaActivo = 1),
-                                            'SA Pacific Standard Time')) z
+        CROSS APPLY (SELECT zona = (SELECT CASE WHEN s.v IS NULL THEN 'SA Pacific Standard Time' ELSE s.v END FROM (SELECT (SELECT TOP 1 valor FROM dbo.CatalogoParametro
+                                             WHERE grupo = 'TIEMPO' AND clave = 'ZONA_HORARIA_SQLSERVER' AND estaActivo = 1) AS v) AS s)) z
         WHERE   g.id = @idGrupo
           AND   CAST(ape.fechaVinculacionUtc AT TIME ZONE 'UTC' AT TIME ZONE z.zona AS DATE) <= pa.fechaFin
           AND   (ape.fechaDesvinculacionUtc IS NULL

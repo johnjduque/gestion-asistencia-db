@@ -29,8 +29,8 @@ SELECT  idSesion = ss.sesion,
         fechaResolucionUtc = ss.fechaResolucionUtc,
         observacion = ss.observacion,
         usuarioSolicitante = ss.usuarioSolicitante,
-        pendienteAprobacion = CAST(IIF(e.esFinal = 0 AND sc.sesion IS NULL, 1, 0) AS BIT),
-        estaCancelada = CAST(IIF(sc.sesion IS NULL, 0, 1) AS BIT)
+        pendienteAprobacion = CAST(CASE WHEN e.esFinal = 0 AND sc.sesion IS NULL THEN 1 ELSE 0 END AS BIT),
+        estaCancelada = CAST(CASE WHEN sc.sesion IS NULL THEN 0 ELSE 1 END AS BIT)
 FROM    dbo.SesionSolicitud ss
 INNER JOIN dbo.Sesion s                  ON s.id = ss.sesion
 INNER JOIN dbo.uv_grupo g                ON g.id = s.grupo

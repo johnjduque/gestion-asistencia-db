@@ -109,8 +109,8 @@ BEGIN
         BEGIN
             INSERT INTO @candidatas (idSesion, idDiaFestivo, fecha, nombreFestivo, tieneAsistencia)
             SELECT  s.id, df.id, df.fecha, df.nombre,
-                    CAST(IIF(EXISTS (SELECT 1 FROM dbo.uv_asistencia_registro a WHERE a.idSesion = s.id)
-                             OR EXISTS (SELECT 1 FROM dbo.uv_toma_asistencia_registro t WHERE t.idSesion = s.id), 1, 0) AS BIT)
+                    CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.uv_asistencia_registro a WHERE a.idSesion = s.id)
+                             OR EXISTS (SELECT 1 FROM dbo.uv_toma_asistencia_registro t WHERE t.idSesion = s.id) THEN 1 ELSE 0 END AS BIT)
             FROM    dbo.Sesion s WITH (UPDLOCK, HOLDLOCK)
             INNER JOIN dbo.uv_dia_festivo df
             ON      df.estaActivo = 1

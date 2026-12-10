@@ -109,7 +109,7 @@ BEGIN
             END
             ELSE
             BEGIN
-                SET @estadoDestino = IIF(@estaActivo IS NULL, IIF(@estadoActual = 1, 0, 1), @estaActivo);
+                SET @estadoDestino = CASE WHEN @estaActivo IS NULL THEN CASE WHEN @estadoActual = 1 THEN 0 ELSE 1 END ELSE @estaActivo END;
 
                 -- DEC_002: no se desactiva al decano de una facultad con algun programa activo
                 IF @estadoDestino = 0
@@ -133,7 +133,7 @@ BEGIN
                     -- D1: despues del cambio (uv_usuario_perfil ya refleja Decano.estado)
                     IF @estadoDestino = 0
                     BEGIN
-                        SET @personaSinRolesActivos = IIF(dbo.ufn_usuario_tiene_roles_activos(@idUsuarioDecano) = 0, 1, 0);
+                        SET @personaSinRolesActivos = CASE WHEN dbo.ufn_usuario_tiene_roles_activos(@idUsuarioDecano) = 0 THEN 1 ELSE 0 END;
                     END
 
                     IF @estadoDestino = 1 OR @personaSinRolesActivos = 1
@@ -226,8 +226,8 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idUsuario               = IIF(@estadoResultado = 1, @idUsuarioDecano, NULL),
-        personaSinRolesActivos  = IIF(@estadoResultado = 1, @personaSinRolesActivos, CAST(0 AS BIT)),
-        estaActivoDecano        = IIF(@estadoResultado = 1, @estadoDestino, NULL);
+        idUsuario               = CASE WHEN @estadoResultado = 1 THEN @idUsuarioDecano ELSE NULL END,
+        personaSinRolesActivos  = CASE WHEN @estadoResultado = 1 THEN @personaSinRolesActivos ELSE CAST(0 AS BIT) END,
+        estaActivoDecano        = CASE WHEN @estadoResultado = 1 THEN @estadoDestino ELSE NULL END;
 END;
 GO

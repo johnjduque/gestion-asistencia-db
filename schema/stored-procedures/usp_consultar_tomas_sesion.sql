@@ -125,8 +125,8 @@ BEGIN
             ordenPuntoControl     = t.ordenPuntoControl,
             minutosTramoAnterior  = t.minutosTramoAnterior,
             minutosTramoSiguiente = t.minutosTramoSiguiente,
-            esEditable            = CAST(IIF(t.idToma IS NULL, NULL, IIF(se.ventanaAbierta = 1, 1, 0)) AS BIT),
-            editableHastaUtc      = CAST(IIF(t.idToma IS NULL, NULL, se.ventanaCierreUtc) AS DATETIME2(7))
+            esEditable            = CAST(CASE WHEN t.idToma IS NULL THEN NULL ELSE CASE WHEN se.ventanaAbierta = 1 THEN 1 ELSE 0 END END AS BIT),
+            editableHastaUtc      = CAST(CASE WHEN t.idToma IS NULL THEN NULL ELSE se.ventanaCierreUtc END AS DATETIME2(7))
         FROM dbo.uv_sesion_estado se
         LEFT JOIN dbo.uv_toma_asistencia t ON t.idSesion = se.idSesion
         WHERE se.idSesion = @idSesionDefecto

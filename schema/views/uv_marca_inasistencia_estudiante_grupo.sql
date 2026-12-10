@@ -10,9 +10,9 @@ GO
 CREATE OR ALTER VIEW [dbo].[uv_marca_inasistencia_estudiante_grupo]
 AS
 SELECT  idEstudianteGrupo = k.estudianteGrupo,
-        tieneAdvertenciaVigente = CAST(ISNULL(al.tieneAdvertencia, 0) AS BIT),
+        tieneAdvertenciaVigente = CAST(CASE WHEN al.tieneAdvertencia IS NULL THEN 0 ELSE al.tieneAdvertencia END AS BIT),
         fechaAdvertenciaUtc = al.fechaAdvertencia,
-        tienePerdidaVigente = CAST(ISNULL(al.tienePerdida, 0) AS BIT),
+        tienePerdidaVigente = CAST(CASE WHEN al.tienePerdida IS NULL THEN 0 ELSE al.tienePerdida END AS BIT),
         fechaPerdidaUtc = al.fechaPerdida,
         idRevisionCancelacion = r.id,
         codigoEstadoRevision = es.codigo,
@@ -26,10 +26,10 @@ FROM    (SELECT estudianteGrupo FROM dbo.AlertaInasistencia UNION SELECT estudia
 LEFT JOIN dbo.RevisionCancelacion r ON r.estudianteGrupo = k.estudianteGrupo
 LEFT JOIN dbo.EstadoRevisionCancelacion es ON es.id = r.estado
 OUTER APPLY (
-    SELECT  tieneAdvertencia = MAX(IIF(t.creaRevisionCancelacion = 0 AND s.estaVigente = 1, 1, 0)),
-            fechaAdvertencia = MAX(IIF(t.creaRevisionCancelacion = 0 AND s.estaVigente = 1, a.fechaCruceUtc, NULL)),
-            tienePerdida = MAX(IIF(t.creaRevisionCancelacion = 1 AND s.estaVigente = 1, 1, 0)),
-            fechaPerdida = MAX(IIF(t.creaRevisionCancelacion = 1 AND s.estaVigente = 1, a.fechaCruceUtc, NULL))
+    SELECT  tieneAdvertencia = MAX(CASE WHEN t.creaRevisionCancelacion = 0 AND s.estaVigente = 1 THEN 1 ELSE 0 END),
+            fechaAdvertencia = MAX(CASE WHEN t.creaRevisionCancelacion = 0 AND s.estaVigente = 1 THEN a.fechaCruceUtc ELSE NULL END),
+            tienePerdida = MAX(CASE WHEN t.creaRevisionCancelacion = 1 AND s.estaVigente = 1 THEN 1 ELSE 0 END),
+            fechaPerdida = MAX(CASE WHEN t.creaRevisionCancelacion = 1 AND s.estaVigente = 1 THEN a.fechaCruceUtc ELSE NULL END)
     FROM    dbo.AlertaInasistencia a
     INNER JOIN dbo.TipoAlertaInasistencia t ON t.id = a.tipo
     INNER JOIN dbo.EstadoAlertaInasistencia s ON s.id = a.estado

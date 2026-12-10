@@ -323,6 +323,7 @@ PRINT '======================================================================';
 :r /tmp/test/test_e2e_p3.sql
 -- E2E 2026-12-10 P1 (migracion 112): integridad de administracion y decanatura, rango de anios del periodo y desborde de pagina
 :r /tmp/test/test_e2e_p1_integridad.sql
+:r /tmp/test/test_10b_sin_isnull.sql
 
 IF @@TRANCOUNT <> 0
 BEGIN

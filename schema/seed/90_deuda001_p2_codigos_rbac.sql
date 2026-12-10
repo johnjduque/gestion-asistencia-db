@@ -33,14 +33,14 @@ GO
 UPDATE p
 SET valor = x.nuevo, fechaModificacion = SYSUTCDATETIME()
 FROM [dbo].[CatalogoParametro] p
-CROSS APPLY (SELECT nuevo = STRING_AGG(CAST(COALESCE(pf.codigo, TRIM(s.value)) AS NVARCHAR(MAX)), N',') WITHIN GROUP (ORDER BY s.ordinal)
+CROSS APPLY (SELECT nuevo = STRING_AGG(CAST(CASE WHEN pf.codigo IS NULL THEN TRIM(s.value) ELSE pf.codigo END AS NVARCHAR(MAX)), N',') WITHIN GROUP (ORDER BY s.ordinal)
              FROM STRING_SPLIT(p.valor, N',', 1) s
              LEFT JOIN [dbo].[Perfil] pf ON UPPER(pf.nombre) = UPPER(TRIM(s.value))) x
 WHERE p.grupo = 'IDENTIDAD' AND p.clave IN ('PERFILES_CORRECCION_ESTUDIANTE', 'PERFILES_CORRECCION_DECANO') AND x.nuevo <> p.valor;
 UPDATE p
 SET valorDefecto = x.nuevo, fechaModificacion = SYSUTCDATETIME()
 FROM [dbo].[CatalogoParametro] p
-CROSS APPLY (SELECT nuevo = STRING_AGG(CAST(COALESCE(pf.codigo, TRIM(s.value)) AS NVARCHAR(MAX)), N',') WITHIN GROUP (ORDER BY s.ordinal)
+CROSS APPLY (SELECT nuevo = STRING_AGG(CAST(CASE WHEN pf.codigo IS NULL THEN TRIM(s.value) ELSE pf.codigo END AS NVARCHAR(MAX)), N',') WITHIN GROUP (ORDER BY s.ordinal)
              FROM STRING_SPLIT(p.valorDefecto, N',', 1) s
              LEFT JOIN [dbo].[Perfil] pf ON UPPER(pf.nombre) = UPPER(TRIM(s.value))) x
 WHERE p.grupo = 'IDENTIDAD' AND p.clave IN ('PERFILES_CORRECCION_ESTUDIANTE', 'PERFILES_CORRECCION_DECANO') AND x.nuevo <> p.valorDefecto;

@@ -14,7 +14,7 @@ GO
 -- (lo usa el caso de uso del cierre masivo en el backend): todos los grupos del periodo con matriculas activas.
 -- Filas: idGrupo, fechaCorteUtc (NULL si nunca), fechaFinSesionVencidaMasReciente. THROW 51000 si @tamanoLote < 1 (PAG_001).
 -- ============================================================================
--- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END, sin ISNULL (IIF equivalentes), lecturas por
+-- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END, sin ISNULL: (CASE equivalentes), lecturas por
 -- uv_grupo_registro, uv_periodo_academico_fechas, uv_evaluacion_alerta_grupo, uv_estudiante_grupo_registro y uv_estado_estudiante_grupo
 -- (antes, las tablas) y TRY/CATCH de lectura que relanza. Mismo resultado.
 -- SP_SISTEMA (excepcion E1, docs/arquitectura/excepciones-skills-bd.md): job del servidor sin @idUsuarioEjecutor; exige @idCorrelacion.
@@ -27,9 +27,9 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_grupos_pendientes_evaluacion_aler
 AS
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @codigoInscrita NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_INSCRITA') AS NVARCHAR(10));
-    DECLARE @lote INT = IIF(@tamanoLote IS NOT NULL, @tamanoLote, TRY_CAST(CAST(dbo.ufn_obtener_parametro('ALERTA_INASISTENCIA', 'LOTE_EVALUACION_AUTOMATICA') AS NVARCHAR(20)) AS INT));
+    DECLARE @lote INT = CASE WHEN @tamanoLote IS NOT NULL THEN @tamanoLote ELSE TRY_CAST(CAST(dbo.ufn_obtener_parametro('ALERTA_INASISTENCIA', 'LOTE_EVALUACION_AUTOMATICA') AS NVARCHAR(20)) AS INT) END;
     DECLARE @solapeParametro INT = TRY_CAST(CAST(dbo.ufn_obtener_parametro('ALERTA_INASISTENCIA', 'SOLAPE_MARCA_SEGUNDOS') AS NVARCHAR(20)) AS INT);
-    DECLARE @solape INT = IIF(@solapeParametro IS NULL, 120, @solapeParametro);
+    DECLARE @solape INT = CASE WHEN @solapeParametro IS NULL THEN 120 ELSE @solapeParametro END;
     DECLARE @zona SYSNAME = CAST(dbo.ufn_obtener_parametro('TIEMPO', 'ZONA_HORARIA_SQLSERVER') AS SYSNAME);
     DECLARE @hoyLocal DATE = CAST(SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE @zona AS DATE);
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
@@ -71,7 +71,7 @@ BEGIN
             INNER JOIN dbo.uv_periodo_academico_fechas pa ON pa.id = g.idPeriodoAcademico AND pa.fechaFin >= @hoyLocal
             LEFT JOIN dbo.uv_evaluacion_alerta_grupo ea ON ea.idGrupo = g.id
             INNER JOIN dbo.uv_cumplimiento_sesion_grupo c ON c.idGrupo = g.id AND c.estaVencida = 1 AND c.tieneRegistroAsistencia = 1
-                 AND c.fechaHoraFin > DATEADD(SECOND, -@solape, IIF(ea.fechaCorteUtc IS NULL, CAST('19000101' AS DATETIME2(3)), ea.fechaCorteUtc))
+                 AND c.fechaHoraFin > DATEADD(SECOND, -@solape, CASE WHEN ea.fechaCorteUtc IS NULL THEN CAST('19000101' AS DATETIME2(3)) ELSE ea.fechaCorteUtc END)
             WHERE EXISTS (SELECT 1 FROM dbo.uv_estudiante_grupo_registro eg INNER JOIN dbo.uv_estado_estudiante_grupo ee ON ee.id = eg.idEstado AND ee.codigo = @codigoInscrita WHERE eg.idGrupo = g.id)
             GROUP BY g.id, ea.fechaCorteUtc
             ORDER BY CASE WHEN ea.fechaCorteUtc IS NULL THEN 0 ELSE 1 END, ea.fechaCorteUtc ASC, g.id ASC;

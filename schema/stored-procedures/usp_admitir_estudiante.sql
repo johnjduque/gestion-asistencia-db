@@ -309,9 +309,9 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idUsuario               = IIF(@estadoResultado = 1 OR @devolverPersona = 1, @idUsuarioResultado, NULL),
-        idEstudiante            = IIF(@estadoResultado = 1 OR @devolverPersona = 1, @idEstudianteResultado, NULL),
-        esUsuarioNuevo          = IIF(@estadoResultado = 1 OR @devolverPersona = 1, @esUsuarioNuevo, NULL),
-        esEstudianteNuevo       = IIF(@estadoResultado = 1 OR @devolverPersona = 1, @esEstudianteNuevo, NULL);
+        idUsuario               = CASE WHEN @estadoResultado = 1 OR @devolverPersona = 1 THEN @idUsuarioResultado ELSE NULL END,
+        idEstudiante            = CASE WHEN @estadoResultado = 1 OR @devolverPersona = 1 THEN @idEstudianteResultado ELSE NULL END,
+        esUsuarioNuevo          = CASE WHEN @estadoResultado = 1 OR @devolverPersona = 1 THEN @esUsuarioNuevo ELSE NULL END,
+        esEstudianteNuevo       = CASE WHEN @estadoResultado = 1 OR @devolverPersona = 1 THEN @esEstudianteNuevo ELSE NULL END;
 END;
 GO

@@ -103,6 +103,6 @@ BEGIN
         estadoResultado         = @estadoResultado,
         idSolicitudRevision     = @idSolicitudRevision,
         totalSoportes           = @totalSoportes,
-        idToma                  = IIF(@estadoResultado = 1, @idToma, NULL);
+        idToma                  = CASE WHEN @estadoResultado = 1 THEN @idToma ELSE NULL END;
 END;
 GO

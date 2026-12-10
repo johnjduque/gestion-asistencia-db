@@ -92,7 +92,7 @@ GO
 -- Secuencia de DetalleAsistencia.codigo ([SUPUESTO-B-14]): START WITH = MAX(codigo) + 1 calculado en el momento
 IF OBJECT_ID('dbo.seq_detalle_asistencia_codigo', 'SO') IS NULL
 BEGIN
-    DECLARE @inicioSecuencia BIGINT = (SELECT ISNULL(MAX(CAST(codigo AS BIGINT)), 0) + 1 FROM dbo.DetalleAsistencia);
+    DECLARE @inicioSecuencia BIGINT = (SELECT CASE WHEN MAX(CAST(codigo AS BIGINT)) IS NULL THEN 0 ELSE MAX(CAST(codigo AS BIGINT)) END + 1 FROM dbo.DetalleAsistencia);
     DECLARE @sqlSecuencia NVARCHAR(400) = CONCAT(N'CREATE SEQUENCE dbo.seq_detalle_asistencia_codigo AS INT START WITH ', @inicioSecuencia,
                                                 N' INCREMENT BY 1 NO CYCLE CACHE 50;');
     EXEC sys.sp_executesql @sqlSecuencia;

@@ -70,9 +70,8 @@ BEGIN
         END;
 
         -- El modo de vinculo solo aplica al ADMINISTRADOR; el DECANO conserva el comportamiento de HU128.
-        SET @modoVinculo = IIF(EXISTS (SELECT 1 FROM dbo.uv_administrador a WHERE a.idUsuario = @idUsuario)
-                                   AND UPPER(TRIM(@estadoVinculo)) IN ('SIN_VINCULO', 'TODOS'),
-                               UPPER(TRIM(@estadoVinculo)), 'ACTIVO');
+        SET @modoVinculo = CASE WHEN EXISTS (SELECT 1 FROM dbo.uv_administrador a WHERE a.idUsuario = @idUsuario)
+                                   AND UPPER(TRIM(@estadoVinculo)) IN ('SIN_VINCULO', 'TODOS') THEN UPPER(TRIM(@estadoVinculo)) ELSE 'ACTIVO' END;
 
         -- PASO 2: Consulta y retorno de resultados
         WITH vinculos AS (
@@ -94,11 +93,11 @@ BEGIN
             SELECT  v.idDocente, v.idUsuario, v.numeroIdentificacion, v.nombreCompleto, v.correo, v.estaActivoUsuario,
                     v.primerNombre, v.segundoNombre, v.primerApellido, v.segundoApellido,
                     v.idTipoIdentificacion, v.codigoTipoIdentificacion,
-                    totalProgramas = COUNT(DISTINCT IIF(v.estaActivoVinculacion = 1, v.idPrograma, NULL)),
-                    totalGrupos = SUM(IIF(v.estaActivoVinculacion = 1, v.totalGruposPrograma, 0)),
-                    programas = STRING_AGG(IIF(v.estaActivoVinculacion = 1, CONVERT(NVARCHAR(MAX), v.nombrePrograma), NULL), N', ')
+                    totalProgramas = COUNT(DISTINCT CASE WHEN v.estaActivoVinculacion = 1 THEN v.idPrograma ELSE NULL END),
+                    totalGrupos = SUM(CASE WHEN v.estaActivoVinculacion = 1 THEN v.totalGruposPrograma ELSE 0 END),
+                    programas = STRING_AGG(CASE WHEN v.estaActivoVinculacion = 1 THEN CONVERT(NVARCHAR(MAX), v.nombrePrograma) ELSE NULL END, N', ')
                                 WITHIN GROUP (ORDER BY v.nombrePrograma),
-                    tieneVinculoActivo = CAST(MAX(IIF(v.estaActivoVinculacion = 1, 1, 0)) AS BIT)
+                    tieneVinculoActivo = CAST(MAX(CASE WHEN v.estaActivoVinculacion = 1 THEN 1 ELSE 0 END) AS BIT)
             FROM    vinculos v
             GROUP BY v.idDocente, v.idUsuario, v.numeroIdentificacion, v.nombreCompleto, v.correo, v.estaActivoUsuario,
                      v.primerNombre, v.segundoNombre, v.primerApellido, v.segundoApellido,
@@ -125,7 +124,7 @@ BEGIN
             d.codigoTipoIdentificacion
         FROM docentes d
         WHERE
-            (@modoVinculo = 'TODOS' OR d.tieneVinculoActivo = IIF(@modoVinculo = 'ACTIVO', 1, 0))
+            (@modoVinculo = 'TODOS' OR d.tieneVinculoActivo = CASE WHEN @modoVinculo = 'ACTIVO' THEN 1 ELSE 0 END)
             AND (@idPrograma IS NULL OR EXISTS (SELECT 1 FROM activos v WHERE v.idDocente = d.idDocente AND v.idPrograma = @idPrograma))
             AND (@idFacultad IS NULL OR EXISTS (SELECT 1 FROM activos v WHERE v.idDocente = d.idDocente AND v.idFacultad = @idFacultad))
             AND (@estaActivo IS NULL OR d.estaActivoUsuario = @estaActivo)

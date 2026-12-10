@@ -55,7 +55,7 @@ BEGIN
         FROM dbo.TomaAsistencia t WITH (UPDLOCK, HOLDLOCK)
         INNER JOIN dbo.uv_modo_toma_asistencia m ON m.id = t.modo
         WHERE t.id = @idToma;
-        SET @marcar = IIF(@marcarAusentes IS NULL, @marcaPorModo, @marcarAusentes);
+        SET @marcar = CASE WHEN @marcarAusentes IS NULL THEN @marcaPorModo ELSE @marcarAusentes END;
         SELECT @ventanaAbierta = v.ventanaAbierta FROM dbo.uv_sesion_estado v WHERE v.idSesion = @idSesion;
         SET @fechaCierre = SYSUTCDATETIME();
 
@@ -89,7 +89,7 @@ BEGIN
         -- PASO 5: cierre de la toma
         UPDATE dbo.TomaAsistencia
         SET estado = @idEstadoCerrada,
-            fechaCierreUtc = IIF(@fechaCierre < fechaAperturaUtc, fechaAperturaUtc, @fechaCierre),
+            fechaCierreUtc = CASE WHEN @fechaCierre < fechaAperturaUtc THEN fechaAperturaUtc ELSE @fechaCierre END,
             totalAusentesMarcados = @totalAusentesMarcados,
             idCorrelacionCierre = @idCorrelacion
         WHERE id = @idToma;

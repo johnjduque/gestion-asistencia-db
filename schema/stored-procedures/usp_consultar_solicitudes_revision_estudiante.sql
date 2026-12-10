@@ -34,8 +34,8 @@ GO
 -- PC (puntos de control, reclamo por toma): AL FINAL idToma, numeroToma y fechaPuntoControlUtc de la toma reclamada (NULL en un
 -- reclamo de la sesion completa) y codigoResultadoAprobacion (AN = estuvo presente, EX = ausencia justificada; NULL si no aprobado).
 -- ============================================================================
--- SKILLS-BD lote 11 (2026-11-26): DECLARE en la cabecera, PASO n, lecturas por vistas uv_* (antes, las tablas), IIF en lugar de
--- ISNULL (OUTER APPLY + IIF equivalentes) y TRY/CATCH de lectura que relanza. Mismo resultado.
+-- SKILLS-BD lote 11 (2026-11-26): DECLARE en la cabecera, PASO n, lecturas por vistas uv_* (antes, las tablas), CASE en lugar de
+-- ISNULL: (OUTER APPLY + CASE equivalentes) y TRY/CATCH de lectura que relanza. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_solicitudes_revision_estudiante]
 (
     @idUsuarioEjecutor  UNIQUEIDENTIFIER,
@@ -50,8 +50,8 @@ AS
     DECLARE @idUsuarioDefecto     UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idUsuarioEjecutor, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @guidVacio            UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(NULL, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     -- Paginacion protegida (minimo 1, maximo 100)
-    DECLARE @pagina INT = IIF(@numeroPagina IS NULL OR @numeroPagina < 1, 1, @numeroPagina);
-    DECLARE @tamano INT = IIF(@tamanoPagina IS NULL OR @tamanoPagina < 1, 10, IIF(@tamanoPagina > 100, 100, @tamanoPagina));
+    DECLARE @pagina INT = CASE WHEN @numeroPagina IS NULL OR @numeroPagina < 1 THEN 1 ELSE @numeroPagina END;
+    DECLARE @tamano INT = CASE WHEN @tamanoPagina IS NULL OR @tamanoPagina < 1 THEN 10 ELSE CASE WHEN @tamanoPagina > 100 THEN 100 ELSE @tamanoPagina END END;
     DECLARE @offset INT = (@pagina - 1) * @tamano;
     DECLARE @estadoFiltro NVARCHAR(5) = NULLIF(TRIM(@codigoEstado), '');
     DECLARE @estadoAdjunto VARCHAR(10) = CAST(dbo.ufn_obtener_parametro('ARCHIVO', 'ESTADO_ADJUNTO') AS VARCHAR(10));
@@ -119,7 +119,7 @@ BEGIN
             totalRegistros                = COUNT(*) OVER(),
             codigoCategoria               = cat.codigo,
             nombreCategoria               = cat.nombre,
-            soportesJson                  = IIF(sj.soportes IS NULL, N'[]', sj.soportes),
+            soportesJson                  = CASE WHEN sj.soportes IS NULL THEN N'[]' ELSE sj.soportes END,
             idToma                        = sra.idToma,
             numeroToma                    = pct.numero,
             fechaPuntoControlUtc          = pct.fechaPuntoControlUtc,

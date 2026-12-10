@@ -37,9 +37,9 @@ SELECT		ei.id,
 			codigoPerfil = p.codigo,
 			nombrePerfil = p.nombre,
 
-			estaActivoEstudiante = IIF(ei.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1, 1, 0),
-			estaActivoTextoEstudiante = IIF(ei.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1, 'SI', 'NO'),
-			tieneVinculoPrograma = CAST(IIF(EXISTS (SELECT 1 FROM EstudiantePrograma ep WHERE ep.estudiante = ei.id AND ep.programa = pr.id), 1, 0) AS BIT)
+			estaActivoEstudiante = CASE WHEN ei.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1 THEN 1 ELSE 0 END,
+			estaActivoTextoEstudiante = CASE WHEN ei.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1 THEN 'SI' ELSE 'NO' END,
+			tieneVinculoPrograma = CAST(CASE WHEN EXISTS (SELECT 1 FROM EstudiantePrograma ep WHERE ep.estudiante = ei.id AND ep.programa = pr.id) THEN 1 ELSE 0 END AS BIT)
 
 FROM		uv_estudiante_identidad ei
 INNER JOIN	uv_estudiante_grupo eg
@@ -81,8 +81,8 @@ SELECT		ei.id,
 			p.codigo,
 			p.nombre,
 
-			IIF(ei.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1, 1, 0),
-			IIF(ei.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1, 'SI', 'NO'),
+			CASE WHEN ei.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1 THEN 1 ELSE 0 END,
+			CASE WHEN ei.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1 THEN 'SI' ELSE 'NO' END,
 			CAST(1 AS BIT)
 
 FROM		EstudiantePrograma ep

@@ -15,7 +15,7 @@ GO
 -- huella. Una transaccion por revision (o la del llamador). Salida: tupla + revisionesReasignadas, revisionesEscaladas (siempre 0),
 -- revisionesSinResolutor, novedadesJSON. ALR_007.
 -- ============================================================================
--- SKILLS-BD lote 11 (2026-11-26): PASO n, IF con BEGIN/END, IIF en lugar de ISNULL y lecturas sin bloqueo por vistas uv_* (antes,
+-- SKILLS-BD lote 11 (2026-11-26): PASO n, IF con BEGIN/END, CASE en lugar de ISNULL y lecturas sin bloqueo por vistas uv_* (antes,
 -- las tablas). La lectura con UPDLOCK, HOLDLOCK de dbo.RevisionCancelacion y las escrituras siguen en las tablas. Mismo resultado.
 -- SP_SISTEMA (excepcion E1, docs/arquitectura/excepciones-skills-bd.md): job del servidor sin @idUsuarioEjecutor; exige @idCorrelacion.
 CREATE OR ALTER PROCEDURE [dbo].[usp_actualizar_resolutores_revisiones_cancelacion]
@@ -26,11 +26,11 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_actualizar_resolutores_revisiones_cancelaci
 AS
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @codigoInscrita NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_INSCRITA') AS NVARCHAR(10));
-    DECLARE @lote INT = IIF(@tamanoLote IS NULL, TRY_CAST(CAST(dbo.ufn_obtener_parametro('ALERTA_INASISTENCIA', 'LOTE_EVALUACION_AUTOMATICA') AS NVARCHAR(20)) AS INT), @tamanoLote);
+    DECLARE @lote INT = CASE WHEN @tamanoLote IS NULL THEN TRY_CAST(CAST(dbo.ufn_obtener_parametro('ALERTA_INASISTENCIA', 'LOTE_EVALUACION_AUTOMATICA') AS NVARCHAR(20)) AS INT) ELSE @tamanoLote END;
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @estadoResultado BIT = 1;
-    DECLARE @transaccionExterna BIT = IIF(@@TRANCOUNT > 0, 1, 0);
+    DECLARE @transaccionExterna BIT = CASE WHEN @@TRANCOUNT > 0 THEN 1 ELSE 0 END;
     DECLARE @reasignadas INT = 0, @escaladas INT = 0, @sinResolutor INT = 0;
     DECLARE @novedadesJSON NVARCHAR(MAX) = N'[]';
     DECLARE @i INT = 1, @max INT, @idRevision UNIQUEIDENTIFIER;
@@ -103,12 +103,12 @@ BEGIN
                         END
 
                         -- PASO 6: Si cambiaron, reasignar: actualizar, historial, auditoria y novedad
-                        IF NOT (IIF(@huellaNueva IS NULL, '', CONVERT(VARCHAR(80), @huellaNueva, 2)) = IIF(@huellaPrev IS NULL, '', CONVERT(VARCHAR(80), @huellaPrev, 2))
-                                AND IIF(@perfilNuevo IS NULL, N'', @perfilNuevo) = IIF(@perfilPrev IS NULL, N'', @perfilPrev))
+                        IF NOT (CASE WHEN @huellaNueva IS NULL THEN '' ELSE CONVERT(VARCHAR(80), @huellaNueva, 2) END = CASE WHEN @huellaPrev IS NULL THEN '' ELSE CONVERT(VARCHAR(80), @huellaPrev, 2) END
+                                AND CASE WHEN @perfilNuevo IS NULL THEN N'' ELSE @perfilNuevo END = CASE WHEN @perfilPrev IS NULL THEN N'' ELSE @perfilPrev END)
                         BEGIN
                             SET @ahora = CAST(SYSUTCDATETIME() AS DATETIME2(3));
                             SELECT @porcentaje = rs.porcentajeInasistencia FROM dbo.uv_resumen_asistencia_estudiante_grupo rs WHERE rs.idEstudianteGrupo = @idEg;
-                            SET @porcentaje = IIF(@porcentaje IS NULL, 0, @porcentaje);
+                            SET @porcentaje = CASE WHEN @porcentaje IS NULL THEN 0 ELSE @porcentaje END;
                             SET @evento = N'REASIGNAR';
                             UPDATE dbo.RevisionCancelacion
                             SET codigoPerfilResolutorActual = @perfilNuevo, huellaResolutoresActual = @huellaNueva,

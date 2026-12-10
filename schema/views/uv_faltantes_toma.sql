@@ -19,11 +19,11 @@ SELECT  idToma = t.id,
         idEstudianteGrupo = eg.id,
         idEstudiante = eg.idEstudiante,
         nombreCompletoEstudiante = eg.nombreCompletoEstudiante,
-        tieneRegistro = CAST(IIF(d.id IS NULL, 0, 1) AS BIT),
+        tieneRegistro = CAST(CASE WHEN d.id IS NULL THEN 0 ELSE 1 END AS BIT),
         idDetalleAsistencia = d.id,
         codigoRazonCausa = rc.codigo,
-        fueMarcadoAlCerrar = CAST(IIF(d.id IS NOT NULL AND rc.codigo = N'SJC' AND d.registradoPorEstudiante = 0
-                                      AND t.fechaCierreUtc IS NOT NULL AND d.fechaRegistroUtc = t.fechaCierreUtc, 1, 0) AS BIT)
+        fueMarcadoAlCerrar = CAST(CASE WHEN d.id IS NOT NULL AND rc.codigo = N'SJC' AND d.registradoPorEstudiante = 0
+                                      AND t.fechaCierreUtc IS NOT NULL AND d.fechaRegistroUtc = t.fechaCierreUtc THEN 1 ELSE 0 END AS BIT)
 FROM    dbo.TomaAsistencia t
 INNER JOIN dbo.Sesion s
 ON      s.id = t.sesion

@@ -34,10 +34,10 @@ BEGIN
     BEGIN TRY
         -- PASO 2: solo cambian los nombres y apellidos que llegan
         UPDATE dbo.Usuario
-        SET primerNombre    = IIF(@primerNombre    IS NULL, primerNombre,    @primerNombre),
-            segundoNombre   = IIF(@segundoNombre   IS NULL, segundoNombre,   @segundoNombre),
-            primerApellido  = IIF(@primerApellido  IS NULL, primerApellido,  @primerApellido),
-            segundoApellido = IIF(@segundoApellido IS NULL, segundoApellido, @segundoApellido)
+        SET primerNombre    = CASE WHEN @primerNombre    IS NULL THEN primerNombre ELSE @primerNombre END,
+            segundoNombre   = CASE WHEN @segundoNombre   IS NULL THEN segundoNombre ELSE @segundoNombre END,
+            primerApellido  = CASE WHEN @primerApellido  IS NULL THEN primerApellido ELSE @primerApellido END,
+            segundoApellido = CASE WHEN @segundoApellido IS NULL THEN segundoApellido ELSE @segundoApellido END
         WHERE id = @idUsuario;
     END TRY
     BEGIN CATCH

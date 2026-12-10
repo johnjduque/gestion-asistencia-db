@@ -69,7 +69,7 @@ BEGIN
                 @idDocenteEmisor    = t.docenteEmisor,
                 @fechaExpiracionUtc = t.fechaExpiracionUtc,
                 @fechaRotacionUtc   = t.fechaRotacionUtc,
-                @coincideVigente    = IIF((@tokenHash IS NOT NULL AND t.tokenHash = @tokenHash) OR (@pin IS NOT NULL AND t.pin = @pin), 1, 0)
+                @coincideVigente    = CASE WHEN (@tokenHash IS NOT NULL AND t.tokenHash = @tokenHash) OR (@pin IS NOT NULL AND t.pin = @pin) THEN 1 ELSE 0 END
             FROM dbo.TokenMatriculaGrupo t WITH (UPDLOCK, HOLDLOCK)
             WHERE t.estado = @estadoActiva
               AND (

@@ -74,7 +74,7 @@ BEGIN
             SET @nuevoEstado = @idEstadoReintentable;
 
             -- Calculo: MIN(base * 2^(intentos - 1), max)
-            SET @exp = IIF(@intentosActuales - 1 < 0, 0, IIF(@intentosActuales - 1 > 30, 30, @intentosActuales - 1));
+            SET @exp = CASE WHEN @intentosActuales - 1 < 0 THEN 0 ELSE CASE WHEN @intentosActuales - 1 > 30 THEN 30 ELSE @intentosActuales - 1 END END;
             SET @delaySegundos = CAST(@backoffBaseSegundos AS BIGINT) * POWER(CAST(2 AS BIGINT), @exp);
             IF @delaySegundos > @backoffMaxSegundos
             BEGIN

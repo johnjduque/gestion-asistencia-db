@@ -28,7 +28,7 @@ AS
     DECLARE @idCorrelacionDefecto    UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @estadoBorrador          VARCHAR(10) = CAST(dbo.ufn_obtener_parametro('ARCHIVO', 'ESTADO_BORRADOR') AS VARCHAR(10));
     DECLARE @diasDepuracion          INT = TRY_CAST(dbo.ufn_obtener_parametro('ARCHIVO', 'DIAS_DEPURACION_BORRADOR') AS INT);
-    DECLARE @referenciaUtc           DATETIME2(7) = IIF(@fechaReferenciaUtc IS NULL, SYSUTCDATETIME(), @fechaReferenciaUtc);
+    DECLARE @referenciaUtc           DATETIME2(7) = CASE WHEN @fechaReferenciaUtc IS NULL THEN SYSUTCDATETIME() ELSE @fechaReferenciaUtc END;
     DECLARE @limiteUtc               DATETIME2(7);
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');

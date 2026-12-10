@@ -20,8 +20,8 @@ SELECT		di.id,
 			codigoPerfil = p.codigo,
 			nombrePerfil = p.nombre,
 			-- CULM-001 A.2-8 (A2-C5): el estado propio del rol (Decano.estado) tambien cuenta.
-			estaActivoDecano = IIF(di.estaActivoUsuario = 1 AND d.estado = 1 AND (f.id IS NULL OR f.estaActivaFacultad = 1), 1, 0),
-			estaActivoTextoDecano = IIF(di.estaActivoUsuario = 1 AND d.estado = 1 AND (f.id IS NULL OR f.estaActivaFacultad = 1), 'SI', 'NO'),
+			estaActivoDecano = CASE WHEN di.estaActivoUsuario = 1 AND d.estado = 1 AND (f.id IS NULL OR f.estaActivaFacultad = 1) THEN 1 ELSE 0 END,
+			estaActivoTextoDecano = CASE WHEN di.estaActivoUsuario = 1 AND d.estado = 1 AND (f.id IS NULL OR f.estaActivaFacultad = 1) THEN 'SI' ELSE 'NO' END,
 			-- CIERRE-W1B (punto 4): nombres separados, al final para no mover las columnas previas
 			di.primerNombre,
 			di.segundoNombre,

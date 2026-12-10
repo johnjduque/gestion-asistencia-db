@@ -166,13 +166,12 @@ BEGIN
         -- PASO 4.2: los datos de catalogo de una asignatura compartida solo los cambia quien coordina todos sus programas (ASI_006)
         IF @estadoResultado = 1 AND @codigoRechazo IS NULL
         BEGIN
-            SELECT @cambiaCatalogo = IIF(
-                   (@codigoDefecto IS NOT NULL AND @codigoDefecto <> '' AND a.codigo <> @codigoDefecto)
+            SELECT @cambiaCatalogo = CASE WHEN (@codigoDefecto IS NOT NULL AND @codigoDefecto <> '' AND a.codigo <> @codigoDefecto)
                 OR (@nombreDefecto IS NOT NULL AND @nombreDefecto <> '' AND a.nombre <> @nombreDefecto)
                 OR (@creditos IS NOT NULL AND a.credito <> @creditos)
                 OR (@horasSemanales IS NOT NULL AND (a.horasSemanales IS NULL OR a.horasSemanales <> @horasSemanales))
                 OR (@idAreaResolved IS NOT NULL AND a.idArea <> @idAreaResolved)
-                OR (@idComponenteResolved IS NOT NULL AND a.idComponente <> @idComponenteResolved), 1, 0)
+                OR (@idComponenteResolved IS NOT NULL AND a.idComponente <> @idComponenteResolved) THEN 1 ELSE 0 END
             FROM dbo.uv_asignatura a WHERE a.id = @idAsignaturaDefecto;
 
             IF @cambiaCatalogo = 1

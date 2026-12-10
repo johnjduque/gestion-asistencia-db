@@ -162,7 +162,7 @@ BEGIN
         mensajeUsuarioResultado       = @mensajeUsuarioResultado,
         mensajeTecnicoResultado       = @mensajeTecnicoResultado,
         estadoResultado               = @estadoResultado,
-        sesionesCanceladasPorFestivo  = IIF(@estadoResultado = 1, @canceladasPorFestivo, NULL),
-        sesionesFestivoConAsistencia  = IIF(@estadoResultado = 1, @festivoConAsistencia, NULL);
+        sesionesCanceladasPorFestivo  = CASE WHEN @estadoResultado = 1 THEN @canceladasPorFestivo ELSE NULL END,
+        sesionesFestivoConAsistencia  = CASE WHEN @estadoResultado = 1 THEN @festivoConAsistencia ELSE NULL END;
 END;
 GO

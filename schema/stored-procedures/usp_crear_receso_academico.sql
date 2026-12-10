@@ -23,7 +23,7 @@ GO
 --   @incluirDetalle = 0 omite el resultset 2 (las pruebas T-SQL lo usan porque INSERT ... EXEC no admite dos resultsets distintos).
 -- @idReceso opcional: NULL => el SP genera el identificador. Mensaje de exito REC_001 (fecha dd/MM/yyyy, clases canceladas).
 -- ============================================================================
--- SKILLS-BD lote 9 (2026-11-26): DECLARE en la cabecera, IF con BEGIN/END, sin COALESCE (un IIF equivalente) y detalle por uv_sesion_cancelacion/uv_sesion (antes, las tablas). Mismo resultado.
+-- SKILLS-BD lote 9 (2026-11-26): DECLARE en la cabecera, IF con BEGIN/END, sin COALESCE: (un CASE equivalente) y detalle por uv_sesion_cancelacion/uv_sesion (antes, las tablas). Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_crear_receso_academico]
 (
     @idPeriodo               UNIQUEIDENTIFIER,
@@ -38,7 +38,7 @@ AS
     DECLARE @idCorrelacionDefecto     UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @idUsuarioEjecutorDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idUsuarioEjecutor, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @idInstitucion            UNIQUEIDENTIFIER;
-    DECLARE @idRecesoNuevo            UNIQUEIDENTIFIER = IIF(@idReceso IS NULL, NEWID(), @idReceso);
+    DECLARE @idRecesoNuevo            UNIQUEIDENTIFIER = CASE WHEN @idReceso IS NULL THEN NEWID() ELSE @idReceso END;
     DECLARE @motivoNormalizado        NVARCHAR(200);
     DECLARE @sesionesCanceladas       INT = 0;
     DECLARE @sesionesConAsistencia    INT = 0;
@@ -174,9 +174,9 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idReceso                = CAST(IIF(@estadoResultado = 1, @idRecesoNuevo, NULL) AS UNIQUEIDENTIFIER),
-        sesionesCanceladas      = CAST(IIF(@estadoResultado = 1, @sesionesCanceladas, NULL) AS INT),
-        sesionesConAsistencia   = CAST(IIF(@estadoResultado = 1, @sesionesConAsistencia, NULL) AS INT);
+        idReceso                = CAST(CASE WHEN @estadoResultado = 1 THEN @idRecesoNuevo ELSE NULL END AS UNIQUEIDENTIFIER),
+        sesionesCanceladas      = CAST(CASE WHEN @estadoResultado = 1 THEN @sesionesCanceladas ELSE NULL END AS INT),
+        sesionesConAsistencia   = CAST(CASE WHEN @estadoResultado = 1 THEN @sesionesConAsistencia ELSE NULL END AS INT);
 
     -- Resultset 2: sesiones canceladas por este receso (solo en exito)
     IF @estadoResultado = 1 AND @incluirDetalle = 1

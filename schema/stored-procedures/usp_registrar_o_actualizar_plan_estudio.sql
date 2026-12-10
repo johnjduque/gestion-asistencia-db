@@ -125,10 +125,10 @@ BEGIN
             DECLARE @inpAnioMaximo    INT = YEAR(SYSUTCDATETIME()) + @inpAniosFuturo;
             DECLARE @inpAnio          INT = CASE WHEN @inp BETWEEN 1000 AND 9999 THEN @inp
                                                  WHEN @inp BETWEEN 10000 AND 99999 THEN @inp / 10 END;
-            DECLARE @inpPeriodo       INT = IIF(@inp BETWEEN 10000 AND 99999, @inp % 10, NULL);
+            DECLARE @inpPeriodo       INT = CASE WHEN @inp BETWEEN 10000 AND 99999 THEN @inp % 10 ELSE NULL END;
 
             -- ufn_obtener_parametro_int devuelve 0 (no NULL) si la fila falta: los tres deben ser enteros positivos.
-            IF ISNULL(@inpAnioMinimo, 0) <= 0 OR ISNULL(@inpAniosFuturo, 0) <= 0 OR ISNULL(@inpPeriodoMaximo, 0) <= 0
+            IF CASE WHEN @inpAnioMinimo IS NULL THEN 0 ELSE @inpAnioMinimo END <= 0 OR CASE WHEN @inpAniosFuturo IS NULL THEN 0 ELSE @inpAniosFuturo END <= 0 OR CASE WHEN @inpPeriodoMaximo IS NULL THEN 0 ELSE @inpPeriodoMaximo END <= 0
             BEGIN
                 EXEC dbo.usp_obtener_mensaje_catalogo
                     @p_codigo = 'GEN_001', @p_param1 = N'PLAN_ESTUDIO/INP_*',

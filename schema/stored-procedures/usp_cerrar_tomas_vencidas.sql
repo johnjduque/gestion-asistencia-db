@@ -60,8 +60,8 @@ BEGIN
     SET XACT_ABORT ON;
 
     -- PASO 1: parametros del job y estado CERRADA
-    SET @margenMinutos = IIF(@margenMinutos IS NULL OR @margenMinutos < 0, 0, @margenMinutos);
-    SET @lote = IIF(@lote IS NULL OR @lote < 1, 200, @lote);
+    SET @margenMinutos = CASE WHEN @margenMinutos IS NULL OR @margenMinutos < 0 THEN 0 ELSE @margenMinutos END;
+    SET @lote = CASE WHEN @lote IS NULL OR @lote < 1 THEN 200 ELSE @lote END;
     SELECT @idEstadoCerrada = e.id FROM dbo.uv_estado_toma_asistencia e WHERE e.estaAbierta = 0;
     IF @idEstadoCerrada IS NULL
     BEGIN
@@ -99,7 +99,7 @@ BEGIN
             -- PASO 3.1: bloqueos Sesion -> TomaAsistencia y relectura de la toma
             SELECT @idGrupo = s.grupo FROM dbo.Sesion s WITH (UPDLOCK, HOLDLOCK) WHERE s.id = @idSesion;
             SET @abierta = 0;
-            SELECT @abierta = IIF(t.fechaCierreUtc IS NULL, 1, 0), @marcaPorModo = m.marcaAusentesAlCerrar
+            SELECT @abierta = CASE WHEN t.fechaCierreUtc IS NULL THEN 1 ELSE 0 END, @marcaPorModo = m.marcaAusentesAlCerrar
             FROM dbo.TomaAsistencia t WITH (UPDLOCK, HOLDLOCK)
             INNER JOIN dbo.uv_modo_toma_asistencia m ON m.id = t.modo
             WHERE t.id = @idToma;
@@ -108,7 +108,7 @@ BEGIN
             IF @abierta = 1
             BEGIN
                 -- SKILLS-BD lote 16: misma regla que antes del lote 2 (EXISTS sobre la cancelacion), por la vista fina de SesionCancelacion
-                SET @cancelada = IIF(EXISTS (SELECT 1 FROM dbo.uv_sesion_cancelacion sc WHERE sc.idSesion = @idSesion), 1, 0);
+                SET @cancelada = CASE WHEN EXISTS (SELECT 1 FROM dbo.uv_sesion_cancelacion sc WHERE sc.idSesion = @idSesion) THEN 1 ELSE 0 END;
                 SET @fechaCierre = SYSUTCDATETIME();
                 SET @marcados = 0;
 
@@ -133,7 +133,7 @@ BEGIN
 
                 UPDATE dbo.TomaAsistencia
                 SET estado = @idEstadoCerrada,
-                    fechaCierreUtc = IIF(@fechaCierre < fechaAperturaUtc, fechaAperturaUtc, @fechaCierre),
+                    fechaCierreUtc = CASE WHEN @fechaCierre < fechaAperturaUtc THEN fechaAperturaUtc ELSE @fechaCierre END,
                     totalAusentesMarcados = @marcados,
                     idCorrelacionCierre = @idCorrelacionDefecto
                 WHERE id = @idToma;

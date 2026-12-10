@@ -18,7 +18,7 @@ GO
 -- de ese programa, NULL si no tiene), para que el docente sepa quien resuelve cada solicitud.
 -- Validacion compartida (correlacion, ejecutor, RBAC DOCENTE, PAG_001) en usp_validar_consulta_paginada_interno; THROW 51000 si falla.
 -- ============================================================================
--- SKILLS-BD lote 13 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END, lecturas por vistas uv_* (programa y docente por uv_programa_registro y uv_docente_identidad; IIF en lugar de ISNULL) y
+-- SKILLS-BD lote 13 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END, lecturas por vistas uv_* (programa y docente por uv_programa_registro y uv_docente_identidad; CASE en lugar de ISNULL) y
 -- TRY/CATCH de lectura que relanza (READ_QUERY_RESULTSET). Mismas columnas y mismas filas.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_solicitudes_sesion_docente_paginado]
 (
@@ -64,7 +64,7 @@ BEGIN
         LEFT JOIN dbo.uv_coordinador_identidad ci ON ci.id = pr.idCoordinador
         WHERE   v.idDocente IN (SELECT d.id FROM dbo.uv_docente_identidad d WHERE d.idUsuario = @idUsuarioValidado)
           AND   (@idGrupo IS NULL OR v.idGrupo = @idGrupo)
-          AND   (IIF(@soloPendientes IS NULL, 1, @soloPendientes) = 0 OR v.pendienteAprobacion = 1)
+          AND   (CASE WHEN @soloPendientes IS NULL THEN 1 ELSE @soloPendientes END = 0 OR v.pendienteAprobacion = 1)
           AND   v.idPrograma = (SELECT TOP 1 x.idPrograma FROM dbo.uv_solicitud_sesion x WHERE x.idSesion = v.idSesion ORDER BY x.nombrePrograma, x.idPrograma)
         ORDER BY v.fechaSolicitudUtc DESC, v.idSesion ASC
         OFFSET @offset ROWS FETCH NEXT @tamanoPagina ROWS ONLY;

@@ -32,8 +32,8 @@ SELECT  idSesion = s.id,
         fechaHoraFin = s.fechaHoraFin,
         estaCancelada = se.estaCancelada,
         fechaLimiteJustificacionUtc = lim.fechaLimiteUtc,
-        plazoJustificacionVigente = CAST(IIF(se.estaCancelada = 0 AND lim.fechaLimiteUtc IS NOT NULL
-                                             AND SYSUTCDATETIME() <= lim.fechaLimiteUtc, 1, 0) AS BIT)
+        plazoJustificacionVigente = CAST(CASE WHEN se.estaCancelada = 0 AND lim.fechaLimiteUtc IS NOT NULL
+                                             AND SYSUTCDATETIME() <= lim.fechaLimiteUtc THEN 1 ELSE 0 END AS BIT)
 FROM    dbo.uv_sesion_v2 s
 INNER JOIN dbo.uv_sesion_estado se
 ON      se.idSesion = s.id

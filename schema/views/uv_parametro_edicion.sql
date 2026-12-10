@@ -17,15 +17,15 @@ SELECT  p.id,
         p.valor,
         p.valorDefecto,
         p.tipoDato,
-        esEditable = CAST(IIF(ISNULL(e.esEditable, 0) = 1 AND g.esGrupoProtegido = 0, 1, 0) AS BIT),
+        esEditable = CAST(CASE WHEN CASE WHEN e.esEditable IS NULL THEN 0 ELSE e.esEditable END = 1 AND g.esGrupoProtegido = 0 THEN 1 ELSE 0 END AS BIT),
         e.valorMinimo,
         e.valorMaximo,
         e.valoresPermitidos,
-        etiqueta = ISNULL(e.etiqueta, CAST(p.clave AS NVARCHAR(120))),
-        descripcion = ISNULL(e.descripcion, N''),
+        etiqueta = CASE WHEN e.etiqueta IS NULL THEN CAST(p.clave AS NVARCHAR(120)) ELSE e.etiqueta END,
+        descripcion = CASE WHEN e.descripcion IS NULL THEN N'' ELSE e.descripcion END,
         e.unidad,
-        categoriaVisual = ISNULL(e.categoriaVisual, CAST(p.grupo AS NVARCHAR(60))),
-        orden = ISNULL(e.orden, CAST(0 AS SMALLINT)),
+        categoriaVisual = CASE WHEN e.categoriaVisual IS NULL THEN CAST(p.grupo AS NVARCHAR(60)) ELSE e.categoriaVisual END,
+        orden = CASE WHEN e.orden IS NULL THEN CAST(0 AS SMALLINT) ELSE e.orden END,
         p.fechaModificacion,
         fechaUltimoCambioUtc = c.fechaCambioUtc,
         nombreUltimoActor = c.nombreEjecutor,
@@ -35,8 +35,8 @@ FROM    dbo.uv_parametro p
 LEFT JOIN dbo.CatalogoParametroEdicion e
 ON      e.parametro = p.id
 CROSS APPLY (
-        SELECT esGrupoProtegido = CAST(IIF(EXISTS (SELECT 1 FROM STRING_SPLIT(dbo.ufn_obtener_parametro('PARAMETROS', 'GRUPOS_NO_EDITABLES'), ',') n
-                                                   WHERE TRIM(n.value) = p.grupo), 1, 0) AS BIT)
+        SELECT esGrupoProtegido = CAST(CASE WHEN EXISTS (SELECT 1 FROM STRING_SPLIT(dbo.ufn_obtener_parametro('PARAMETROS', 'GRUPOS_NO_EDITABLES'), ',') n
+                                                   WHERE TRIM(n.value) = p.grupo) THEN 1 ELSE 0 END AS BIT)
 ) g
 OUTER APPLY (
         SELECT TOP 1 cp.fechaCambioUtc, nombreEjecutor = u.nombreCompleto

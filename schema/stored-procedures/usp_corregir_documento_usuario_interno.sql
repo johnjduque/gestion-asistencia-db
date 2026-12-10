@@ -60,8 +60,8 @@ BEGIN
         FROM dbo.Usuario u WITH (UPDLOCK, HOLDLOCK)
         WHERE u.id = @idUsuario;
 
-        SET @idTipoDestino = IIF(@idTipoIdIdentificacion IS NULL, @idTipoActual, @idTipoIdIdentificacion);
-        SET @numeroDestino = IIF(@numeroIdentificacion IS NULL, @numeroActual, @numeroIdentificacion);
+        SET @idTipoDestino = CASE WHEN @idTipoIdIdentificacion IS NULL THEN @idTipoActual ELSE @idTipoIdIdentificacion END;
+        SET @numeroDestino = CASE WHEN @numeroIdentificacion IS NULL THEN @numeroActual ELSE @numeroIdentificacion END;
 
         -- PASO 3: usuario existente (GEN_001)
         IF @idTipoActual IS NULL

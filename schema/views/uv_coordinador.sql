@@ -26,8 +26,8 @@ SELECT		ci.id,
 			codigoPerfil = p.codigo,
 			nombrePerfil = p.nombre,
 
-			estaActivoCoordinador = IIF(ci.estaActivoUsuario = 1 AND ci.estaActivoRolCoordinador = 1 AND (pr.id IS NULL OR pr.estaActivoPrograma = 1), 1, 0),
-			estaActivoTextoCoordinador = IIF(ci.estaActivoUsuario = 1 AND ci.estaActivoRolCoordinador = 1 AND (pr.id IS NULL OR pr.estaActivoPrograma = 1), 'SI', 'NO'),
+			estaActivoCoordinador = CASE WHEN ci.estaActivoUsuario = 1 AND ci.estaActivoRolCoordinador = 1 AND (pr.id IS NULL OR pr.estaActivoPrograma = 1) THEN 1 ELSE 0 END,
+			estaActivoTextoCoordinador = CASE WHEN ci.estaActivoUsuario = 1 AND ci.estaActivoRolCoordinador = 1 AND (pr.id IS NULL OR pr.estaActivoPrograma = 1) THEN 'SI' ELSE 'NO' END,
 
 			-- HU121/HU122: datos editables y estado del rol
 			ci.primerNombre,
@@ -41,6 +41,6 @@ FROM		uv_coordinador_identidad ci
 LEFT JOIN	uv_programa pr
 ON			ci.id = pr.idCoordinador
 LEFT JOIN	uv_facultad fa
-ON			fa.id = COALESCE(pr.idFacultad, ci.idFacultadCoordinador)
+ON			fa.id = CASE WHEN pr.idFacultad IS NULL THEN ci.idFacultadCoordinador ELSE pr.idFacultad END
 CROSS JOIN	(SELECT TOP 1 id, codigo, nombre FROM uv_perfil WHERE codigo = 'CD') p
 GO

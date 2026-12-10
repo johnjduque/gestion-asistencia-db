@@ -163,14 +163,13 @@ BEGIN
             -- dbo.ufn_sesion_tiene_asistencia (E2E H-46: tambien la expone uv_sesion_estado.tieneAsistencia)
             ELSE IF dbo.ufn_sesion_tiene_asistencia(@idSesionDefecto) = 1
             BEGIN
-                SET @codigoRechazo = IIF(SYSUTCDATETIME() >= DATEADD(MINUTE, IIF(@margenMinutos IS NULL OR @margenMinutos < 0, 0, @margenMinutos), @fechaHoraFin),
-                                         'SES_016', 'SES_012');
+                SET @codigoRechazo = CASE WHEN SYSUTCDATETIME() >= DATEADD(MINUTE, CASE WHEN @margenMinutos IS NULL OR @margenMinutos < 0 THEN 0 ELSE @margenMinutos END, @fechaHoraFin) THEN 'SES_016' ELSE 'SES_012' END;
             END
 
             IF @codigoRechazo IS NULL
             BEGIN
                 SET @fechaCancelacion = SYSUTCDATETIME();
-                SET @motivoTexto = IIF(@observacionLimpia IS NULL, @nombreMotivo, CONCAT(@nombreMotivo, N': ', @observacionLimpia));
+                SET @motivoTexto = CASE WHEN @observacionLimpia IS NULL THEN @nombreMotivo ELSE CONCAT(@nombreMotivo, N': ', @observacionLimpia) END;
 
                 INSERT INTO dbo.SesionCancelacion (sesion, tipoCancelacion, motivo, diaFestivo, usuarioEjecutor, fechaCancelacionUtc, idCorrelacion)
                 VALUES (@idSesionDefecto, @idTipoManual, @motivoTexto, NULL, @idUsuarioEjecutorDefecto, @fechaCancelacion, @idCorrelacionDefecto);
@@ -244,9 +243,9 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idSesion                = IIF(@estadoResultado = 1, @idSesionDefecto, NULL),
-        idGrupo                 = IIF(@estadoResultado = 1, @idGrupo, NULL),
-        fechaCancelacionUtc     = IIF(@estadoResultado = 1, @fechaCancelacion, NULL),
-        totalEstudiantesActivos = IIF(@estadoResultado = 1, @totalActivos, NULL);
+        idSesion                = CASE WHEN @estadoResultado = 1 THEN @idSesionDefecto ELSE NULL END,
+        idGrupo                 = CASE WHEN @estadoResultado = 1 THEN @idGrupo ELSE NULL END,
+        fechaCancelacionUtc     = CASE WHEN @estadoResultado = 1 THEN @fechaCancelacion ELSE NULL END,
+        totalEstudiantesActivos = CASE WHEN @estadoResultado = 1 THEN @totalActivos ELSE NULL END;
 END;
 GO

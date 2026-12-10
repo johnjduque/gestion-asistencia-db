@@ -30,7 +30,7 @@ GO
 -- Revision final P3: solo se devuelven las filas (grupo, programa) de los programas del ambito del ejecutor.
 -- SESSION_CONTEXT: se captura el previo y SIEMPRE se restaura (exito y error).
 -- ============================================================================
--- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): PASO en el CATCH (los ISNULL que quedan son sobre agregaciones, permitidos).
+-- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): PASO en el CATCH (las agregaciones usan CASE (decision 10B)).
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_consolidado_asistencia_grupos_paginado]
 (
@@ -94,21 +94,21 @@ BEGIN
 
         -- PASO 3: Consolidado de asistencia y retorno de resultados
         WITH consolidado AS (
-            -- ISNULL/COALESCE permitidos solo sobre agregaciones (REC4 #3): un grupo sin estudiantes suma 0.
+            -- CASE sobre agregaciones (decision 10B): un grupo sin estudiantes suma 0.
             SELECT  r.idGrupo, r.idPrograma,
-                    activos = SUM(IIF(r.codigoEstadoEstudiante = @codigoInscrita, 1, 0)),
+                    activos = SUM(CASE WHEN r.codigoEstadoEstudiante = @codigoInscrita THEN 1 ELSE 0 END),
                     sesionesEjecutadas = MAX(r.sesionesEjecutadas),
                     -- Conteos en unidades de sesion (estado consolidado, B.2); los porcentajes salen de las horas (D.8)
-                    asistencias = SUM(IIF(r.codigoEstadoEstudiante = @codigoInscrita, r.sesionesAsistidas, 0)),
-                    faltas = SUM(IIF(r.codigoEstadoEstudiante = @codigoInscrita, r.sesionesConFaltaSinJustaCausa, 0)),
-                    excusas = SUM(IIF(r.codigoEstadoEstudiante = @codigoInscrita, r.sesionesConExcusa, 0)),
+                    asistencias = SUM(CASE WHEN r.codigoEstadoEstudiante = @codigoInscrita THEN r.sesionesAsistidas ELSE 0 END),
+                    faltas = SUM(CASE WHEN r.codigoEstadoEstudiante = @codigoInscrita THEN r.sesionesConFaltaSinJustaCausa ELSE 0 END),
+                    excusas = SUM(CASE WHEN r.codigoEstadoEstudiante = @codigoInscrita THEN r.sesionesConExcusa ELSE 0 END),
                     horasDictadas = CAST(MAX(r.horasDictadas) AS DECIMAL(19,6)),
                     horasPeriodo = CAST(MAX(r.horasPeriodo) AS DECIMAL(19,6)),
-                    horasAsistidas = CAST(SUM(IIF(r.codigoEstadoEstudiante = @codigoInscrita, r.horasAsistidas, 0)) AS DECIMAL(19,6)),
-                    horasFalta = CAST(SUM(IIF(r.codigoEstadoEstudiante = @codigoInscrita, r.horasFalta, 0)) AS DECIMAL(19,6)),
-                    horasExcusa = CAST(SUM(IIF(r.codigoEstadoEstudiante = @codigoInscrita, r.horasExcusa, 0)) AS DECIMAL(19,6)),
-                    riesgo = SUM(IIF(r.codigoEstadoEstudiante = @codigoInscrita AND r.codigoPermanencia = N'RIESGO', 1, 0)),
-                    perdida = SUM(IIF(r.codigoPermanencia = N'PERDIDA', 1, 0))
+                    horasAsistidas = CAST(SUM(CASE WHEN r.codigoEstadoEstudiante = @codigoInscrita THEN r.horasAsistidas ELSE 0 END) AS DECIMAL(19,6)),
+                    horasFalta = CAST(SUM(CASE WHEN r.codigoEstadoEstudiante = @codigoInscrita THEN r.horasFalta ELSE 0 END) AS DECIMAL(19,6)),
+                    horasExcusa = CAST(SUM(CASE WHEN r.codigoEstadoEstudiante = @codigoInscrita THEN r.horasExcusa ELSE 0 END) AS DECIMAL(19,6)),
+                    riesgo = SUM(CASE WHEN r.codigoEstadoEstudiante = @codigoInscrita AND r.codigoPermanencia = N'RIESGO' THEN 1 ELSE 0 END),
+                    perdida = SUM(CASE WHEN r.codigoPermanencia = N'PERDIDA' THEN 1 ELSE 0 END)
             -- CULM-001 B2NM (R9): grano (grupo, programa del ambito); cuenta solo a los estudiantes con vinculo en ese programa.
             FROM    dbo.uv_resumen_asistencia_estudiante_programa_grupo r
             INNER JOIN @grupos gg ON gg.id = r.idGrupo AND gg.idPrograma = r.idPrograma
@@ -126,17 +126,17 @@ BEGIN
             nombreAsignatura        = g.nombreAsignatura,
             idDocente               = g.idDocente,
             nombreDocente           = d.nombreCompleto,
-            estudiantesActivos      = ISNULL(c.activos, 0),
-            sesionesEjecutadas      = ISNULL(c.sesionesEjecutadas, 0),
-            asistencias             = ISNULL(c.asistencias, 0),
-            faltasSinJustaCausa     = ISNULL(c.faltas, 0),
-            excusas                 = ISNULL(c.excusas, 0),
+            estudiantesActivos      = CASE WHEN c.activos IS NULL THEN 0 ELSE c.activos END,
+            sesionesEjecutadas      = CASE WHEN c.sesionesEjecutadas IS NULL THEN 0 ELSE c.sesionesEjecutadas END,
+            asistencias             = CASE WHEN c.asistencias IS NULL THEN 0 ELSE c.asistencias END,
+            faltasSinJustaCausa     = CASE WHEN c.faltas IS NULL THEN 0 ELSE c.faltas END,
+            excusas                 = CASE WHEN c.excusas IS NULL THEN 0 ELSE c.excusas END,
             porcentajeAsistencia    = CAST(q.asistenciaFinal AS DECIMAL(5,2)),
             porcentajeInasistencia  = CAST(q.inasistenciaFinal AS DECIMAL(5,2)),
-            estudiantesRiesgo       = ISNULL(c.riesgo, 0),
-            estudiantesPerdida      = ISNULL(c.perdida, 0),
+            estudiantesRiesgo       = CASE WHEN c.riesgo IS NULL THEN 0 ELSE c.riesgo END,
+            estudiantesPerdida      = CASE WHEN c.perdida IS NULL THEN 0 ELSE c.perdida END,
             totalRegistros          = COUNT(*) OVER(),
-            horasDictadas           = CAST(ISNULL(c.horasDictadas, 0) AS DECIMAL(12,2)),
+            horasDictadas           = CAST(CASE WHEN c.horasDictadas IS NULL THEN 0 ELSE c.horasDictadas END AS DECIMAL(12,2)),
             porcentajeExcusa        = CAST(q.excusaFinal AS DECIMAL(5,2)),
             porcentajeSinRegistro   = CAST(q.sinRegistro AS DECIMAL(5,2)),
             -- CIERRE-W3I: clasificacion del grupo (REGULAR/RIESGO/PERDIDA) con la unica regla de permanencia y los umbrales del catalogo
@@ -146,27 +146,25 @@ BEGIN
         FROM @grupos g
         LEFT JOIN consolidado c ON c.idGrupo = g.id AND c.idPrograma = g.idPrograma
         -- D = horasPeriodo x activos (ATA D2: horas de todas las sesiones del periodo); p* = porcentajes redondeados; exceso = lo que la suma de los tres supera 100 (R-1)
-        CROSS APPLY (SELECT denominador = ISNULL(c.horasPeriodo, 0) * ISNULL(c.activos, 0)) den
-        CROSS APPLY (SELECT pAsistencia = CAST(IIF(den.denominador = 0, 0, ROUND(100.0 * c.horasAsistidas / den.denominador, 2)) AS DECIMAL(9,2)),
-                            pInasistencia = CAST(IIF(den.denominador = 0, 0, ROUND(100.0 * c.horasFalta / den.denominador, 2)) AS DECIMAL(9,2)),
-                            pExcusa = CAST(IIF(den.denominador = 0, 0, ROUND(100.0 * c.horasExcusa / den.denominador, 2)) AS DECIMAL(9,2))) pr
-        CROSS APPLY (SELECT exceso = CAST(IIF(pr.pAsistencia + pr.pInasistencia + pr.pExcusa > 100, pr.pAsistencia + pr.pInasistencia + pr.pExcusa - 100, 0) AS DECIMAL(9,2)),
+        CROSS APPLY (SELECT denominador = CASE WHEN c.horasPeriodo IS NULL THEN 0 ELSE c.horasPeriodo END * CASE WHEN c.activos IS NULL THEN 0 ELSE c.activos END) den
+        CROSS APPLY (SELECT pAsistencia = CAST(CASE WHEN den.denominador = 0 THEN 0 ELSE ROUND(100.0 * c.horasAsistidas / den.denominador, 2) END AS DECIMAL(9,2)),
+                            pInasistencia = CAST(CASE WHEN den.denominador = 0 THEN 0 ELSE ROUND(100.0 * c.horasFalta / den.denominador, 2) END AS DECIMAL(9,2)),
+                            pExcusa = CAST(CASE WHEN den.denominador = 0 THEN 0 ELSE ROUND(100.0 * c.horasExcusa / den.denominador, 2) END AS DECIMAL(9,2))) pr
+        CROSS APPLY (SELECT exceso = CAST(CASE WHEN pr.pAsistencia + pr.pInasistencia + pr.pExcusa > 100 THEN pr.pAsistencia + pr.pInasistencia + pr.pExcusa - 100 ELSE 0 END AS DECIMAL(9,2)),
                             mayor = CASE WHEN pr.pAsistencia >= pr.pInasistencia AND pr.pAsistencia >= pr.pExcusa THEN 1
                                          WHEN pr.pInasistencia >= pr.pExcusa THEN 2 ELSE 3 END) x
-        CROSS APPLY (SELECT asistenciaFinal = pr.pAsistencia - IIF(x.mayor = 1, x.exceso, 0),
-                            inasistenciaFinal = pr.pInasistencia - IIF(x.mayor = 2, x.exceso, 0),
-                            excusaFinal = pr.pExcusa - IIF(x.mayor = 3, x.exceso, 0),
+        CROSS APPLY (SELECT asistenciaFinal = pr.pAsistencia - CASE WHEN x.mayor = 1 THEN x.exceso ELSE 0 END,
+                            inasistenciaFinal = pr.pInasistencia - CASE WHEN x.mayor = 2 THEN x.exceso ELSE 0 END,
+                            excusaFinal = pr.pExcusa - CASE WHEN x.mayor = 3 THEN x.exceso ELSE 0 END,
                             -- BD-8: el resto hasta 100 se reparte entre "sin registro" (horas YA dictadas sin asistencia, falta ni excusa:
                             -- horasDictadas x activos - lo registrado) y "por dictar" (horas futuras del periodo); antes todo el resto era
                             -- "sin registro" e incluia las sesiones futuras.
-                            resto = CAST(IIF(den.denominador = 0 OR pr.pAsistencia + pr.pInasistencia + pr.pExcusa >= 100, 0,
-                                             100 - (pr.pAsistencia + pr.pInasistencia + pr.pExcusa)) AS DECIMAL(9,2))) r0
-        CROSS APPLY (SELECT pSinRegistroBruto = CAST(IIF(den.denominador = 0, 0,
-                                    ROUND(100.0 * (ISNULL(c.horasDictadas, 0) * ISNULL(c.activos, 0) - c.horasAsistidas - c.horasFalta - c.horasExcusa)
-                                          / den.denominador, 2)) AS DECIMAL(9,2))) sb
+                            resto = CAST(CASE WHEN den.denominador = 0 OR pr.pAsistencia + pr.pInasistencia + pr.pExcusa >= 100 THEN 0 ELSE 100 - (pr.pAsistencia + pr.pInasistencia + pr.pExcusa) END AS DECIMAL(9,2))) r0
+        CROSS APPLY (SELECT pSinRegistroBruto = CAST(CASE WHEN den.denominador = 0 THEN 0 ELSE ROUND(100.0 * (CASE WHEN c.horasDictadas IS NULL THEN 0 ELSE c.horasDictadas END * CASE WHEN c.activos IS NULL THEN 0 ELSE c.activos END - c.horasAsistidas - c.horasFalta - c.horasExcusa)
+                                          / den.denominador, 2) END AS DECIMAL(9,2))) sb
         CROSS APPLY (SELECT asistenciaFinal = r0.asistenciaFinal, inasistenciaFinal = r0.inasistenciaFinal, excusaFinal = r0.excusaFinal,
-                            sinRegistro = CAST(IIF(sb.pSinRegistroBruto < 0, 0, IIF(sb.pSinRegistroBruto > r0.resto, r0.resto, sb.pSinRegistroBruto)) AS DECIMAL(9,2)),
-                            porDictar = CAST(r0.resto - IIF(sb.pSinRegistroBruto < 0, 0, IIF(sb.pSinRegistroBruto > r0.resto, r0.resto, sb.pSinRegistroBruto)) AS DECIMAL(9,2))) q
+                            sinRegistro = CAST(CASE WHEN sb.pSinRegistroBruto < 0 THEN 0 ELSE CASE WHEN sb.pSinRegistroBruto > r0.resto THEN r0.resto ELSE sb.pSinRegistroBruto END END AS DECIMAL(9,2)),
+                            porDictar = CAST(r0.resto - CASE WHEN sb.pSinRegistroBruto < 0 THEN 0 ELSE CASE WHEN sb.pSinRegistroBruto > r0.resto THEN r0.resto ELSE sb.pSinRegistroBruto END END AS DECIMAL(9,2))) q
         LEFT JOIN dbo.uv_periodo_academico pa ON pa.id = g.idPeriodoAcademico
         LEFT JOIN dbo.uv_programa p ON p.id = g.idPrograma
         LEFT JOIN dbo.uv_docente_identidad d ON d.id = g.idDocente

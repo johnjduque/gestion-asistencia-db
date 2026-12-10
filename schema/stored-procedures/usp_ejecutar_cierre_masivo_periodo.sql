@@ -50,14 +50,14 @@ AS
     DECLARE @fechaFinPeriodo               DATE;
     DECLARE @fechaCierrePeriodoUtc         DATETIME2(7);
     DECLARE @zonaHorariaParametro          NVARCHAR(128)    = CAST(dbo.ufn_obtener_parametro_texto(NULL, 'TIEMPO', 'ZONA_HORARIA_SQLSERVER') AS NVARCHAR(128));
-    DECLARE @zonaHoraria                   NVARCHAR(128)    = IIF(@zonaHorariaParametro IS NULL OR @zonaHorariaParametro = N'', N'SA Pacific Standard Time', @zonaHorariaParametro);
+    DECLARE @zonaHoraria                   NVARCHAR(128)    = CASE WHEN @zonaHorariaParametro IS NULL OR @zonaHorariaParametro = N'' THEN N'SA Pacific Standard Time' ELSE @zonaHorariaParametro END;
     DECLARE @idEstadoActivo                UNIQUEIDENTIFIER;
     DECLARE @idEstadoFinalizado            UNIQUEIDENTIFIER;
     DECLARE @idEstadoCanceladoInasistencia UNIQUEIDENTIFIER;
     DECLARE @codigoActiva                  NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_INSCRITA') AS NVARCHAR(10));
     DECLARE @codigoFinalizada              NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_FINALIZADA') AS NVARCHAR(10));
     DECLARE @codigoCancelada               NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_CANCELADA_INASISTENCIA') AS NVARCHAR(10));
-    DECLARE @motorHabilitado               BIT = IIF(LOWER(TRIM(CAST(dbo.ufn_obtener_parametro('ALERTA_INASISTENCIA', 'HABILITADA') AS NVARCHAR(20)))) = N'true', 1, 0);
+    DECLARE @motorHabilitado               BIT = CASE WHEN LOWER(TRIM(CAST(dbo.ufn_obtener_parametro('ALERTA_INASISTENCIA', 'HABILITADA') AS NVARCHAR(20)))) = N'true' THEN 1 ELSE 0 END;
     DECLARE @umbralesValidos               BIT = 1;
     DECLARE @umbralPerdida                 DECIMAL(5,2);
     DECLARE @motorActivo                   BIT = 0;
@@ -185,7 +185,7 @@ BEGIN
                 SET @umbralesValidos = 0;
             END
             SELECT TOP 1 @umbralPerdida = dbo.ufn_umbral_alerta_inasistencia(t.id) FROM dbo.uv_tipo_alerta_inasistencia t WHERE t.creaRevisionCancelacion = 1;
-            SET @motorActivo = IIF(@motorHabilitado = 1 AND @umbralesValidos = 1 AND @umbralPerdida IS NOT NULL, 1, 0);
+            SET @motorActivo = CASE WHEN @motorHabilitado = 1 AND @umbralesValidos = 1 AND @umbralPerdida IS NOT NULL THEN 1 ELSE 0 END;
 
             IF @@TRANCOUNT = 0
             BEGIN

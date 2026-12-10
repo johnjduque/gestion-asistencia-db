@@ -95,7 +95,7 @@ BEGIN
         LEFT JOIN dbo.uv_auth_programa p ON p.idFacultad = f.id
         LEFT JOIN dbo.uv_plan_estudio pe ON pe.idPrograma = p.id
         OUTER APPLY (
-            SELECT ISNULL(MAX(spe.numeroSemestre), 0) AS totalSemestres   -- ISNULL sobre agregacion (permitido)
+            SELECT CASE WHEN MAX(spe.numeroSemestre) IS NULL THEN 0 ELSE MAX(spe.numeroSemestre) END AS totalSemestres   -- CASE sobre agregacion
             FROM dbo.uv_semestre_plan_estudio spe
             WHERE spe.idPlanEstudio = pe.id
         ) sem

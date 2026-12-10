@@ -411,25 +411,25 @@ BEGIN
         -- PASO 9: totales
         SELECT @minutosSemanales = SUM(DATEDIFF(MINUTE, horaInicio, horaFin)), @franjasPorSemana = COUNT(*) FROM @franjas;
         SELECT @sesionesCalendario = COUNT(*), @minutosCalendario = SUM(minutos),
-               @sesionesProgramadas = SUM(IIF(estado = 'PROGRAMADA', 1, 0)),
-               @minutosProgramados = SUM(IIF(estado = 'PROGRAMADA', minutos, 0)),
-               @sesionesEnFestivo = SUM(IIF(estado = 'CANCELADA_POR_FESTIVO', 1, 0)),
-               @minutosPerdidosFestivo = SUM(IIF(estado = 'CANCELADA_POR_FESTIVO', minutos, 0)),
-               @sesionesEnReceso = SUM(IIF(estado = 'CANCELADA_POR_RECESO', 1, 0)),
-               @minutosPerdidosReceso = SUM(IIF(estado = 'CANCELADA_POR_RECESO', minutos, 0)),
-               @sesionesNoProgramables = SUM(IIF(estado = 'NO_PROGRAMABLE_POR_FECHA', 1, 0)),
-               @minutosNoProgramables = SUM(IIF(estado = 'NO_PROGRAMABLE_POR_FECHA', minutos, 0))
+               @sesionesProgramadas = SUM(CASE WHEN estado = 'PROGRAMADA' THEN 1 ELSE 0 END),
+               @minutosProgramados = SUM(CASE WHEN estado = 'PROGRAMADA' THEN minutos ELSE 0 END),
+               @sesionesEnFestivo = SUM(CASE WHEN estado = 'CANCELADA_POR_FESTIVO' THEN 1 ELSE 0 END),
+               @minutosPerdidosFestivo = SUM(CASE WHEN estado = 'CANCELADA_POR_FESTIVO' THEN minutos ELSE 0 END),
+               @sesionesEnReceso = SUM(CASE WHEN estado = 'CANCELADA_POR_RECESO' THEN 1 ELSE 0 END),
+               @minutosPerdidosReceso = SUM(CASE WHEN estado = 'CANCELADA_POR_RECESO' THEN minutos ELSE 0 END),
+               @sesionesNoProgramables = SUM(CASE WHEN estado = 'NO_PROGRAMABLE_POR_FECHA' THEN 1 ELSE 0 END),
+               @minutosNoProgramables = SUM(CASE WHEN estado = 'NO_PROGRAMABLE_POR_FECHA' THEN minutos ELSE 0 END)
         FROM @slots;
         -- Sin ranuras (o sin minutos calculados) los totales son 0
-        SELECT @minutosCalendario      = IIF(@minutosCalendario IS NULL, 0, @minutosCalendario),
-               @sesionesProgramadas    = IIF(@sesionesProgramadas IS NULL, 0, @sesionesProgramadas),
-               @minutosProgramados     = IIF(@minutosProgramados IS NULL, 0, @minutosProgramados),
-               @sesionesEnFestivo      = IIF(@sesionesEnFestivo IS NULL, 0, @sesionesEnFestivo),
-               @minutosPerdidosFestivo = IIF(@minutosPerdidosFestivo IS NULL, 0, @minutosPerdidosFestivo),
-               @sesionesEnReceso       = IIF(@sesionesEnReceso IS NULL, 0, @sesionesEnReceso),
-               @minutosPerdidosReceso  = IIF(@minutosPerdidosReceso IS NULL, 0, @minutosPerdidosReceso),
-               @sesionesNoProgramables = IIF(@sesionesNoProgramables IS NULL, 0, @sesionesNoProgramables),
-               @minutosNoProgramables  = IIF(@minutosNoProgramables IS NULL, 0, @minutosNoProgramables);
+        SELECT @minutosCalendario      = CASE WHEN @minutosCalendario IS NULL THEN 0 ELSE @minutosCalendario END,
+               @sesionesProgramadas    = CASE WHEN @sesionesProgramadas IS NULL THEN 0 ELSE @sesionesProgramadas END,
+               @minutosProgramados     = CASE WHEN @minutosProgramados IS NULL THEN 0 ELSE @minutosProgramados END,
+               @sesionesEnFestivo      = CASE WHEN @sesionesEnFestivo IS NULL THEN 0 ELSE @sesionesEnFestivo END,
+               @minutosPerdidosFestivo = CASE WHEN @minutosPerdidosFestivo IS NULL THEN 0 ELSE @minutosPerdidosFestivo END,
+               @sesionesEnReceso       = CASE WHEN @sesionesEnReceso IS NULL THEN 0 ELSE @sesionesEnReceso END,
+               @minutosPerdidosReceso  = CASE WHEN @minutosPerdidosReceso IS NULL THEN 0 ELSE @minutosPerdidosReceso END,
+               @sesionesNoProgramables = CASE WHEN @sesionesNoProgramables IS NULL THEN 0 ELSE @sesionesNoProgramables END,
+               @minutosNoProgramables  = CASE WHEN @minutosNoProgramables IS NULL THEN 0 ELSE @minutosNoProgramables END;
         IF @horasSemanalesMateria IS NOT NULL
         BEGIN
             SET @minutosEsperados = CAST(ROUND(@horasSemanalesMateria * 60.0 * @diasPeriodo / 7.0, 0) AS INT);
@@ -440,17 +440,17 @@ BEGIN
         BEGIN
             INSERT INTO @existentes (id, inicioUtc, finUtc, minutos, esFutura, esGenerada, esProtegida, encaja)
             SELECT s.id, s.fechaHoraInicio, s.fechaHoraFin, DATEDIFF(MINUTE, s.fechaHoraInicio, s.fechaHoraFin),
-                   CAST(IIF(s.fechaHoraInicio > @ahoraUtc, 1, 0) AS BIT),
-                   CAST(IIF(s.procedenciaTemporal = N'UTC_GENERADOR', 1, 0) AS BIT),
-                   CAST(IIF(s.procedenciaTemporal = N'UTC_OWNER'
+                   CAST(CASE WHEN s.fechaHoraInicio > @ahoraUtc THEN 1 ELSE 0 END AS BIT),
+                   CAST(CASE WHEN s.procedenciaTemporal = N'UTC_GENERADOR' THEN 1 ELSE 0 END AS BIT),
+                   CAST(CASE WHEN s.procedenciaTemporal = N'UTC_OWNER'
                             OR EXISTS (SELECT 1 FROM dbo.uv_asistencia a WHERE a.idSesion = s.id)
-                            OR EXISTS (SELECT 1 FROM dbo.uv_toma_asistencia t WHERE t.idSesion = s.id), 1, 0) AS BIT),
-                   CAST(IIF(EXISTS (SELECT 1 FROM @slots x WHERE x.inicioUtc = s.fechaHoraInicio AND x.finUtc = s.fechaHoraFin), 1, 0) AS BIT)
+                            OR EXISTS (SELECT 1 FROM dbo.uv_toma_asistencia t WHERE t.idSesion = s.id) THEN 1 ELSE 0 END AS BIT),
+                   CAST(CASE WHEN EXISTS (SELECT 1 FROM @slots x WHERE x.inicioUtc = s.fechaHoraInicio AND x.finUtc = s.fechaHoraFin) THEN 1 ELSE 0 END AS BIT)
             FROM dbo.uv_sesion_v2 s WHERE s.idGrupo = @idGrupo;
 
             SELECT @sesionesConservadas = COUNT(*), @minutosConservados = SUM(minutos)
             FROM @existentes WHERE esFutura = 0 OR esGenerada = 0 OR esProtegida = 1;
-            SET @minutosConservados = IIF(@minutosConservados IS NULL, 0, @minutosConservados);
+            SET @minutosConservados = CASE WHEN @minutosConservados IS NULL THEN 0 ELSE @minutosConservados END;
 
             SELECT @sesionesQueSeRetiran = COUNT(*) FROM @existentes WHERE esFutura = 1 AND esGenerada = 1 AND esProtegida = 0 AND encaja = 0;
             SELECT @sesionesQueSeConservan = COUNT(*) FROM @existentes WHERE esFutura = 1 AND encaja = 1;
@@ -461,7 +461,7 @@ BEGIN
         END
 
         -- Minutos que el grupo tendria: los programados mas los conservados de un grupo existente
-        SET @minutosPrevistos = @minutosProgramados + IIF(@minutosConservados IS NULL, 0, @minutosConservados);
+        SET @minutosPrevistos = @minutosProgramados + CASE WHEN @minutosConservados IS NULL THEN 0 ELSE @minutosConservados END;
 
         -- PASO 11: conflictos del horario (mismas reglas que usp_guardar_horarios_grupo, como datos)
         -- HOR_003: franjas traslapadas del propio horario (las contiguas se permiten)
@@ -499,7 +499,7 @@ BEGIN
         BEGIN
             INSERT INTO @conflictos (codigo, severidad, param1, param2)
             VALUES ('HOR_006', 'BLOQUEANTE',
-                    IIF(@minutosSemanales % 60 = 0, CAST(@minutosSemanales / 60 AS NVARCHAR(20)), CAST(CAST(@minutosSemanales / 60.0 AS DECIMAL(6, 2)) AS NVARCHAR(20))),
+                    CASE WHEN @minutosSemanales % 60 = 0 THEN CAST(@minutosSemanales / 60 AS NVARCHAR(20)) ELSE CAST(CAST(@minutosSemanales / 60.0 AS DECIMAL(6, 2)) AS NVARCHAR(20)) END,
                     CAST(@horasSemanalesMateria AS NVARCHAR(20)));
         END
 
@@ -540,37 +540,35 @@ BEGIN
         BEGIN
             INSERT INTO @conflictos (codigo, severidad, param1, param2)
             VALUES ('HOR_010', 'INFORMATIVO',
-                    IIF(@minutosPrevistos % 60 = 0,
-                        CAST(@minutosPrevistos / 60 AS NVARCHAR(20)),
-                        CAST(CAST(@minutosPrevistos / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20))),
-                    IIF(@minutosEsperados % 60 = 0, CAST(@minutosEsperados / 60 AS NVARCHAR(20)), CAST(CAST(@minutosEsperados / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20))));
+                    CASE WHEN @minutosPrevistos % 60 = 0 THEN CAST(@minutosPrevistos / 60 AS NVARCHAR(20)) ELSE CAST(CAST(@minutosPrevistos / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20)) END,
+                    CASE WHEN @minutosEsperados % 60 = 0 THEN CAST(@minutosEsperados / 60 AS NVARCHAR(20)) ELSE CAST(CAST(@minutosEsperados / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20)) END);
         END
         IF @sesionesEnFestivo > 0
         BEGIN
             INSERT INTO @conflictos (codigo, severidad, param1, param2)
             VALUES ('HOR_011', 'INFORMATIVO',
-                    IIF(@minutosPerdidosFestivo % 60 = 0, CAST(@minutosPerdidosFestivo / 60 AS NVARCHAR(20)), CAST(CAST(@minutosPerdidosFestivo / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20))),
+                    CASE WHEN @minutosPerdidosFestivo % 60 = 0 THEN CAST(@minutosPerdidosFestivo / 60 AS NVARCHAR(20)) ELSE CAST(CAST(@minutosPerdidosFestivo / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20)) END,
                     CAST(@sesionesEnFestivo AS NVARCHAR(20)));
         END
         IF @sesionesEnReceso > 0
         BEGIN
             INSERT INTO @conflictos (codigo, severidad, param1, param2)
             VALUES ('REC_011', 'INFORMATIVO',
-                    IIF(@minutosPerdidosReceso % 60 = 0, CAST(@minutosPerdidosReceso / 60 AS NVARCHAR(20)), CAST(CAST(@minutosPerdidosReceso / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20))),
+                    CASE WHEN @minutosPerdidosReceso % 60 = 0 THEN CAST(@minutosPerdidosReceso / 60 AS NVARCHAR(20)) ELSE CAST(CAST(@minutosPerdidosReceso / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20)) END,
                     CAST(@sesionesEnReceso AS NVARCHAR(20)));
         END
         IF @sesionesNoProgramables > 0
         BEGIN
             INSERT INTO @conflictos (codigo, severidad, param1, param2)
             VALUES ('HOR_012', 'INFORMATIVO',
-                    IIF(@minutosNoProgramables % 60 = 0, CAST(@minutosNoProgramables / 60 AS NVARCHAR(20)), CAST(CAST(@minutosNoProgramables / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20))),
+                    CASE WHEN @minutosNoProgramables % 60 = 0 THEN CAST(@minutosNoProgramables / 60 AS NVARCHAR(20)) ELSE CAST(CAST(@minutosNoProgramables / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20)) END,
                     CONVERT(NVARCHAR(10), @fechaHoy, 23));
         END
         IF @idGrupo IS NOT NULL AND @sesionesConservadas > 0
         BEGIN
             INSERT INTO @conflictos (codigo, severidad, param1, param2)
             VALUES ('HOR_014', 'INFORMATIVO', CAST(@sesionesConservadas AS NVARCHAR(20)),
-                    IIF(@minutosConservados % 60 = 0, CAST(@minutosConservados / 60 AS NVARCHAR(20)), CAST(CAST(@minutosConservados / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20))));
+                    CASE WHEN @minutosConservados % 60 = 0 THEN CAST(@minutosConservados / 60 AS NVARCHAR(20)) ELSE CAST(CAST(@minutosConservados / 60.0 AS DECIMAL(10, 2)) AS NVARCHAR(20)) END);
         END
 
         -- Mensajes de usuario desde el catalogo (ningun texto vive en el codigo)
@@ -588,7 +586,7 @@ BEGIN
             SELECT @filaPendiente = MIN(secuencia) FROM @conflictos WHERE secuencia > @filaPendiente;
         END
 
-        SET @puedeConfirmar = IIF(EXISTS (SELECT 1 FROM @conflictos WHERE severidad = 'BLOQUEANTE'), 0, 1);
+        SET @puedeConfirmar = CASE WHEN EXISTS (SELECT 1 FROM @conflictos WHERE severidad = 'BLOQUEANTE') THEN 0 ELSE 1 END;
 
         -- PASO 12: filas de salida
         INSERT INTO @salida (tipoFila, orden, id1, id2, id3, texto1, texto2, texto3, texto4, texto5, fecha1, fecha2,
@@ -600,7 +598,7 @@ BEGIN
                 @sesionesCalendario, @sesionesProgramadas, @sesionesEnFestivo, @sesionesNoProgramables,
                 @minutosCalendario, @minutosProgramados, @minutosPerdidosFestivo, @minutosNoProgramables,
                 @minutosEsperados, @sesionesConservadas, @minutosConservados, @sesionesQueSeRetiran, @sesionesQueSeCrean, @sesionesQueSeConservan,
-                @puedeConfirmar, CAST(IIF(@idGrupo IS NULL, 0, 1) AS BIT), @sesionesEnReceso, @minutosPerdidosReceso);
+                @puedeConfirmar, CAST(CASE WHEN @idGrupo IS NULL THEN 0 ELSE 1 END AS BIT), @sesionesEnReceso, @minutosPerdidosReceso);
 
         INSERT INTO @salida (tipoFila, orden, texto1, texto2, texto3, texto4, entero1)
         SELECT 'FRANJA', secuencia, codigoDia, nombreDia, CONVERT(CHAR(5), horaInicio, 108), CONVERT(CHAR(5), horaFin, 108), DATEDIFF(MINUTE, horaInicio, horaFin)

@@ -56,12 +56,12 @@ AS
     DECLARE @guidVacio            UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(NULL, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
 
     -- Normalizacion de paginacion protegida (minimo 1, maximo 100)
-    DECLARE @pagina INT = IIF(@numeroPagina IS NULL OR @numeroPagina < 1, 1, @numeroPagina);
-    DECLARE @tamano INT = IIF(@tamanoPagina IS NULL OR @tamanoPagina < 1, 10, IIF(@tamanoPagina > 100, 100, @tamanoPagina));
+    DECLARE @pagina INT = CASE WHEN @numeroPagina IS NULL OR @numeroPagina < 1 THEN 1 ELSE @numeroPagina END;
+    DECLARE @tamano INT = CASE WHEN @tamanoPagina IS NULL OR @tamanoPagina < 1 THEN 10 ELSE CASE WHEN @tamanoPagina > 100 THEN 100 ELSE @tamanoPagina END END;
     DECLARE @offset INT = (@pagina - 1) * @tamano;
 
     -- Normalizacion de filtro de texto
-    DECLARE @filtroNormalizado NVARCHAR(102) = IIF(TRIM(@filtroTexto) IS NULL OR TRIM(@filtroTexto) = '', NULL, CONCAT('%', TRIM(@filtroTexto), '%'));
+    DECLARE @filtroNormalizado NVARCHAR(102) = CASE WHEN TRIM(@filtroTexto) IS NULL OR TRIM(@filtroTexto) = '' THEN NULL ELSE CONCAT('%', TRIM(@filtroTexto), '%') END;
 
     -- Normalizacion del caracter (vacio = sin filtro)
     DECLARE @caracterNormalizado NVARCHAR(50) = NULLIF(TRIM(@codigoCaracter), N'');
@@ -124,9 +124,8 @@ BEGIN
             COUNT(*) OVER() AS totalRegistros,
             pr.idPrograma AS idProgramaResponsable,
             pr.nombre AS nombreProgramaResponsable,
-            CAST(IIF(pr.idPrograma IS NOT NULL
-                     AND EXISTS (SELECT 1 FROM dbo.ufn_programas_coordinador(@idUsuarioDefecto) cp WHERE cp.idPrograma = pr.idPrograma),
-                     1, 0) AS BIT) AS esResponsable,
+            CAST(CASE WHEN pr.idPrograma IS NOT NULL
+                     AND EXISTS (SELECT 1 FROM dbo.ufn_programas_coordinador(@idUsuarioDefecto) cp WHERE cp.idPrograma = pr.idPrograma) THEN 1 ELSE 0 END AS BIT) AS esResponsable,
             di.nombreCompleto AS nombreDocente,
             g.idPeriodoAcademico,
             per.nombre AS nombrePeriodoAcademico

@@ -24,11 +24,11 @@ BEGIN
         RETURN NULL;
 
     IF @procedenciaTemporal IS NOT NULL
-        RETURN IIF(@fechaHoraInicio <= @ahora, 1, 0);
+        RETURN CASE WHEN @fechaHoraInicio <= @ahora THEN 1 ELSE 0 END;
 
     IF @zonaHoraria IS NULL OR NOT EXISTS (SELECT 1 FROM sys.time_zone_info WHERE [name] = @zonaHoraria)
         RETURN NULL;
 
-    RETURN IIF(@fechaHoraInicio <= CAST(@ahora AT TIME ZONE 'UTC' AT TIME ZONE @zonaHoraria AS DATETIME2), 1, 0);
+    RETURN CASE WHEN @fechaHoraInicio <= CAST(@ahora AT TIME ZONE 'UTC' AT TIME ZONE @zonaHoraria AS DATETIME2) THEN 1 ELSE 0 END;
 END;
 GO

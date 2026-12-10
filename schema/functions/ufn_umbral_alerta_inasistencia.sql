@@ -12,7 +12,7 @@ RETURNS DECIMAL(5,2)
 AS
 BEGIN
     RETURN (
-        SELECT TOP 1 TRY_CAST(NULLIF(TRIM(CAST(ISNULL(p.valor, p.valorDefecto) AS NVARCHAR(50))), N'') AS DECIMAL(5,2))
+        SELECT TOP 1 TRY_CAST(NULLIF(TRIM(CAST(CASE WHEN p.valor IS NULL THEN p.valorDefecto ELSE p.valor END AS NVARCHAR(50))), N'') AS DECIMAL(5,2))
         FROM dbo.TipoAlertaInasistencia t
         INNER JOIN dbo.CatalogoParametro p ON p.grupo = t.grupoParametroUmbral AND p.clave = t.claveParametroUmbral AND p.estaActivo = 1
         WHERE t.id = @idTipoAlerta

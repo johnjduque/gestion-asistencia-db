@@ -48,8 +48,8 @@ AS
     DECLARE @idDetalleAsistencia     UNIQUEIDENTIFIER;
     DECLARE @idTomaResuelta          UNIQUEIDENTIFIER;
     DECLARE @idDocenteApertura       UNIQUEIDENTIFIER;
-    DECLARE @registradoPorEstudianteDefecto BIT = IIF(@registradoPorEstudiante IS NULL, 0, @registradoPorEstudiante);
-    DECLARE @soloSiNoExisteDefecto   BIT = IIF(@soloSiNoExiste IS NULL, 0, @soloSiNoExiste);
+    DECLARE @registradoPorEstudianteDefecto BIT = CASE WHEN @registradoPorEstudiante IS NULL THEN 0 ELSE @registradoPorEstudiante END;
+    DECLARE @soloSiNoExisteDefecto   BIT = CASE WHEN @soloSiNoExiste IS NULL THEN 0 ELSE @soloSiNoExiste END;
     DECLARE @ahoraUtc                DATETIME2(0) = SYSUTCDATETIME();
 
 BEGIN
@@ -184,7 +184,7 @@ BEGIN
                 SELECT TOP 1 @idTomaResuelta = t.id
                 FROM dbo.TomaAsistencia t WITH (UPDLOCK, HOLDLOCK)
                 WHERE t.sesion = @idSesionDefecto
-                ORDER BY IIF(t.fechaCierreUtc IS NULL, 0, 1), t.numero DESC;
+                ORDER BY CASE WHEN t.fechaCierreUtc IS NULL THEN 0 ELSE 1 END, t.numero DESC;
 
                 IF @idTomaResuelta IS NULL
                 BEGIN

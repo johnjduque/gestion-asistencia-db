@@ -27,11 +27,11 @@ SELECT  ae.id,
         ae.clientIp,
         ae.errorCode,
         ae.metadata,
-        esAccionAsistencia = IIF(ae.action IN (
+        esAccionAsistencia = CASE WHEN ae.action IN (
                                     'REGISTRAR_ASISTENCIA', 'REGISTRAR_ASISTENCIAS_SESION',
                                     'SOLICITAR_REVISION_ASISTENCIA', 'RESOLVER_SOLICITUD_REVISION_ASISTENCIA',
                                     'CREAR_SESION', 'GENERAR_SESIONES_GRUPO', 'CERRAR_SESION',
-                                    'RETIRO_ESTUDIANTE_GRUPO', 'CIERRE_MASIVO_PERIODO'), 1, 0)
+                                    'RETIRO_ESTUDIANTE_GRUPO', 'CIERRE_MASIVO_PERIODO') THEN 1 ELSE 0 END
 FROM    dbo.AuditoriaEvento ae
 LEFT JOIN dbo.uv_usuario u
 ON      u.id = TRY_CAST(ae.actorId AS UNIQUEIDENTIFIER);

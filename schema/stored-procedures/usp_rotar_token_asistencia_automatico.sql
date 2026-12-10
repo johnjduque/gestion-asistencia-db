@@ -112,12 +112,12 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idTokenAsistencia       = IIF(@estadoResultado = 1, @idTokenAsistencia, NULL),
-        idToma                  = IIF(@estadoResultado = 1, @idToma, NULL),
-        idGrupo                 = IIF(@estadoResultado = 1, @idGrupo, NULL),
-        idDocenteEmisor         = IIF(@estadoResultado = 1, @idDocenteEmisor, NULL),
-        fechaRotacionUtc        = IIF(@estadoResultado = 1, @fechaRotacionUtc, NULL),
-        fechaExpiracionUtc      = IIF(@estadoResultado = 1, @fechaExpiracionUtc, NULL),
-        rotado                  = IIF(@estadoResultado = 1, @rotado, NULL);
+        idTokenAsistencia       = CASE WHEN @estadoResultado = 1 THEN @idTokenAsistencia ELSE NULL END,
+        idToma                  = CASE WHEN @estadoResultado = 1 THEN @idToma ELSE NULL END,
+        idGrupo                 = CASE WHEN @estadoResultado = 1 THEN @idGrupo ELSE NULL END,
+        idDocenteEmisor         = CASE WHEN @estadoResultado = 1 THEN @idDocenteEmisor ELSE NULL END,
+        fechaRotacionUtc        = CASE WHEN @estadoResultado = 1 THEN @fechaRotacionUtc ELSE NULL END,
+        fechaExpiracionUtc      = CASE WHEN @estadoResultado = 1 THEN @fechaExpiracionUtc ELSE NULL END,
+        rotado                  = CASE WHEN @estadoResultado = 1 THEN @rotado ELSE NULL END;
 END;
 GO

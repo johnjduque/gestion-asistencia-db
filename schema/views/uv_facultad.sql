@@ -14,7 +14,7 @@ SELECT		f.id,
 			idDecano = di.id,
 			nombreCompletoDecano = di.nombreCompleto,
 			estaActivaFacultad = f.estado,
-			estaActivaTextoFacultad = IIF(f.estado = 1, 'SI', 'NO')
+			estaActivaTextoFacultad = CASE WHEN f.estado = 1 THEN 'SI' ELSE 'NO' END
 
 FROM		Facultad f
 INNER JOIN	uv_institucion i 

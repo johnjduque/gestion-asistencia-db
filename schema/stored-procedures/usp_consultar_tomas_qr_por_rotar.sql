@@ -23,7 +23,7 @@ BEGIN
 
     BEGIN TRY
         -- PASO 1: Tamano del lote (ASISTENCIA_QR/LOTE_ROTACION, 200 por defecto)
-        SET @lote = IIF(@lote IS NULL OR @lote < 1, 200, @lote);
+        SET @lote = CASE WHEN @lote IS NULL OR @lote < 1 THEN 200 ELSE @lote END;
 
         -- PASO 2: Tomas cuyo token debe rotar
         SELECT TOP (@lote)

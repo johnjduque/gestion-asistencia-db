@@ -28,10 +28,10 @@ AS
 BEGIN
     DECLARE @valorLimpio NVARCHAR(4000) = TRIM(@valor);
     DECLARE @numero      DECIMAL(19,4);
-    DECLARE @esNumerico  BIT = IIF(EXISTS (SELECT 1 FROM STRING_SPLIT(dbo.ufn_obtener_parametro('PARAMETROS', 'TIPOS_NUMERICOS'), ',') t
-                                           WHERE TRIM(t.value) = @tipoDato), 1, 0);
-    DECLARE @esEntero    BIT = IIF(EXISTS (SELECT 1 FROM STRING_SPLIT(dbo.ufn_obtener_parametro('PARAMETROS', 'TIPOS_ENTEROS'), ',') t
-                                           WHERE TRIM(t.value) = @tipoDato), 1, 0);
+    DECLARE @esNumerico  BIT = CASE WHEN EXISTS (SELECT 1 FROM STRING_SPLIT(dbo.ufn_obtener_parametro('PARAMETROS', 'TIPOS_NUMERICOS'), ',') t
+                                           WHERE TRIM(t.value) = @tipoDato) THEN 1 ELSE 0 END;
+    DECLARE @esEntero    BIT = CASE WHEN EXISTS (SELECT 1 FROM STRING_SPLIT(dbo.ufn_obtener_parametro('PARAMETROS', 'TIPOS_ENTEROS'), ',') t
+                                           WHERE TRIM(t.value) = @tipoDato) THEN 1 ELSE 0 END;
 
     -- (3) Longitud 1-4000 para cualquier tipo
     IF @valorLimpio IS NULL OR LEN(@valorLimpio) < 1 OR LEN(@valorLimpio) > 4000

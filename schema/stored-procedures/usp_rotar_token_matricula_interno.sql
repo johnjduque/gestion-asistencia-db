@@ -138,8 +138,8 @@ BEGIN
             END
             ELSE
             BEGIN
-                SET @debeRotar = IIF(@idUsuarioManual IS NOT NULL OR @forzar = 1
-                                     OR @ahora >= DATEADD(SECOND, @rotacionSegundos, @fechaRotacionUtc), 1, 0);
+                SET @debeRotar = CASE WHEN @idUsuarioManual IS NOT NULL OR @forzar = 1
+                                     OR @ahora >= DATEADD(SECOND, @rotacionSegundos, @fechaRotacionUtc) THEN 1 ELSE 0 END;
 
                 IF @debeRotar = 1
                 BEGIN
