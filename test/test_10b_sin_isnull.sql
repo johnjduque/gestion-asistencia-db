@@ -78,7 +78,7 @@ DECLARE @existentes INT = (SELECT COUNT(*) FROM #d10bObjetos AS l
 DECLARE @listados INT = (SELECT COUNT(*) FROM #d10bObjetos);
 IF @existentes <> @listados
 BEGIN
-    DECLARE @faltantes NVARCHAR(MAX) = (SELECT STRING_AGG(l.nombre, N', ') FROM #d10bObjetos AS l
+    DECLARE @faltantes NVARCHAR(MAX) = (SELECT STRING_AGG(CAST(l.nombre AS NVARCHAR(MAX)), N', ') FROM #d10bObjetos AS l
         WHERE NOT EXISTS (SELECT 1 FROM sys.objects AS o WHERE o.name = l.nombre AND o.schema_id = SCHEMA_ID(N'dbo') AND o.type IN (N'P', N'V', N'FN', N'IF', N'TF')));
     DECLARE @mensajeFaltantes NVARCHAR(MAX) = CONCAT(N'TEST FAILED D10B_P1_OBJETOS_EXISTEN: objetos de la lista que no existen: ', @faltantes);
     THROW 56901, @mensajeFaltantes, 1;
@@ -86,7 +86,7 @@ END
 PRINT 'TEST_PASS:D10B_P1_OBJETOS_EXISTEN';
 
 DECLARE @infractores NVARCHAR(MAX) = (
-    SELECT STRING_AGG(l.nombre, N', ') WITHIN GROUP (ORDER BY l.nombre)
+    SELECT STRING_AGG(CAST(l.nombre AS NVARCHAR(MAX)), N', ') WITHIN GROUP (ORDER BY l.nombre)
     FROM #d10bObjetos AS l
     INNER JOIN sys.objects AS o ON o.name = l.nombre AND o.schema_id = SCHEMA_ID(N'dbo')
     INNER JOIN sys.sql_modules AS m ON m.object_id = o.object_id
