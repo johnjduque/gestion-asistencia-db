@@ -36,7 +36,7 @@ BEGIN
         INSERT INTO dbo.TomaAsistencia (id, sesion, numero, modo, estado, esImplicita, docenteApertura, fechaAperturaUtc, fechaCierreUtc,
                                         totalAusentesMarcados, idCorrelacionApertura, idCorrelacionCierre)
         SELECT NEWID(), s.id, 1, @modoManual, @estadoCerrada, 1, g.docente, CAST(s.fechaHoraInicio AS DATETIME2(0)),
-               CAST(IIF(s.fechaHoraFin > s.fechaHoraInicio, s.fechaHoraFin, s.fechaHoraInicio) AS DATETIME2(0)), 0, @idCorrelacionMigracion, @idCorrelacionMigracion
+               CAST(CASE WHEN s.fechaHoraFin > s.fechaHoraInicio THEN s.fechaHoraFin ELSE s.fechaHoraInicio END AS DATETIME2(0)), 0, @idCorrelacionMigracion, @idCorrelacionMigracion
         FROM dbo.Sesion s
         INNER JOIN dbo.Grupo g ON g.id = s.grupo
         WHERE EXISTS (SELECT 1 FROM dbo.DetalleAsistencia da INNER JOIN dbo.Asistencia a ON a.id = da.asistencia
@@ -73,7 +73,7 @@ GO
 SET NOCOUNT ON;
 IF OBJECT_ID('dbo.seq_detalle_asistencia_codigo', 'SO') IS NOT NULL
 BEGIN
-    DECLARE @maximoCodigo BIGINT = (SELECT ISNULL(MAX(CAST(codigo AS BIGINT)), 0) FROM dbo.DetalleAsistencia);
+    DECLARE @maximoCodigo BIGINT = (SELECT CASE WHEN MAX(CAST(codigo AS BIGINT)) IS NULL THEN 0 ELSE MAX(CAST(codigo AS BIGINT)) END FROM dbo.DetalleAsistencia);
     IF (SELECT CAST(current_value AS BIGINT) FROM sys.sequences WHERE object_id = OBJECT_ID('dbo.seq_detalle_asistencia_codigo')) < @maximoCodigo
     BEGIN
         DECLARE @sqlReinicio NVARCHAR(400) = CONCAT(N'ALTER SEQUENCE dbo.seq_detalle_asistencia_codigo RESTART WITH ', @maximoCodigo + 1, N';');

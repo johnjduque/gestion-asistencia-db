@@ -130,7 +130,7 @@ GO
 DECLARE @m NVARCHAR(MAX) = OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_marcar_ausentes_toma_interno', N'P'));
 DECLARE @c NVARCHAR(MAX) = OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_cerrar_tomas_vencidas', N'P'));
 IF (LEN(@m) - LEN(REPLACE(@m, N'WITH (UPDLOCK, HOLDLOCK)', N''))) / LEN(N'WITH (UPDLOCK, HOLDLOCK)') <> 3
-   OR @c NOT LIKE N'%@cancelada = IIF(EXISTS (SELECT 1 FROM dbo.uv_sesion_cancelacion sc WHERE sc.idSesion = @idSesion), 1, 0)%'
+   OR @c NOT LIKE N'%@cancelada = CASE WHEN EXISTS (SELECT 1 FROM dbo.uv_sesion_cancelacion sc WHERE sc.idSesion = @idSesion) THEN 1 ELSE 0 END%'
     THROW 53066, 'TEST FAILED: SKL16_B01_CIERRE_SIN_BLOQUEOS_NUEVOS', 1;
 PRINT 'TEST_PASS:SKL16_B01_CIERRE_SIN_BLOQUEOS_NUEVOS';
 GO
