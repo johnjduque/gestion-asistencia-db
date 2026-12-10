@@ -8,7 +8,7 @@ description: >-
 
 ## Propósito de la Capa de Vistas Autorizadas
 
-Esta documentación define el estándar obligatorio para todas las vistas de consulta destinadas a ser consumidas directamente por la API Backend y la interfaz de usuario (Frontend). 
+Esta documentación define el estándar obligatorio para las vistas de consulta con control de acceso (`uv_auth_*`) que consume la API Backend. El backend también lee vistas base `uv_*` mediante JPA y SP de consulta (decisión 13A; ver `consulta-a-bd` y `docs/arquitectura/excepciones-skills-bd.md` E3), pero la validación de rol y ámbito nunca depende de una vista base: se hace con `uv_auth_*` o dentro de un SP público. Las escrituras van siempre por SP. 
 
 Garantiza que toda información leída por la aplicación cumpla con el modelo de seguridad a nivel de datos (**Data-Level Security / RBAC**) sin alterar las vistas base (`uv_*`) consumidas por la lógica transaccional interna (`*_interno`).
 

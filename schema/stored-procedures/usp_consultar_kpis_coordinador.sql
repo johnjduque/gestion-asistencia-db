@@ -22,6 +22,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_kpis_coordinador]
 ,
     @idPrograma UNIQUEIDENTIFIER = NULL)
 AS
+    DECLARE @codigoFinalizada NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_FINALIZADA') AS NVARCHAR(10)); -- E2E P3 N8: un periodo cerrado tiene sus matriculas en F
     DECLARE @idPeriodo UNIQUEIDENTIFIER;
     DECLARE @total INT = 0, @regulares INT = 0, @riesgo INT = 0, @perdida INT = 0;
     DECLARE @programadas INT = 0, @vencidas INT = 0, @ejecutadas INT = 0, @sinRegistro INT = 0, @sinProcedencia INT = 0;
@@ -51,7 +52,7 @@ BEGIN
                     SELECT  r.idEstudiante,
                             peor = MAX(CASE r.codigoPermanencia WHEN N'PERDIDA' THEN 3 WHEN N'RIESGO' THEN 2 ELSE 1 END)
                     FROM    dbo.uv_resumen_asistencia_estudiante_programa_grupo r
-                    WHERE   r.idPrograma = @idPrograma AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante = N'A'
+                    WHERE   r.idPrograma = @idPrograma AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante IN (N'A', @codigoFinalizada)
                     GROUP BY r.idEstudiante
                  ) x
             OPTION (RECOMPILE); -- @idPrograma/@idPeriodo se resuelven en los pasos 1 y 2: sin RECOMPILE el plan cacheado queda mal (~130 s con 5000 estudiantes)

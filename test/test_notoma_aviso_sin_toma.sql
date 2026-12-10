@@ -102,13 +102,13 @@ BEGIN TRY
         THROW 59512, 'TEST FAILED NOTOMA_01_PENDIENTES: @tamanoLote = 1 devuelve a lo sumo una sesion.', 1;
     TRUNCATE TABLE #ntP;
     -- margen de cierre en 30 min: S8 (termino hace 10 min) aun tiene la ventana abierta
-    DECLARE @margenAntes NVARCHAR(100) = (SELECT valor FROM dbo.CatalogoParametro WHERE grupo = 'ASISTENCIA' AND clave = 'MARGEN_RETARDO_MINUTOS');
-    UPDATE dbo.CatalogoParametro SET valor = N'30' WHERE grupo = 'ASISTENCIA' AND clave = 'MARGEN_RETARDO_MINUTOS';
+    DECLARE @margenAntes NVARCHAR(100) = (SELECT valor FROM dbo.CatalogoParametro WHERE grupo = 'ASISTENCIA' AND clave = 'AVISO_CIERRE_MINUTOS');
+    UPDATE dbo.CatalogoParametro SET valor = N'30' WHERE grupo = 'ASISTENCIA' AND clave = 'AVISO_CIERRE_MINUTOS';
     INSERT INTO #ntP EXEC dbo.usp_consultar_sesiones_pendientes_aviso_sin_toma @idCorrelacion = @corr, @tamanoLote = 100000;
     IF EXISTS (SELECT 1 FROM #ntP WHERE idSesion = @s8) OR NOT EXISTS (SELECT 1 FROM #ntP WHERE idSesion = @s1)
-        THROW 59513, 'TEST FAILED NOTOMA_01_PENDIENTES: con MARGEN_RETARDO_MINUTOS = 30 la sesion que termino hace 10 min sigue con la ventana abierta y no se avisa.', 1;
+        THROW 59513, 'TEST FAILED NOTOMA_01_PENDIENTES: con AVISO_CIERRE_MINUTOS = 30 la sesion que termino hace 10 min sigue con la ventana abierta y no se avisa.', 1;
     TRUNCATE TABLE #ntP;
-    UPDATE dbo.CatalogoParametro SET valor = @margenAntes WHERE grupo = 'ASISTENCIA' AND clave = 'MARGEN_RETARDO_MINUTOS';
+    UPDATE dbo.CatalogoParametro SET valor = @margenAntes WHERE grupo = 'ASISTENCIA' AND clave = 'AVISO_CIERRE_MINUTOS';
     PRINT 'TEST_PASS:NOTOMA_01_PENDIENTES';
 
     -- --------------------------------------------------------------------------------------------------------

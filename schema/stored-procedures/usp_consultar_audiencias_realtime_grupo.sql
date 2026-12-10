@@ -57,7 +57,12 @@ BEGIN
                 INNER JOIN dbo.uv_estudiante_identidad e ON e.id = eg.idEstudiante
                 WHERE eg.idGrupo = @idGrupo AND eg.codigoEstadoEstudiante = @codigoInscrita AND e.idUsuario = @idUsuarioEjecutor), 1, 0) AS BIT),
             esAmbitoLectura = CAST(IIF(
-                EXISTS (SELECT 1 FROM dbo.ufn_programas_grupo(@idGrupo) pg INNER JOIN dbo.ufn_programas_ambito_ejecutor(@idUsuarioEjecutor) a ON a.idPrograma = pg.idPrograma)
+                -- E2E P3 (V2B-106, Ola 3 F-07): el coordinador solo entra por el programa RESPONSABLE del grupo (DEC-077); el de otro
+                -- programa de una asignatura compartida (o ajeno) no tiene ambito. El decano conserva todos los programas de su facultad.
+                EXISTS (SELECT 1 FROM dbo.ufn_programas_grupo_responsable(@idGrupo) r INNER JOIN dbo.ufn_programas_ambito_ejecutor(@idUsuarioEjecutor) a
+                        ON a.idPrograma = r.idPrograma AND a.rol = N'COORDINADOR')
+                OR EXISTS (SELECT 1 FROM dbo.ufn_programas_grupo(@idGrupo) pg INNER JOIN dbo.ufn_programas_ambito_ejecutor(@idUsuarioEjecutor) a
+                           ON a.idPrograma = pg.idPrograma AND a.rol = N'DECANO')
                 OR EXISTS (SELECT 1 FROM dbo.uv_grupo g INNER JOIN dbo.uv_periodo_academico pa ON pa.id = g.idPeriodoAcademico
                            INNER JOIN dbo.uv_administrador ad ON ad.idInstitucion = pa.idInstitucion
                            WHERE g.id = @idGrupo AND ad.idUsuario = @idUsuarioEjecutor AND ad.estaActivoAdministrador = 1), 1, 0) AS BIT);

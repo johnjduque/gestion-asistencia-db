@@ -10,6 +10,8 @@ GO
 -- DEUDA-001 P2 / TD-115: los tres valores salen de CatalogoParametro (PERIODO/ESTADO_PLANEACION, ESTADO_ACTIVO y ESTADO_CERRADO;
 -- seed 90), sin literales; los SP que comparan el estado leen los mismos parametros con la misma funcion (auditoria P2 I-3: sin
 -- parametro la vista da cadena vacia, igual que ufn_obtener_parametro, y los consumidores fallan cerrado con CAT_009).
+-- E2E P3 F-23: cierreEjecutado = 1 cuando el cierre masivo del periodo ya corrio (PeriodoAcademico.fechaCierreUtc); el selector de cierre masivo
+-- lo usa para no ofrecer un periodo ya cerrado. El estado (por fechas) no cambia.
 CREATE OR ALTER  VIEW [dbo].[uv_periodo_academico]
 AS
 SELECT		id = pa.id,
@@ -22,7 +24,8 @@ SELECT		id = pa.id,
 			anio = pa.anio,
 			estado = CASE WHEN t.fechaLocalInstitucional < pa.fechaInicio THEN e.estadoPlaneacion
 			              WHEN t.fechaLocalInstitucional > pa.fechaFin THEN e.estadoCerrado
-			              ELSE e.estadoActivo END
+			              ELSE e.estadoActivo END,
+			cierreEjecutado = CAST(CASE WHEN pa.fechaCierreUtc IS NULL THEN 0 ELSE 1 END AS BIT)
 
 FROM		PeriodoAcademico pa
 INNER JOIN	uv_institucion i

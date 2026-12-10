@@ -33,6 +33,8 @@ GO
 -- Ownership transaccional: transaccion propia si @@TRANCOUNT = 0, si no SAVE TRANSACTION (solo se revierte lo escrito).
 -- En @estadoResultado = 1 con reejecucion idempotente no se escribe nada.
 -- ============================================================================
+-- E2E P2 (2026-12-10, migracion 117; el reclamo puede crear la fila dbo.Asistencia de la sesion): PASO 10d rechaza el reclamo sobre una sesion cancelada (REV_031) o que no
+-- inicio (REV_032) y, si la sesion tiene tomas, exige la toma (REV_030). Misma firma y mismos resultsets.
 -- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE a la cabecera (entre AS y BEGIN), PASO n, IF con BEGIN/END y lecturas sin bloqueo de
 -- estudiante, soportes, toma, sesion, matricula, asistencia, estado y categoria por vistas uv_* (antes, las tablas); las
 -- lecturas con UPDLOCK y las escrituras siguen en las tablas.
@@ -70,6 +72,10 @@ AS
     DECLARE @codigoRazonToma          NVARCHAR(5);
     DECLARE @solicitudTomaExistente   UNIQUEIDENTIFIER;
     DECLARE @textoNumeroToma          NVARCHAR(20);
+    DECLARE @textoIdSesion            NVARCHAR(36);
+    DECLARE @totalTomasSesion         INT = 0;
+    DECLARE @sesionNoIniciada         BIT;
+    DECLARE @codigoRechazoSesion      VARCHAR(20) = NULL;
 
     DECLARE @idAsistencia         UNIQUEIDENTIFIER;
     DECLARE @idEstudianteGrupo    UNIQUEIDENTIFIER;
@@ -322,6 +328,41 @@ BEGIN
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
                 @estadoResultado = @estadoResultado OUTPUT;
+        END
+
+        -- PASO 10d (E2E P2, V2B-157 y V2B-158): el reclamo exige una sesion no cancelada que ya inicio (REV_031, REV_032) y, si la sesion tiene
+        -- tomas, la toma reclamada (REV_030). Antes un reclamo sobre una sesion cancelada o futura creaba la solicitud y una fila Asistencia.
+        -- Como el plazo, no aplica a la reejecucion idempotente de una radicacion ya exitosa.
+        IF @estadoResultado = 1 AND @esReintento = 0
+        BEGIN
+            SET @textoIdSesion = CONVERT(NVARCHAR(36), @idSesionDefecto);
+            SELECT @totalTomasSesion = COUNT(1) FROM dbo.uv_toma_asistencia_registro t WHERE t.idSesion = @idSesionDefecto;
+            SELECT @sesionNoIniciada = dbo.ufn_sesion_inicio_ya_paso(s.fechaHoraInicio, s.procedenciaTemporal)
+            FROM dbo.uv_sesion_registro s WHERE s.id = @idSesionDefecto;
+
+            IF EXISTS (SELECT 1 FROM dbo.uv_sesion_cancelacion sc WHERE sc.idSesion = @idSesionDefecto)
+            BEGIN
+                SET @codigoRechazoSesion = 'REV_031';
+            END
+            ELSE IF @sesionNoIniciada = 0
+            BEGIN
+                SET @codigoRechazoSesion = 'REV_032';
+            END
+            ELSE IF @idToma IS NULL AND @totalTomasSesion > 0
+            BEGIN
+                SET @codigoRechazoSesion = 'REV_030';
+            END
+
+            IF @codigoRechazoSesion IS NOT NULL
+            BEGIN
+                SET @textoNumeroToma = CONVERT(NVARCHAR(20), @totalTomasSesion);
+                EXEC dbo.usp_obtener_mensaje_catalogo
+                    @p_codigo = @codigoRechazoSesion, @p_param1 = @textoIdSesion, @p_param2 = @textoNumeroToma,
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                SET @estadoResultado = 0;
+            END
         END
 
         -- PASO 11: Plazo de excusas (D.1). Solo cuando NO es la reejecucion idempotente de una radicacion ya exitosa.

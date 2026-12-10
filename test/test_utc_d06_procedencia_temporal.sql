@@ -129,6 +129,8 @@ BEGIN TRY
     DECLARE @baseD06 DATETIME2(7) = DATEADD(DAY, 30, CAST(CAST(SYSUTCDATETIME() AS DATE) AS DATETIME2(7)));
     DECLARE @inicioV2 DATETIME2(7) = DATEADD(NANOSECOND, 123456700, DATEADD(HOUR, 1, @baseD06));
     DECLARE @finV2 DATETIME2(7) = DATEADD(NANOSECOND, 100, DATEADD(HOUR, 3, @baseD06));
+    -- E2E P2 (V2B-133): la sesion debe caer dentro del periodo del grupo; la prueba, como duena de la tabla, lo amplia dentro de la transaccion.
+    UPDATE dbo.PeriodoAcademico SET fechaFin = DATEADD(DAY, 90, CAST(SYSUTCDATETIME() AS DATE)) WHERE id = @periodo AND fechaFin < DATEADD(DAY, 90, CAST(SYSUTCDATETIME() AS DATE));
     DECLARE @corr UNIQUEIDENTIFIER = NEWID();
     INSERT INTO #r EXEC dbo.usp_crear_sesion_v2
         @idGrupo = @grupo, @nombre = N'D06 V2 Bogota', @fechaHoraInicio = @inicioV2, @fechaHoraFin = @finV2,
@@ -417,9 +419,12 @@ BEGIN TRY
         @idSesion = @sesionV2, @nombre = N'D06 Movida',
         @fechaHoraInicio = @inicioMovida, @fechaHoraFin = @finMovida,
         @idCorrelacion = @corr, @idUsuarioEjecutor = @usuarioDocente;
-    IF NOT EXISTS (SELECT 1 FROM #r WHERE estadoResultado = 1)
+    -- E2E P2 (V2B-134/135, migracion 116): una sesion con tomas ya no se ajusta (SES_034); el snapshot de DetalleAsistencia sigue intacto
+    -- (antes la edicion se aceptaba y se comprobaba que el snapshot no cambiaba).
+    IF NOT EXISTS (SELECT 1 FROM #r WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'%SES_034%')
        OR NOT EXISTS (SELECT 1 FROM dbo.DetalleAsistencia WHERE asistencia = @asis AND fechaHoraInicio = @inicioV2 AND fechaHoraFin = @finV2)
-        THROW 53038, 'TEST FAILED: UTC_D06_DETALLE_SNAPSHOT editar la sesion altero el snapshot de asistencia.', 1;
+       OR NOT EXISTS (SELECT 1 FROM dbo.Sesion WHERE id = @sesionV2 AND fechaHoraInicio = @inicioV2 AND fechaHoraFin = @finV2)
+        THROW 53038, 'TEST FAILED: UTC_D06_DETALLE_SNAPSHOT la sesion con tomas debe rechazar el ajuste (SES_034) sin alterar el snapshot de asistencia.', 1;
     PRINT 'TEST_PASS:UTC_D06_DETALLE_SNAPSHOT';
 
     -- D06-05: el generador marca UTC_GENERADOR solo con conversion real por fecha en la zona institucional

@@ -257,6 +257,8 @@ BEGIN TRY
     SET @json = CONCAT(N'[{"idEstudiante":"', @e1, N'","estado":"AN"}]');
     INSERT INTO #ataL EXEC dbo.usp_registrar_asistencias_toma @idToma = @d9a, @asistenciaJSON = @json, @idCorrelacion = @corr, @idUsuarioEjecutor = @uD;
     TRUNCATE TABLE #ataL;
+    -- E2E P2 (V2B-112, migracion 116): una toma recien abierta no se cierra para abrir otra (TOM_013); la prueba da por transcurrido el tiempo minimo.
+    UPDATE dbo.TomaAsistencia SET fechaAperturaUtc = DATEADD(MINUTE, -5, fechaAperturaUtc) WHERE id = @d9a;
     INSERT INTO #ataA EXEC dbo.usp_abrir_toma_asistencia @idSesion = @sD9, @codigoModo = N'MANUAL', @idCorrelacion = @corr, @idUsuarioEjecutor = @uD;
     SET @d9b = (SELECT idToma FROM #ataA WHERE estado = 1);
     IF @d9b IS NULL OR @d9b = @d9a

@@ -12,7 +12,7 @@ generated-by: scripts/generar-catalogo-mensajes.ps1
 
 Uso en SP: `EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = '<CODIGO>', @p_param1 = ...`. Los marcadores `{}` / `{0}` se reemplazan con los parámetros. El mensaje técnico se entrega como `DBCODE=<CODIGO>|<texto>` (ver `docs/contracts/DB_BASELINE_CONTRACT.md`).
 
-Total de códigos: **580**.
+Total de códigos: **589**.
 
 ## ACC
 
@@ -649,6 +649,9 @@ Total de códigos: **580**.
 | `REV_027` | BUSINESS_ERROR | MEDIO | Ya existe un reclamo para esta toma. | Regla: la toma [{}] ya tiene la solicitud de revision no retirada [{}]; sin escrituras. | `61_puntos_control_mensajes.sql` |
 | `REV_028` | VALIDATION_ERROR | BAJO | El resultado de la aprobación debe ser PRESENTE o JUSTIFICADA. | Validacion: codigoResultadoAprobacion [{}] fuera de ASISTENCIA/CODIGO_RAZON_PRESENTE y ASISTENCIA/CODIGO_RAZON_EXCUSA; sin escrituras. | `61_puntos_control_mensajes.sql` |
 | `REV_029` | BUSINESS_ERROR | MEDIO | La aprobación como presente solo aplica a reclamos de una toma. | Regla: la solicitud de revision [{}] es de la sesion completa (sin toma) y solo admite el resultado EX; sin escrituras. | `61_puntos_control_mensajes.sql` |
+| `REV_030` | BUSINESS_ERROR | MEDIO | Esta sesión tiene tomas de asistencia: indica la toma a la que corresponde tu reclamo. | Regla V2B-158: la sesion [{}] tiene {} toma(s) y el reclamo llego sin toma; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `REV_031` | BUSINESS_ERROR | MEDIO | La sesión fue cancelada; no admite reclamos de asistencia. | Regla V2B-157: la sesion [{}] esta cancelada (SesionCancelacion existe); no admite reclamos; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `REV_032` | BUSINESS_ERROR | MEDIO | La sesión aún no ha iniciado; solo puedes reclamar una inasistencia ya registrada. | Regla V2B-157: la sesion [{}] no ha iniciado (inicio posterior a SYSUTCDATETIME()); no admite reclamos; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
 
 ## RPT
 
@@ -719,6 +722,11 @@ Total de códigos: **580**.
 | `SES_031` | BUSINESS_ERROR | MEDIO | La solicitud venció porque la sesión ya empezó; el docente debe solicitar una nueva fecha. | Regla E2E H-02: usp_aprobar_solicitud_sesion con la sesion {} sin cambios; la solicitud pendiente tiene fechaHoraInicio anterior o igual a la hora actual. | `77_e2e_b_sesiones.sql` |
 | `SES_032` | BUSINESS_ERROR | MEDIO | La sesión cambió mientras se clasificaba su procedencia. Vuelve a intentarlo. | Regla UTC-D06 (TD-007): la sesion cambio durante la clasificacion de procedencia temporal (concurrencia) en usp_clasificar_procedencia_sesion; sin cambios. | `90_deuda001_p2_codigos_rbac.sql` |
 | `SES_033` | BUSINESS_ERROR | MEDIO | No se puede modificar el horario de la sesión sin indicar su procedencia temporal. | Regla UTC-D06 (TD-007): un UPDATE de fechaHoraInicio o fechaHoraFin en dbo.Sesion debe reafirmar procedenciaTemporal en la misma sentencia (tr_Sesion_procedencia_temporal); sin cambios. | `90_deuda001_p2_codigos_rbac.sql` |
+| `SES_034` | BUSINESS_ERROR | MEDIO | No se puede ajustar una sesión que está en curso o que ya tiene tomas de asistencia. | Regla V2B-135: la sesion [{}] esta en curso o ya tiene tomas o asistencia (ufn_sesion_tiene_asistencia); no se cambia su horario; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `SES_035` | BUSINESS_ERROR | MEDIO | La sesión debe quedar dentro de las fechas del período académico del grupo ({}). | Regla V2B-133/V2B-093: el periodo del grupo cubre [{}]; la fecha local de la sesion es [{}] y cae fuera del periodo [{}]; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `SES_036` | BUSINESS_ERROR | MEDIO | El {} es un día festivo ({}); no se programan clases ese día. | Regla E2E ola 4 F-05: la fecha local [{}] es el dia festivo activo [{}]; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `SES_037` | BUSINESS_ERROR | MEDIO | La sesión debe durar al menos {} minutos. | Regla E2E ola 4 F-07: HORARIO/DURACION_MINIMA_MINUTOS exige {} min y la sesion dura {} min; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `SES_038` | BUSINESS_ERROR | MEDIO | La sesión está cancelada; no se puede ajustar su horario. | Regla V2B-134: la sesion [{}] esta cancelada (SesionCancelacion existe); no se ajusta su horario; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
 
 ## SUC
 
@@ -747,6 +755,7 @@ Total de códigos: **580**.
 | `TOM_010` | SUCCESS | BAJO | Asistencia de la toma guardada. | Lote de toma [{}] con {} registros. | `35_mensajes_toma_asistencia_qr.sql` |
 | `TOM_011` | SUCCESS | BAJO | La toma ya estaba cerrada. | TomaAsistencia [{}] ya cerrada; sin escrituras. | `35_mensajes_toma_asistencia_qr.sql` |
 | `TOM_012` | BUSINESS_ERROR | MEDIO | La toma {} ya no se puede corregir porque se abrió la toma {}. Las correcciones se hacen por reclamo del estudiante. | Regla: la toma numero [{}] esta cerrada y ya se abrio la toma numero [{}]; solo se corrige por reclamo; sin escrituras. | `61_puntos_control_mensajes.sql` |
+| `TOM_013` | BUSINESS_ERROR | BAJO | Acabas de abrir una toma. Espera unos segundos antes de abrir otra. | Regla: la toma abierta [{}] de la sesion [{}] se abrio hace menos de {} s (TOMA_ASISTENCIA/SEGUNDOS_MINIMOS_ENTRE_TOMAS); sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
 
 ## TPR
 

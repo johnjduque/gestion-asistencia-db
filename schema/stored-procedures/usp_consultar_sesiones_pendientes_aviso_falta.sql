@@ -27,7 +27,7 @@ AS
     DECLARE @habilitado NVARCHAR(20) = LOWER(TRIM(CAST(dbo.ufn_obtener_parametro('AVISO_FALTA_SESION', 'HABILITADO') AS NVARCHAR(20))));
     DECLARE @lote INT = IIF(@tamanoLote IS NULL, dbo.ufn_obtener_parametro_int(NULL, 'AVISO_FALTA_SESION', 'LOTE'), @tamanoLote);
     DECLARE @horasAtraso INT = dbo.ufn_obtener_parametro_int(NULL, 'AVISO_FALTA_SESION', 'HORAS_MAXIMAS_ATRASO');
-    DECLARE @margenMinutos INT = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'MARGEN_RETARDO_MINUTOS');
+    DECLARE @margenMinutos INT = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'AVISO_CIERRE_MINUTOS') -- E2E P3 decision 3A: parametro propio (antes MARGEN_RETARDO_MINUTOS, que es del margen de registro);
     DECLARE @ahora DATETIME2(7) = SYSUTCDATETIME();
 BEGIN
     SET NOCOUNT ON;
@@ -58,8 +58,9 @@ BEGIN
           -- Prefiltro por la fecha de fin (sargable): ventanaCierreUtc = fin + margen, asi que fin <= ahora y fin >= ahora - atraso - margen
           AND se.fechaHoraFin <= @ahora
           AND se.fechaHoraFin >= DATEADD(MINUTE, -(@horasAtraso * 60 + IIF(@margenMinutos < 0, 0, @margenMinutos)), @ahora)
-          AND se.ventanaCierreUtc <= @ahora
-          AND se.ventanaCierreUtc >= DATEADD(HOUR, -@horasAtraso, @ahora)
+          -- E2E P3 decision 3A: la espera del aviso es AVISO_CIERRE_MINUTOS tras el fin (no la ventana de registro MARGEN_RETARDO_MINUTOS)
+          AND DATEADD(MINUTE, CASE WHEN @margenMinutos < 0 THEN 0 ELSE @margenMinutos END, se.fechaHoraFin) <= @ahora
+          AND DATEADD(MINUTE, CASE WHEN @margenMinutos < 0 THEN 0 ELSE @margenMinutos END, se.fechaHoraFin) >= DATEADD(HOUR, -@horasAtraso, @ahora)
           AND NOT EXISTS (SELECT 1 FROM dbo.uv_aviso_falta_sesion a WHERE a.sesion = se.idSesion)
         ORDER BY se.fechaHoraFin ASC, se.idSesion ASC;
     END TRY

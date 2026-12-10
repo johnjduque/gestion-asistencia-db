@@ -39,7 +39,8 @@ Auditor independiente encargado de la verificación de calidad, cobertura de pru
 ### 4. Integridad Transaccional
 - Verificar que los procedimientos mutacionales contengan:
   - `SET XACT_ABORT ON;`
-  - `XACT_STATE() <> 0` antes de `ROLLBACK TRANSACTION`.
+  - ROLLBACK del CATCH según la plantilla oficial (decisión 11A): `XACT_STATE() <> 0` si el SP abre siempre su transacción, o `@@TRANCOUNT > 0 AND @transaccionPropia = 1` si usa savepoint.
+  - Sin `ISNULL`, `COALESCE` ni `IIF` en código nuevo (decisión 2026-12-10, tema 10B).
 
 ---
 

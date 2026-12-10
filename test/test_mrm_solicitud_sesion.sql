@@ -24,6 +24,8 @@ BEGIN TRY
     -- DEC-077: en el grupo compartido solo el coordinador del programa responsable resuelve las solicitudes. MRM_05 aprueba con CA
     -- (responsable A); MRM_06 cambia el responsable a B para que rechace CB.
     UPDATE dbo.Grupo SET programaResponsable = @progA WHERE id = @grupoG;
+    -- E2E P2 (V2B-133): las sesiones nuevas deben caer dentro del periodo del grupo; la prueba, duena de la tabla, lo amplia dentro de la transaccion.
+    UPDATE dbo.PeriodoAcademico SET fechaFin = DATEADD(DAY, 90, CAST(SYSUTCDATETIME() AS DATE)) WHERE id = @periodo AND fechaFin < DATEADD(DAY, 90, CAST(SYSUTCDATETIME() AS DATE));
 
     -- MRM_00: objetos, catalogos y mensajes
     IF OBJECT_ID(N'dbo.SesionSolicitud', N'U') IS NULL OR OBJECT_ID(N'dbo.EstadoSolicitudSesion', N'U') IS NULL
@@ -50,9 +52,9 @@ BEGIN TRY
         estadoResultado BIT NOT NULL, idSesion UNIQUEIDENTIFIER NULL, idGrupo UNIQUEIDENTIFIER NULL, fechaHoraInicio DATETIME2 NULL, totalEstudiantesActivos INT NULL);
 
     -- MRM_01: el docente crea sesiones manuales por v2 y v1 => PENDIENTE + SES_022
-    -- DEC-072: la sesion empieza y termina el mismo dia local; las horas se anclan a las 05:00 locales de un dia futuro (franja sin clases)
+    -- DEC-072: la sesion empieza y termina el mismo dia local; las horas se anclan a las 12:00 locales de un dia futuro (E2E P2 V2B-133: la franja debe caer dentro de 06:00-22:00 tambien leida como UTC por la v1; antes 05:00)
     -- (no a la hora de ejecucion, que entre las 23:00 y la medianoche cruzaria el dia).
-    DECLARE @anclaQa DATETIME2 = CAST(DATEADD(HOUR, 5, CAST(CAST(DATEADD(DAY, 3, SYSUTCDATETIME()) AS DATE) AS DATETIME2)) AT TIME ZONE CONVERT(SYSNAME, dbo.ufn_obtener_parametro('TIEMPO', 'ZONA_HORARIA_SQLSERVER')) AT TIME ZONE 'UTC' AS DATETIME2);
+    DECLARE @anclaQa DATETIME2 = CAST(DATEADD(HOUR, 12, CAST(CAST(DATEADD(DAY, 3, SYSUTCDATETIME()) AS DATE) AS DATETIME2)) AT TIME ZONE CONVERT(SYSNAME, dbo.ufn_obtener_parametro('TIEMPO', 'ZONA_HORARIA_SQLSERVER')) AT TIME ZONE 'UTC' AS DATETIME2);
     DECLARE @i1 DATETIME2 = @anclaQa, @i2 DATETIME2 = DATEADD(DAY, 1, @anclaQa);
     DECLARE @f1 DATETIME2 = DATEADD(HOUR, 2, @i1), @f2 DATETIME2 = DATEADD(HOUR, 2, @i2), @fMala DATETIME2 = DATEADD(HOUR, -2, @i1), @fk DATETIME2;
     DECLARE @msg022 NVARCHAR(4000) = (SELECT contenido FROM dbo.uv_mensaje_usuario WHERE codigo = 'SES_022');
