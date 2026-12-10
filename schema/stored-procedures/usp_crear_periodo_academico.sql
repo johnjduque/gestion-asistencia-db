@@ -34,6 +34,8 @@ AS
     DECLARE @idInstitucion            UNIQUEIDENTIFIER;
     DECLARE @conteoBloqueo            INT;
     DECLARE @semanasDuracion          INT              = dbo.ufn_obtener_parametro_int(NULL, 'PERIODO', 'SEMANAS_DURACION');
+    DECLARE @anioMinimo               INT              = dbo.ufn_obtener_parametro_int(NULL, 'PERIODO', 'ANIO_MINIMO');
+    DECLARE @anioMaximo               INT              = dbo.ufn_obtener_parametro_int(NULL, 'PERIODO', 'ANIO_MAXIMO');
     DECLARE @fechaFinCalculada        DATE;
 
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
@@ -82,6 +84,21 @@ BEGIN
         BEGIN
             EXEC dbo.usp_obtener_mensaje_catalogo
                 @p_codigo = 'GEN_002', @p_param1 = 'nombre',
+                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+            SET @estadoResultado = 0;
+        END
+
+        -- PASO 4.5 (E2E ola 2): el anio de las fechas debe estar dentro de PERIODO/ANIO_MINIMO..ANIO_MAXIMO (PER_013). Va ANTES de calcular la
+        --         fecha de fin: un inicio cerca de 9999-12-31 desbordaba el DATEADD y respondia 500. Parametros ausentes: fail-closed.
+        IF @estadoResultado = 1 AND (@fechaInicio IS NOT NULL OR @fechaFin IS NOT NULL)
+           AND (@anioMinimo IS NULL OR @anioMaximo IS NULL
+                OR YEAR(@fechaInicio) < @anioMinimo OR YEAR(@fechaInicio) > @anioMaximo
+                OR YEAR(@fechaFin) < @anioMinimo OR YEAR(@fechaFin) > @anioMaximo)
+        BEGIN
+            EXEC dbo.usp_obtener_mensaje_catalogo
+                @p_codigo = 'PER_013', @p_param1 = @anioMinimo, @p_param2 = @anioMaximo,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
             SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);

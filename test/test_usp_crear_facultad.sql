@@ -158,6 +158,9 @@ BEGIN TRY
     -- CASO 5: Happy Path - Inserción exitosa de nueva facultad
     -- =========================================================================
     PRINT '-> Caso 5: Validando insercion exitosa de nueva facultad...';
+    -- E2E F-01: un decano no titulariza dos facultades activas (FAC_002). Para probar el alta feliz se libera, dentro de esta
+    -- transaccion que se revierte, la facultad que el decano del fixture ya titulariza.
+    UPDATE dbo.Facultad SET estado = 0 WHERE decano = @idDecano AND estado = 1;
     DECLARE @nombreValido NVARCHAR(50) = CONCAT(N'Facultad QA ', SUBSTRING(CONVERT(NVARCHAR(36), NEWID()), 1, 8));
     DECLARE @idGenerado UNIQUEIDENTIFIER = NEWID();
     DECLARE @corr4 UNIQUEIDENTIFIER = NEWID();

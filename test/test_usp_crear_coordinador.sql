@@ -120,6 +120,8 @@ BEGIN TRY
 
     TRUNCATE TABLE #coordinadorResultado;
     DECLARE @correo4 NVARCHAR(100) = N'coord.success.qa@uco.edu.co';
+    -- E2E F-03: el alta no desplaza al coordinador activo del programa (PROG_009); se inactiva su rol dentro de esta transaccion revertida.
+    UPDATE dbo.Coordinador SET estado = 0 WHERE id = (SELECT coordinador FROM dbo.Programa WHERE id = @idProgramaValido);
     INSERT INTO #coordinadorResultado
     EXEC dbo.usp_crear_coordinador
         @idCoordinador = @idCoordinadorSuccess,

@@ -12,7 +12,7 @@ generated-by: scripts/generar-catalogo-mensajes.ps1
 
 Uso en SP: `EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = '<CODIGO>', @p_param1 = ...`. Los marcadores `{}` / `{0}` se reemplazan con los parámetros. El mensaje técnico se entrega como `DBCODE=<CODIGO>|<texto>` (ver `docs/contracts/DB_BASELINE_CONTRACT.md`).
 
-Total de códigos: **585**.
+Total de códigos: **589**.
 
 ## ACC
 
@@ -359,6 +359,8 @@ Total de códigos: **585**.
 |---|---|---|---|---|---|
 | `FAC_001` | BUSINESS_ERROR | MEDIO | La facultad especificada no existe en el sistema. | Error de búsqueda: No se encontró la facultad en uv_facultad: {}. | `04_mensaje.sql` |
 | `FAC_002` | BUSINESS_ERROR | ALTO | El decano seleccionado ya es titular de otra facultad activa. | Regla de unicidad de titularidad: el decano {} ya es titular de otra facultad activa. | `04_mensaje.sql` |
+| `FAC_003` | BUSINESS_ERROR | ALTO | La facultad ya tiene un decano titular activo. Para cambiarlo, edita la facultad. | Regla E2E F-02: la facultad {} ya tiene un decano activo distinto del que se registra; el alta no lo desplaza (el cambio de titular es usp_actualizar_facultad); sin escrituras. | `92_p1_e2e_integridad.sql` |
+| `FAC_004` | BUSINESS_ERROR | ALTO | No se puede inactivar la facultad porque tiene programas activos. Inactiva primero sus programas. | Regla E2E P1: la facultad {} tiene al menos un Programa activo (Programa.estado = 1); no se inactiva. | `92_p1_e2e_integridad.sql` |
 
 ## FES
 
@@ -523,6 +525,7 @@ Total de códigos: **585**.
 | `PER_010` | BUSINESS_ERROR | ALTO | El período académico {} no está vigente: ya terminó, está cerrado o no es de tu institución. | Periodo {} inexistente, de otra institucion, cerrado o terminado. | `04_mensaje.sql` |
 | `PER_011` | BUSINESS_ERROR | MEDIO | El período debe durar {} semanas: la fecha de fin debe ser {}. | Duracion de periodo invalida: se exigen {} semanas; fecha de fin calculada {}. | `04_mensaje.sql` |
 | `PER_012` | BUSINESS_ERROR | MEDIO | Las fechas del período se cruzan con el período {}; los períodos de la institución no pueden solaparse. | Regla: las fechas se solapan con dbo.PeriodoAcademico [{}] de la misma institucion (inicio <= fin existente y fin >= inicio existente); sin escrituras. | `73_p3_revision_final_mensajes.sql` |
+| `PER_013` | BUSINESS_ERROR | MEDIO | Las fechas del período deben estar entre los años {} y {}. | Regla E2E P1: el anio de fechaInicio o fechaFin del periodo esta fuera de [PERIODO/ANIO_MINIMO, PERIODO/ANIO_MAXIMO] ({}..{}); no se escribe nada. | `92_p1_e2e_integridad.sql` |
 
 ## PLA
 
@@ -569,6 +572,7 @@ Total de códigos: **585**.
 | `PROG_006` | BUSINESS_ERROR | MEDIO | La modalidad o la jornada indicada no existe o está inactiva. | Error de búsqueda: modalidad/jornada {} inexistente o inactiva. | `17_mensajes_programa_academico.sql` |
 | `PROG_007` | BUSINESS_ERROR | ALTO | No se puede desactivar el programa porque tiene grupos activos en el período vigente. | Regla D4: el programa {} tiene grupos habilitados en uv_grupo_programa. | `17_mensajes_programa_academico.sql` |
 | `PROG_008` | BUSINESS_ERROR | ALTO | No se puede activar el programa porque su facultad está inactiva. | Regla de jerarquía: la facultad del programa {} está inactiva. | `17_mensajes_programa_academico.sql` |
+| `PROG_009` | BUSINESS_ERROR | ALTO | El programa ya tiene un coordinador activo. Para cambiarlo, edita el programa. | Regla E2E F-03: el programa {} ya tiene un coordinador activo distinto del que se registra; el alta no lo desplaza (el cambio de coordinador es usp_actualizar_programa_academico); sin escrituras. | `92_p1_e2e_integridad.sql` |
 
 ## RC
 

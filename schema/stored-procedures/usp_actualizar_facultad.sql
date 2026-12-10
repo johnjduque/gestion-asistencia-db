@@ -103,7 +103,7 @@ BEGIN
         END
 
         IF @estadoResultado = 1 AND @nombre IS NOT NULL
-           AND EXISTS (SELECT 1 FROM dbo.uv_facultad WHERE LOWER(nombreFacultad) = LOWER(@nombreDef) AND id <> @id)
+           AND EXISTS (SELECT 1 FROM dbo.uv_facultad WHERE nombreFacultad = @nombreDef COLLATE Latin1_General_100_CI_AI AND id <> @id)
         BEGIN
             EXEC dbo.usp_obtener_mensaje_catalogo
                 @p_codigo = 'GEN_003',

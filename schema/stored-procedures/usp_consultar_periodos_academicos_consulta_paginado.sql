@@ -56,6 +56,17 @@ BEGIN
             CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%'));
         SET @estadoFiltro = NULLIF(UPPER(TRIM(@estado)), '');
 
+        -- PASO 3.1 (E2E F8): un estado fuera de los tres del catalogo (PERIODO/ESTADO_*) es una entrada invalida, no una lista vacia (GEN_002 -> 400)
+        IF @estadoFiltro IS NOT NULL
+           AND @estadoFiltro NOT IN (CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_PLANEACION') AS VARCHAR(20)),
+                                     CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_ACTIVO') AS VARCHAR(20)),
+                                     CAST(dbo.ufn_obtener_parametro('PERIODO', 'ESTADO_CERRADO') AS VARCHAR(20)))
+        BEGIN
+            EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_002', @p_param1 = 'estado',
+                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+            THROW 51000, @mensajeTecnicoResultado, 1;
+        END
+
         -- PASO 4: filas filtradas y paginadas
         SELECT  id                = pa.id,
                 idInstitucion     = pa.idInstitucion,

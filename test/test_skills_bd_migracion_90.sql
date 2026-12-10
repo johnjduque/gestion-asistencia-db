@@ -98,6 +98,11 @@ GO
 -- PAG-SERVIDOR lote 6: schema/ tambien incluye la 111; se aplica encima de la 110.
 :r $(MIGDIR)/111_pag_servidor_lote6_up.sql
 GO
+-- E2E P1: schema/ tambien incluye la 112 (integridad de administracion y decanatura) y la 113 (alternar plan); se aplican encima de la 111.
+:r $(MIGDIR)/112_p1_e2e_integridad_up.sql
+GO
+:r $(MIGDIR)/113_p1_alternar_estado_plan_up.sql
+GO
 -- E2E P2: schema/ tambien incluye las 116 a 119 (sesiones, tomas, reclamos, revisiones y resumen); se aplican encima de la 111.
 :r $(MIGDIR)/116_e2e_p2_sesiones_tomas_up.sql
 GO
@@ -163,6 +168,11 @@ GO
 :r $(MIGDIR)/117_e2e_p2_reclamos_down.sql
 GO
 :r $(MIGDIR)/116_e2e_p2_sesiones_tomas_down.sql
+GO
+-- E2E P1: primero la 113 y la 112.
+:r $(MIGDIR)/113_p1_alternar_estado_plan_down.sql
+GO
+:r $(MIGDIR)/112_p1_e2e_integridad_down.sql
 GO
 -- PAG-SERVIDOR lote 6: primero la 111.
 :r $(MIGDIR)/111_pag_servidor_lote6_down.sql
@@ -284,6 +294,11 @@ GO
 GO
 -- PAG-SERVIDOR lote 6: schema/ tambien incluye la 111; se aplica encima de la 110.
 :r $(MIGDIR)/111_pag_servidor_lote6_up.sql
+GO
+-- E2E P1: schema/ tambien incluye la 112 (integridad de administracion y decanatura) y la 113 (alternar plan); se aplican encima de la 111.
+:r $(MIGDIR)/112_p1_e2e_integridad_up.sql
+GO
+:r $(MIGDIR)/113_p1_alternar_estado_plan_up.sql
 GO
 -- E2E P2: schema/ tambien incluye las 116 a 119 (sesiones, tomas, reclamos, revisiones y resumen); se aplican encima de la 111.
 :r $(MIGDIR)/116_e2e_p2_sesiones_tomas_up.sql

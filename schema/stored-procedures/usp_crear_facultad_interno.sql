@@ -85,16 +85,32 @@ BEGIN
                 SET @savepointCreado = 1;
             END
 
-            INSERT INTO dbo.Facultad (id, nombre, institucion, decano, estado)
-            VALUES (@idFacultadDefecto, @nombreDefecto, @idInstitucionDefecto, @idDecanoDefecto, 1);
+            -- E2E F-01: el decano no puede titularizar dos facultades activas. La lectura bloquea (UPDLOCK, HOLDLOCK) el rango del decano, de
+            -- modo que dos altas simultaneas con el mismo decano se serializan y la segunda ve a la primera.
+            IF EXISTS (SELECT 1 FROM dbo.Facultad f WITH (UPDLOCK, HOLDLOCK) WHERE f.decano = @idDecanoDefecto AND f.estado = 1 AND f.id <> @idFacultadDefecto)
+            BEGIN
+                EXEC dbo.usp_obtener_mensaje_catalogo
+                    @p_codigo = 'FAC_002',
+                    @p_param1 = @idDecanoDefecto,
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
 
-            EXEC dbo.usp_obtener_mensaje_catalogo
-                @p_codigo = 'GEN_004',
-                @p_param1 = 'Facultad',
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                SET @estadoResultado = 0;
+            END
+            ELSE
+            BEGIN
+                INSERT INTO dbo.Facultad (id, nombre, institucion, decano, estado)
+                VALUES (@idFacultadDefecto, @nombreDefecto, @idInstitucionDefecto, @idDecanoDefecto, 1);
 
-            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' IdFacultad: ', @idFacultadDefecto, ' Correlacion: ', @idCorrelacionDefecto);
+                EXEC dbo.usp_obtener_mensaje_catalogo
+                    @p_codigo = 'GEN_004',
+                    @p_param1 = 'Facultad',
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+
+                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' IdFacultad: ', @idFacultadDefecto, ' Correlacion: ', @idCorrelacionDefecto);
+            END
 
             IF @transaccionPropia = 1
             BEGIN

@@ -28,6 +28,8 @@ AS
     DECLARE @idInstitucion            UNIQUEIDENTIFIER;
     DECLARE @conteoBloqueo            INT;
     DECLARE @semanasDuracion          INT              = dbo.ufn_obtener_parametro_int(NULL, 'PERIODO', 'SEMANAS_DURACION');
+    DECLARE @anioMinimo               INT              = dbo.ufn_obtener_parametro_int(NULL, 'PERIODO', 'ANIO_MINIMO');
+    DECLARE @anioMaximo               INT              = dbo.ufn_obtener_parametro_int(NULL, 'PERIODO', 'ANIO_MAXIMO');
     DECLARE @fechaFinCalculada        DATE;
     DECLARE @parametroRechazo1        NVARCHAR(500);
     DECLARE @parametroRechazo2        NVARCHAR(500);
@@ -88,6 +90,21 @@ BEGIN
             SET @estadoResultado = 0;
         END
 
+        -- PASO 4.05 (E2E ola 2): el anio de las fechas debe estar dentro de PERIODO/ANIO_MINIMO..ANIO_MAXIMO (PER_013). Va ANTES de calcular la
+        --         fecha de fin: un inicio cerca de 9999-12-31 desbordaba el DATEADD y respondia 500. Parametros ausentes: fail-closed.
+        IF @estadoResultado = 1 AND (@fechaInicio IS NOT NULL OR @fechaFin IS NOT NULL)
+           AND (@anioMinimo IS NULL OR @anioMaximo IS NULL
+                OR YEAR(@fechaInicio) < @anioMinimo OR YEAR(@fechaInicio) > @anioMaximo
+                OR YEAR(@fechaFin) < @anioMinimo OR YEAR(@fechaFin) > @anioMaximo)
+        BEGIN
+            EXEC dbo.usp_obtener_mensaje_catalogo
+                @p_codigo = 'PER_013', @p_param1 = @anioMinimo, @p_param2 = @anioMaximo,
+                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+            SET @estadoResultado = 0;
+        END
+
         -- PASO 4.1 (SES-GEN-01 B2): @fechaFin es opcional; si falta se calcula como fechaInicio + 7 * PERIODO/SEMANAS_DURACION - 1
         IF @estadoResultado = 1 AND @fechaInicio IS NOT NULL AND @semanasDuracion IS NOT NULL
         BEGIN
@@ -121,6 +138,9 @@ BEGIN
                 CASE
                     WHEN NOT EXISTS (SELECT 1 FROM dbo.uv_periodo_academico_fechas pa WHERE pa.id = @idPeriodoDefecto AND pa.idInstitucion = @idInstitucion)
                         THEN 'PER_001'
+                    -- E2E F-04: un periodo cerrado (fechaCierreUtc) ya no se edita; su reporte de cierre y sus asistencias quedan como estaban.
+                    WHEN EXISTS (SELECT 1 FROM dbo.uv_periodo_academico_fechas pa WHERE pa.id = @idPeriodoDefecto AND pa.fechaCierreUtc IS NOT NULL)
+                        THEN 'PER_008'
                     WHEN @fechaInicio IS NULL OR @fechaFin IS NULL OR @fechaInicio >= @fechaFin
                         THEN 'PER_002'
                     WHEN EXISTS (SELECT 1 FROM dbo.uv_periodo_academico_fechas pa
@@ -152,7 +172,9 @@ BEGIN
 
             IF @codigoRechazo IS NOT NULL
             BEGIN
-                SET @parametroRechazo1 = IIF(@codigoRechazo = 'PER_011', CAST(@semanasDuracion AS NVARCHAR(10)), NULL);
+                SET @parametroRechazo1 = CASE WHEN @codigoRechazo = 'PER_011' THEN CAST(@semanasDuracion AS NVARCHAR(10))
+                                              WHEN @codigoRechazo = 'PER_008' THEN (SELECT TOP 1 pa.nombre FROM dbo.uv_periodo_academico_fechas pa WHERE pa.id = @idPeriodoDefecto)
+                                         END;
                 SET @parametroRechazo2 = IIF(@codigoRechazo = 'PER_011', CONVERT(NVARCHAR(10), @fechaFinCalculada, 23), NULL);
                 EXEC dbo.usp_obtener_mensaje_catalogo
                     @p_codigo = @codigoRechazo,
