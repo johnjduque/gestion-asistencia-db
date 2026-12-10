@@ -131,6 +131,24 @@ BEGIN
                 @estadoResultado = @estadoResultado OUTPUT;
         END
 
+        -- PASO 2.6 (E2E F-02): la facultad indicada ya tiene un titular activo distinto: FAC_003 antes de abrir la transaccion (sin escrituras ni
+        --          reversion, apto para INSERT ... EXEC). usp_crear_decano_interno repite la comprobacion bajo bloqueo para las altas simultaneas.
+        IF @estadoResultado = 1 AND @idFacultadDefecto IS NOT NULL
+           AND EXISTS (SELECT 1 FROM dbo.Facultad f
+                       INNER JOIN dbo.uv_decano_rol d ON d.id = f.decano
+                       WHERE f.id = @idFacultadDefecto AND d.estaActivoRolDecano = 1
+                         AND (@idPersonaExistente IS NULL OR d.idUsuario <> @idPersonaExistente))
+        BEGIN
+            EXEC dbo.usp_obtener_mensaje_catalogo
+                @p_codigo = 'FAC_003',
+                @p_param1 = @idFacultadDefecto,
+                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+
+            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+            SET @estadoResultado = 0;
+        END
+
         -- PASO 3: apertura de transaccion (o savepoint) y delegacion de persona + rol Decano al nucleo usp_crear_decano_interno (DEC-065 (5))
         IF @estadoResultado = 1
         BEGIN
