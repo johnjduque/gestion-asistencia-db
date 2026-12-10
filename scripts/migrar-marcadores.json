@@ -854,7 +854,6 @@
       { "objeto": "dbo.usp_corregir_documento_usuario_interno", "contiene": "SET @idTipoDestino = CASE WHEN @idTipoIdIdentificacion IS NULL THEN @idTipoActual ELSE @id" },
       { "objeto": "dbo.usp_corregir_identidad_usuario", "contiene": "DECLARE @esDecano                 BIT = CASE WHEN @tipoUsuario = 'DECANO' THEN 1 ELSE 0 EN" },
       { "objeto": "dbo.usp_crear_coordinador_con_programa", "contiene": "idCoordinador           = CASE WHEN @estadoResultado = 1 THEN @idCoordinadorDefecto ELSE N" },
-      { "objeto": "dbo.usp_crear_decano", "contiene": "SET @facultadIndicada = CASE WHEN @idFacultad IS NULL THEN @nombreFacultadDef ELSE CONVERT" },
       { "objeto": "dbo.usp_crear_receso_academico", "contiene": "DECLARE @idRecesoNuevo            UNIQUEIDENTIFIER = CASE WHEN @idReceso IS NULL THEN NEWI" },
       { "objeto": "dbo.usp_desvincular_asignatura_plan", "contiene": "-- SKILLS-BD lote 2 (2026-11-25): PASO n, IF con BEGIN/END, sin COALESCE: (zona horaria po" },
       { "objeto": "dbo.usp_ejecutar_cierre_masivo_periodo", "contiene": "DECLARE @zonaHoraria                   NVARCHAR(128)    = CASE WHEN @zonaHorariaParametro" },

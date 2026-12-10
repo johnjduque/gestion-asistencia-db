@@ -50,7 +50,7 @@ INSERT INTO #d10bObjetos (nombre) VALUES
     (N'usp_consultar_solicitudes_sesion_coordinador_paginado'), (N'usp_consultar_solicitudes_sesion_docente_paginado'),
     (N'usp_consultar_soportes_borrador_vencidos'), (N'usp_consultar_tendencia_ausentismo'), (N'usp_consultar_tomas_qr_por_rotar'),
     (N'usp_consultar_tomas_sesion'), (N'usp_corregir_documento_usuario_interno'), (N'usp_corregir_identidad_usuario'),
-    (N'usp_crear_coordinador_con_programa'), (N'usp_crear_decano'), (N'usp_crear_receso_academico'), (N'usp_desvincular_asignatura_plan'),
+    (N'usp_crear_coordinador_con_programa'), (N'usp_crear_receso_academico'), (N'usp_desvincular_asignatura_plan'),
     (N'usp_ejecutar_cierre_masivo_periodo'), (N'usp_generar_sesiones_grupo_v2'), (N'usp_guardar_horarios_grupo'),
     (N'usp_marcar_asistencias_toma_masivo'), (N'usp_marcar_soporte_huerfano'), (N'usp_matricular_por_token_interno'),
     (N'usp_obtener_mensaje_catalogo'), (N'usp_precargar_sesiones_grupo_interno'), (N'usp_previsualizar_horario_grupo'),

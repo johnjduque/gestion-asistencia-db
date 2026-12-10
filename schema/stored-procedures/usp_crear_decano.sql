@@ -8,7 +8,7 @@ GO
 -- CULM-001 D.9-a (F-ADM-024): DEC_020 si la persona ya es decano activo (sobre la firma con @idTipoIdIdentificacion de D.5).
 -- FIX-CIERRE-001: la facultad se resuelve por id o por nombre exacto (sin LIKE); una facultad indicada que no existe -> FAC_001 sin crear nada;
 -- sin facultad (id y nombre nulos o vacios) se crea el decano sin facultad (HU178).
--- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE del cuerpo a la cabecera, PASO en el CATCH, IF con BEGIN/END, CASE en lugar de COALESCE y
+-- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE del cuerpo a la cabecera, PASO en el CATCH, IF con BEGIN/END, IIF en lugar de COALESCE y
 -- estado del rol por uv_decano_rol (antes, la tabla).
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
 -- TD-093 (migracion 96, 2026-12-04): la persona y el rol se validan con usp_resolver_persona_alta_interno (tipo y numero de documento y
@@ -101,7 +101,7 @@ BEGIN
            AND (@idFacultad IS NOT NULL OR (@nombreFacultadDef IS NOT NULL AND @nombreFacultadDef <> ''))
            AND (@idFacultadDefecto IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[uv_facultad] WHERE id = @idFacultadDefecto))
         BEGIN
-            SET @facultadIndicada = CASE WHEN @idFacultad IS NULL THEN @nombreFacultadDef ELSE CONVERT(NVARCHAR(36), @idFacultad) END;
+            SET @facultadIndicada = IIF(@idFacultad IS NULL, @nombreFacultadDef, CONVERT(NVARCHAR(36), @idFacultad));
             EXEC dbo.usp_obtener_mensaje_catalogo
                 @p_codigo = 'FAC_001',
                 @p_param1 = @facultadIndicada,
