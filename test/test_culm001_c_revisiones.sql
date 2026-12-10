@@ -105,6 +105,13 @@ BEGIN TRY
     EXEC #c1_eval @grupoG, @c;
     IF (SELECT alertasCreadas FROM #c1ev) <> 0 OR (SELECT revisionesCreadas FROM #c1ev) <> 0 OR (SELECT COUNT(*) FROM dbo.RevisionCancelacion WHERE estudianteGrupo = @egEA) <> 1
         THROW 58128, 'TEST FAILED: C-DB-21 tras MANTENER, subir el porcentaje no crea alerta ni revision nuevas.', 1;
+    -- V2B-179 (2026-12-10, migracion 118): MANTENER es definitiva; antes de la 118 el catalogo permitia MANTENIDA + PROPONER. Ahora PROPONER da RCN_004 y nada cambia.
+    EXEC #c1_decidir @revEA, N'PROPONER', @mot, @uT, @c;
+    IF (SELECT estadoResultado FROM #c1d) <> 0 OR (SELECT mensajeTecnicoResultado FROM #c1d) NOT LIKE N'%RCN_004%'
+       OR NOT EXISTS (SELECT 1 FROM dbo.RevisionCancelacion r INNER JOIN dbo.EstadoRevisionCancelacion es ON es.id = r.estado WHERE r.id = @revEA AND es.codigo = N'MANTENIDA')
+        THROW 58139, 'TEST FAILED: V2B-179 MANTENIDA + PROPONER -> RCN_004 y sigue MANTENIDA.', 1;
+    -- Solo fixture: se devuelve la revision a PENDIENTE_DOCENTE a mano para que los casos siguientes (propuesta, resolucion, grupo mixto) sigan su flujo.
+    UPDATE dbo.RevisionCancelacion SET estado = (SELECT id FROM dbo.EstadoRevisionCancelacion WHERE codigo = N'PENDIENTE_DOCENTE'), codigoDecisionDocente = NULL, usuarioDecisionDocente = NULL WHERE id = @revEA;
     EXEC #c1_decidir @revEA, N'PROPONER', @mot, @uT, @c;
     IF (SELECT estadoResultado FROM #c1d) <> 1 OR (SELECT codigoEstadoNuevo FROM #c1d) <> N'PROPUESTA' OR (SELECT mensajeTecnicoResultado FROM #c1d) NOT LIKE N'%RCN_008%'
        OR (SELECT codigoPerfilResolutor FROM #c1d) <> N'COORDINADOR' OR (SELECT esEscalamiento FROM #c1d) <> 0

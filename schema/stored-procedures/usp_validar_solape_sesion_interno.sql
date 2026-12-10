@@ -13,7 +13,7 @@ GO
 -- del MISMO grupo o de OTRO grupo del mismo docente (Grupo.docente del grupo), excluida @idSesionExcluir (la propia
 -- sesion al actualizar). Lee con UPDLOCK, HOLDLOCK las sesiones de los grupos del docente para serializar creaciones
 -- concurrentes: lo llaman usp_crear_sesion_interno y usp_actualizar_sesion_interno DENTRO de su transaccion, antes de
--- escribir. No escribe. Cuando B introduzca SesionCancelacion (DEC-016), debera excluir las sesiones canceladas.
+-- escribir. No escribe. E2E P2 N3 (2026-12-10, migracion 116): no cuenta las sesiones canceladas (SesionCancelacion): una clase cancelada ya no ocupa la franja.
 -- ============================================================================
 -- SKILLS-BD lote 13 (2026-11-26): PASO 0, IF con BEGIN/END y grupo por uv_grupo_registro (antes, la tabla). La lectura con
 -- UPDLOCK, HOLDLOCK de dbo.Sesion sigue en la tabla. Mismo resultado.
@@ -60,6 +60,7 @@ BEGIN
               AND s.fechaHoraInicio < @fechaHoraFin
               AND s.fechaHoraFin > @fechaHoraInicio
               AND (@idSesionExcluir IS NULL OR s.id <> @idSesionExcluir)
+              AND NOT EXISTS (SELECT 1 FROM dbo.uv_sesion_cancelacion sc WHERE sc.idSesion = s.id)
             ORDER BY s.fechaHoraInicio, s.id;
 
             IF @idSesionConflicto IS NOT NULL

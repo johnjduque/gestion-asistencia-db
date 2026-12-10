@@ -1,3 +1,5 @@
+> Histórico (2026-12-10). Vigente: [especificacion_sp_endpoints.md](../arquitectura/especificacion_sp_endpoints.md)
+
 # Especificación Técnica: Procedimientos Almacenados y Endpoints del Sistema (Modelo Unificado Jerárquico)
 
 > [!IMPORTANT]

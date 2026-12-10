@@ -1,7 +1,7 @@
 ---
 name: consulta-a-bd
 description: >-
-  Estándar obligatorio para todas las lecturas a la base de datos gestionasistenciadb, exigiendo el uso exclusivo de Vistas (uv_* / uv_auth_*) y prohibiendo consultas directas a tablas físicas.
+  Estándar obligatorio para todas las lecturas a la base de datos gestionasistenciadb: vistas (uv_* / uv_auth_*) o SP de consulta, sin consultas directas a tablas físicas. El backend lee por uv_* (JPA) o SP y escribe solo por SP.
 ---
 
 # Estándar de Consulta a Base de Datos (`consulta-a-bd`)
@@ -19,8 +19,10 @@ Esta documentación establece la directiva obligatoria de acceso a datos de lect
 ## Directivas por Capa de Consumo
 
 ### 1. Consumo Externo (API Backend / Frontend)
-* **Obligatoriedad de Vistas Autorizadas (`uv_auth_*`)**: Toda lectura solicitada por la API Backend o clientes externos debe consumir únicamente las vistas de la capa `uv_auth_*` (ej. `uv_auth_docente`, `uv_auth_grupo`, `uv_auth_sesion`, `uv_auth_asistencia`).
-* **Seguridad y Roles**: Estas vistas aplican la doble validación de perfil (**RBAC**) y delimitación de custodia jerárquica basada en `SESSION_CONTEXT('idUsuarioEjecutor')`.
+* **Lectura desde el backend (decisión 13A)**: el backend lee por vistas `uv_*` (mediante JPA) o invoca un SP de consulta (`usp_consultar_*`, `*_paginado`). **Las escrituras van siempre por SP.** El backend nunca lee tablas, salvo `dbo.AuditoriaEvento` (`SELECT, INSERT`).
+* **Ámbito y rol**: la validación de rol y de ámbito se hace en el SP público o en una vista `uv_auth_*` (ej. `uv_auth_docente`, `uv_auth_grupo`, `uv_auth_sesion`, `uv_auth_asistencia`), nunca en una vista base. Las `uv_auth_*` aplican la doble validación de perfil (**RBAC**) y delimitación de custodia jerárquica basada en `SESSION_CONTEXT('idUsuarioEjecutor')`.
+* **Vistas internas**: las vistas finas que usan solo los SP (`uv_*_registro`, `uv_notificacion_saliente`, `uv_sesion_cancelacion`, etc.) tienen `DENY SELECT` para `rol_asistencias_runtime`; ver `docs/arquitectura/excepciones-skills-bd.md` E3.
+* **Rol de la aplicación**: `rol_asistencias_runtime` con `GRANT` por objeto.
 
 ---
 

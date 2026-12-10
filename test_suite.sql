@@ -229,6 +229,8 @@ PRINT '======================================================================';
 :r /tmp/test/test_dec073_validaciones.sql
 -- E2E 2026-11-30 paquete B (sesiones extraordinarias, migracion 78): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_e2e_b_sesiones.sql
+-- E2E paquete P2 (sesiones, tomas, reclamos y revisiones de cancelacion, migraciones 116 a 119): registro por nombre exacto (DEC-028, sin comodin)
+:r /tmp/test/test_e2e_p2_sesiones_reclamos.sql
 -- CIERRE-W1A (busqueda y filtro de grupo en reclamos del docente; busqueda en el padron): registro por nombre exacto (DEC-028, sin comodin)
 :r /tmp/test/test_cierre_w1a_docente_reclamos_padron.sql
 -- DEC-074 (retiro de la carga masiva, migracion 44): registro por nombre exacto (DEC-028, sin comodin)

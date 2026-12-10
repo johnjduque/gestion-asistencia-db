@@ -14,6 +14,9 @@ GO
 -- CULM-001 A.2-10 (F-DOC-017): si cambian fechaHoraInicio o fechaHoraFin respecto de la fila guardada (N6), la sesion no
 -- puede cruzarse con otra del grupo o de otro grupo del mismo docente (SES_017, excluida ella misma); un cambio de solo
 -- nombre no se valida, asi una sesion con un solape heredado puede seguir renombrandose. Transaccion propia o savepoint.
+-- E2E P2 (2026-12-10, migracion 116; toca dbo.Sesion): una sesion cancelada no se ajusta (SES_038, V2B-134); una en curso o con tomas o asistencia no cambia de
+-- horario (SES_034, V2B-135; el cambio de solo nombre se permite); el horario nuevo pasa usp_validar_sesion_calendario_interno (periodo, festivo, duracion minima y
+-- ventana: SES_035, SES_036, SES_037, HOR_008; V2B-133, F-05, F-06, F-07); un ajuste v2 conserva UTC_GENERADOR y UTC_OWNER en lugar de pasarlas a UTC_V2 (V2B-187).
 -- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): PASO n, IF con BEGIN/END y lectura sin bloqueo de la sesion por uv_sesion_registro; el UPDLOCK y el UPDATE siguen en la tabla.
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
 CREATE OR ALTER PROCEDURE [dbo].[usp_actualizar_sesion_interno]
@@ -40,6 +43,9 @@ AS
     DECLARE @inicioActual  DATETIME2;
     DECLARE @finActual     DATETIME2;
     DECLARE @exigirInicioFuturo BIT = 0;
+    DECLARE @procedenciaActual  NVARCHAR(24);
+    DECLARE @procedenciaNueva   NVARCHAR(24);
+    DECLARE @p1                 NVARCHAR(500);
 
     -- Ownership transaccional (propia o savepoint bajo transaccion externa)
     DECLARE @transaccionPropia      BIT = 0;
@@ -126,11 +132,39 @@ BEGIN
                 SET @savepointCreado = 1;
             END
 
-            SELECT @inicioActual = s.fechaHoraInicio, @finActual = s.fechaHoraFin
+            SELECT @inicioActual = s.fechaHoraInicio, @finActual = s.fechaHoraFin, @procedenciaActual = s.procedenciaTemporal
             FROM dbo.Sesion s WITH (UPDLOCK, HOLDLOCK)
             WHERE s.id = @idSesionDefecto;
 
-            IF @inicioActual IS NULL OR @finActual IS NULL OR @inicioActual <> @fechaHoraInicio OR @finActual <> @fechaHoraFin
+            -- PASO 5.1 (V2B-134): una sesion cancelada no se ajusta (SES_038), ni siquiera para renombrarla
+            IF EXISTS (SELECT 1 FROM dbo.uv_sesion_cancelacion sc WHERE sc.idSesion = @idSesionDefecto)
+            BEGIN
+                SET @p1 = CONVERT(NVARCHAR(36), @idSesionDefecto);
+                EXEC dbo.usp_obtener_mensaje_catalogo
+                    @p_codigo = 'SES_038', @p_param1 = @p1,
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                SET @estadoResultado = 0;
+            END
+
+            -- PASO 5.2 (V2B-135): una sesion en curso o con tomas o asistencia no cambia de horario (SES_034). Un cambio de solo nombre si se permite.
+            IF @estadoResultado = 1
+               AND (@inicioActual <> @fechaHoraInicio OR @finActual <> @fechaHoraFin)
+               AND (dbo.ufn_sesion_tiene_asistencia(@idSesionDefecto) = 1
+                    OR dbo.ufn_sesion_esta_en_curso(@inicioActual, @finActual, @procedenciaActual) = 1)
+            BEGIN
+                SET @p1 = CONVERT(NVARCHAR(36), @idSesionDefecto);
+                EXEC dbo.usp_obtener_mensaje_catalogo
+                    @p_codigo = 'SES_034', @p_param1 = @p1,
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                SET @estadoResultado = 0;
+            END
+
+            IF @estadoResultado = 1
+               AND (@inicioActual IS NULL OR @finActual IS NULL OR @inicioActual <> @fechaHoraInicio OR @finActual <> @fechaHoraFin)
             BEGIN
                 -- DEC-072/DEC-073: el horario nuevo empieza y termina el mismo dia en la zona institucional (SES_028). Si el
                 -- horario no cambia (solo se renombra) una sesion antigua que cruza la medianoche se puede editar.
@@ -157,6 +191,20 @@ BEGIN
                     @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
                     @estadoResultado = @estadoResultado OUTPUT;
 
+                -- E2E P2 (V2B-133, F-05, F-06, F-07): periodo del grupo, festivo, duracion minima y ventana horaria
+                IF @estadoResultado = 1
+                BEGIN
+                    EXEC dbo.usp_validar_sesion_calendario_interno
+                        @idGrupo = @idGrupoSesion,
+                        @fechaHoraInicio = @fechaHoraInicio,
+                        @fechaHoraFin = @fechaHoraFin,
+                        @procedenciaTemporal = @procedenciaTemporal,
+                        @idCorrelacion = @idCorrelacionDefecto,
+                        @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                        @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
+                        @estadoResultado = @estadoResultado OUTPUT;
+                END
+
                 IF @estadoResultado = 1
                 BEGIN
                     EXEC dbo.usp_validar_solape_sesion_interno
@@ -175,12 +223,16 @@ BEGIN
         -- PASO 6: escritura de la sesion
         IF @estadoResultado = 1
         BEGIN
+            -- V2B-187: una sesion generada por el sistema (UTC_GENERADOR) o clasificada por el propietario (UTC_OWNER) ya guarda instantes UTC;
+            -- un ajuste v2 (instantes UTC) conserva esa procedencia. Con otra, o con v1, se reafirma la que declara el llamador.
+            SET @procedenciaNueva = CASE WHEN @procedenciaTemporal = N'UTC_V2' AND @procedenciaActual IN (N'UTC_GENERADOR', N'UTC_OWNER')
+                                         THEN @procedenciaActual ELSE @procedenciaTemporal END;
             -- Horas y procedencia en la MISMA sentencia (UTC-D06).
             UPDATE dbo.Sesion
             SET nombre = CASE WHEN @nombreDefecto IS NOT NULL AND @nombreDefecto <> '' THEN @nombreDefecto ELSE nombre END,
                 fechaHoraInicio = @fechaHoraInicio,
                 fechaHoraFin = @fechaHoraFin,
-                procedenciaTemporal = @procedenciaTemporal
+                procedenciaTemporal = @procedenciaNueva
             WHERE id = @idSesionDefecto;
         END
 

@@ -18,7 +18,7 @@ Golden Path: FROZEN
 Backend integration target: sql_server_asistencias / gestionasistenciadb
 ```
 
-La base local oficial de desarrollo es `gestionasistenciadb` dentro de `sql_server_asistencias`. Debe desplegarse desde el codigo SQL versionado actual del repositorio, no copiando archivos fisicos de otra instancia.
+La base local oficial de desarrollo es `gestionasistenciadb`, en el contenedor que levanta `infra.ps1 stack` (volumen `asis-datos-mssql`). Debe desplegarse desde el codigo SQL versionado actual del repositorio, no copiando archivos fisicos de otra instancia.
 
 ## FREEZE STATUS (DB-GP-001C)
 
@@ -66,31 +66,50 @@ El proyecto utiliza un **enfoque modular por objetos**. En lugar de crear archiv
 ### 1. Prerrequisitos
 * [Docker Desktop](https://www.docker.com/products/docker-desktop/) ejecutándose.
 
-### 2. Levantar SQL Server existente
+### 2. Levantar SQL Server (contenedor oficial)
 
-Iniciar exclusivamente el contenedor oficial:
+El orquestador oficial es `infra.ps1 stack` (desde la raíz del workspace) y el volumen oficial de datos es `asis-datos-mssql`. Guía completa: `AsistenciasUCO-Infra/docs/runbooks/PRUEBAS_LOCALES.md`.
 
 ```powershell
-docker start sql_server_asistencias
+.\AsistenciasUCO-Infra\infra.ps1 stack up basico     # BD + Seguridad + Backend y Frontend
+.\AsistenciasUCO-Infra\infra.ps1 stack status
+.\AsistenciasUCO-Infra\infra.ps1 stack down
 ```
 
-Si el contenedor no existe, detenerse y revisar la infraestructura del repositorio DB. No crear otro SQL Server automaticamente.
+Base `gestionasistenciadb`, puerto `1433`. No cree otro SQL Server por su cuenta: el `docker-compose.dev.yml` y `run_local_env.ps1` de este repositorio (contenedor `sql_server_asistencias`, volumen `sql_server_asistencias_data`) son del flujo anterior.
 
-El volumen oficial es `sql_server_asistencias_data`. La configuracion versionada se encuentra en `docker-compose.dev.yml`.
+> **Advertencia:** `run_local_env.ps1 -Clean` ejecuta `docker compose down -v` (borra volúmenes). No lo corra contra el contenedor del laboratorio. Tampoco `docker volume prune` ni `--force-recreate`.
+
+### 3. Datos de prueba
+
+`.\AsistenciasUCO-Infra\infra.ps1 datos-prueba cargar -Yes` recrea la base desde cero con 73 usuarios de prueba (directorio en `scripts/datos-prueba/USUARIOS.md`; procedimiento manual en `scripts/datos-prueba/README.md`). Es destructivo: solo en el laboratorio.
 
 ---
 
 ## 🚀 Comandos de Despliegue y Pruebas
 
-### 🔹 Desplegar todo el Esquema Modular (`deploy_schema.ps1`)
-Para compilar y aplicar todas las tablas, funciones, vistas y procedimientos almacenados en la base de datos en Docker, ejecuta:
+### 🔹 Cómo desplegar
+
+**Base nueva (vacía):** `deploy_schema.ps1` compila todas las tablas, funciones, vistas y procedimientos.
 
 ```powershell
 .\deploy_schema.ps1 -ContainerName "sql_server_asistencias"
 ```
 
+**Base con datos (existente):** las migraciones se aplican **antes** de `deploy_schema.ps1`, con `scripts/migrar.ps1` y en este orden:
+
+```powershell
+.\scripts\migrar.ps1 -Modo Estado                      # solo lectura
+.\scripts\migrar.ps1 -Modo Detectar                    # qué migraciones ya están en la base
+.\scripts\migrar.ps1 -Modo Baseline -SoloDetectadas    # registra solo las detectadas
+.\scripts\migrar.ps1 -Modo Aplicar                     # aplica las pendientes
+.\deploy_schema.ps1 -ContainerName "sql_server_asistencias"
+```
+
+Nunca use `-Modo Aplicar` con la tabla `dbo.MigracionAplicada` vacía: re-ejecutaría las migraciones viejas. Detalle y ensayo en `docs/runbooks/ACTUALIZAR_BD_LOCAL_EXISTENTE.md`.
+
 ### 🔹 Ejecutar el Quality Gate (`test_summary.ps1`)
-Para validar el baseline completo congelado, ejecuta:
+Es el gate de BD: corre `test_suite.sql` (que incluye las pruebas de `test/`) y verifica paridad y escaneo de secretos; debe terminar en `DB GATE PASS` con código 0. La CI lo ejecuta después de `deploy_schema.ps1` sobre una base nueva: para reproducirla, despliegue primero desde cero. Correr solo `test_suite.sql` sobre un respaldo no basta.
 
 ```powershell
 .\test_summary.ps1 -ContainerName "sql_server_asistencias"
@@ -106,26 +125,16 @@ Las pruebas destructivas requieren un entorno desechable explicitamente autoriza
 
 ---
 
-## SQL Server local - Docker Compose
+## SQL Server local - Docker Compose (flujo anterior)
 
-La infraestructura SQL Server se administra desde este repositorio mediante `docker-compose.dev.yml`.
+El camino vigente es `infra.ps1 stack` (ver la sección 2). `docker-compose.dev.yml` queda para quien necesite un contenedor aislado de este repositorio:
 
-- Contenedor existente: `sql_server_asistencias`.
-- Base de datos: `gestionasistenciadb`.
-- Puerto local: `1433`.
-- Volumen fisico externo: `sql_server_asistencias_data`.
-- Variable de credencial: `SQL_CONTAINER_PASSWORD`, definida exclusivamente en `.env` local, ignorado por Git.
+- Contenedor `sql_server_asistencias`, base `gestionasistenciadb`, puerto local `1433`.
+- Volumen externo `sql_server_asistencias_data` (distinto del volumen oficial `asis-datos-mssql` del laboratorio).
+- Variable de credencial: `SQL_CONTAINER_PASSWORD`, definida solo en `.env` local, ignorado por Git.
 
-El contenedor existente fue creado con una configuracion Compose anterior. Un `docker compose up` convencional puede intentar recrearlo.
+Un `docker compose up` convencional puede intentar recrear un contenedor existente. Para iniciar uno ya creado use `docker start sql_server_asistencias`; antes de administrarlo desde Compose, simule con `docker compose --dry-run` y use `--no-recreate`.
 
-Para iniciar el contenedor original sin recrearlo:
+No ejecute `docker compose down -v`, `docker volume prune` ni `docker compose up --force-recreate` sobre una instancia con datos que quiera conservar (`run_local_env.ps1 -Clean` hace `down -v`).
 
-```powershell
-docker start sql_server_asistencias
-```
-
-Antes de administrar este contenedor desde Compose, comprobar que existe y simular los cambios con `docker compose --dry-run`. Utilizar `--no-recreate` mientras se conserva la instancia original.
-
-No ejecutar `docker compose down -v`, `docker volume prune` ni `docker compose up --force-recreate` sobre esta instancia.
-
-Mantener respaldos verificados fuera del volumen Docker. No versionar archivos `.env`, credenciales ni respaldos `.bak`.
+Mantenga respaldos verificados fuera del volumen Docker. No versione archivos `.env`, credenciales ni respaldos `.bak`.
