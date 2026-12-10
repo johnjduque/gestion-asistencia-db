@@ -20,7 +20,7 @@ GO
 --   no esta confirmado (procedenciaTemporal NULL) o aun no inicia, EN_CURSO si inicio <= ahora < fin, EJECUTADA si fin <= ahora.
 --   presentes / parciales / justificadas / ausentes: matriculas activas con codigoEstadoSesionEstudiante PRESENTE / PARCIAL /
 --   JUSTIFICADA / AUSENTE (uv_asistencia_sesion_horas); sinRegistro = totalEstudiantes menos esas cuatro (0 si esta cancelada).
---   Grupo: sesionesProgramadas = todas las sesiones APROBADAS (incluye ejecutadas y canceladas; E2E H-22: una solicitud de sesion
+--   Grupo: sesionesProgramadas = todas las sesiones APROBADAS (incluye ejecutadas y canceladas, salvo las que el sistema cancelo por un dia festivo: E2E P2 ola 4, migracion 119; E2E H-22: una solicitud de sesion
 --   pendiente de aprobacion sigue en las filas pero NO suma en los contadores ni en idSesionEnCurso/idSesionProxima), sesionesEjecutadas, sesionesCanceladas,
 --   sesionesEnCurso, idSesionEnCurso, idSesionProxima (la PROGRAMADA confirmada con inicio > ahora mas cercana),
 --   estudiantesActivos, estudiantesEnRiesgo (codigoPermanencia RIESGO o PERDIDA), promedioAsistencia (promedio de
@@ -44,7 +44,8 @@ AS
         idSesion UNIQUEIDENTIFIER NOT NULL PRIMARY KEY, numero INT NULL, nombre NVARCHAR(200) NULL,
         fechaHoraInicio DATETIME2(7) NULL, fechaHoraFin DATETIME2(7) NULL, procedenciaTemporal NVARCHAR(24) NULL,
         estadoSesion NVARCHAR(20) NOT NULL, estadoSolicitud NVARCHAR(50) NULL, pendienteAprobacion BIT NULL,
-        presentes INT NOT NULL, parciales INT NOT NULL, justificadas INT NOT NULL, ausentes INT NOT NULL);
+        presentes INT NOT NULL, parciales INT NOT NULL, justificadas INT NOT NULL, ausentes INT NOT NULL,
+        canceladaPorFestivo BIT NOT NULL);
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
@@ -79,7 +80,8 @@ BEGIN
                  ELSE N'PROGRAMADA' END,
             s.estadoSolicitud, s.pendienteAprobacion,
             IIF(c.presentes IS NULL, 0, c.presentes), IIF(c.parciales IS NULL, 0, c.parciales),
-            IIF(c.justificadas IS NULL, 0, c.justificadas), IIF(c.ausentes IS NULL, 0, c.ausentes)
+            IIF(c.justificadas IS NULL, 0, c.justificadas), IIF(c.ausentes IS NULL, 0, c.ausentes),
+            CASE WHEN s.idDiaFestivo IS NULL THEN CAST(0 AS BIT) ELSE CAST(1 AS BIT) END
         FROM dbo.uv_sesion_estado s
         OUTER APPLY (
             SELECT presentes    = SUM(IIF(h.codigoEstadoSesionEstudiante = N'PRESENTE', 1, 0)),
@@ -112,7 +114,7 @@ BEGIN
             sinRegistro         = CASE WHEN s.estadoSesion = N'CANCELADA' THEN 0
                                        ELSE IIF(ga.estudiantesActivos - s.presentes - s.parciales - s.justificadas - s.ausentes < 0, 0,
                                                 ga.estudiantesActivos - s.presentes - s.parciales - s.justificadas - s.ausentes) END,
-            sesionesProgramadas = (SELECT COUNT(1) FROM @sesiones x WHERE ISNULL(x.pendienteAprobacion, 0) = 0),
+            sesionesProgramadas = (SELECT COUNT(1) FROM @sesiones x WHERE ISNULL(x.pendienteAprobacion, 0) = 0 AND x.canceladaPorFestivo = 0),
             sesionesEjecutadas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EJECUTADA' AND ISNULL(x.pendienteAprobacion, 0) = 0),
             sesionesCanceladas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'CANCELADA' AND ISNULL(x.pendienteAprobacion, 0) = 0),
             sesionesEnCurso     = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EN_CURSO' AND ISNULL(x.pendienteAprobacion, 0) = 0),

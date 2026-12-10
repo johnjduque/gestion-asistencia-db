@@ -19,11 +19,13 @@ BEGIN TRY
 :r /tmp/test/fixtures/culm001_b2nm_asignatura_compartida.sql
     DECLARE @c UNIQUEIDENTIFIER = NEWID();
     UPDATE dbo.Grupo SET programaResponsable = @progA WHERE id = @grupoG;
+    -- E2E P2 (V2B-133): las sesiones nuevas deben caer dentro del periodo del grupo; la prueba, duena de la tabla, lo amplia dentro de la transaccion.
+    UPDATE dbo.PeriodoAcademico SET fechaFin = DATEADD(DAY, 90, CAST(SYSUTCDATETIME() AS DATE)) WHERE id = @periodo AND fechaFin < DATEADD(DAY, 90, CAST(SYSUTCDATETIME() AS DATE));
     DECLARE @tz SYSNAME = CONVERT(SYSNAME, dbo.ufn_obtener_parametro('TIEMPO', 'ZONA_HORARIA_SQLSERVER'));
     DECLARE @ahoraUtc DATETIME2 = SYSUTCDATETIME();
     DECLARE @ahoraLocal DATETIME2 = CAST(@ahoraUtc AT TIME ZONE 'UTC' AT TIME ZONE @tz AS DATETIME2);
-    -- 05:00 locales (franja sin clases) de un dia futuro, en UTC (v2); DEC-072: la sesion empieza y termina el mismo dia local
-    DECLARE @ancla DATETIME2 = CAST(DATEADD(HOUR, 5, CAST(CAST(DATEADD(DAY, 3, @ahoraUtc) AS DATE) AS DATETIME2)) AT TIME ZONE @tz AT TIME ZONE 'UTC' AS DATETIME2);
+    -- 12:00 locales de un dia futuro, en UTC (v2); DEC-072: la sesion empieza y termina el mismo dia local; E2E P2 V2B-133: dentro de la ventana 06:00-22:00 (antes 05:00)
+    DECLARE @ancla DATETIME2 = CAST(DATEADD(HOUR, 12, CAST(CAST(DATEADD(DAY, 3, @ahoraUtc) AS DATE) AS DATETIME2)) AT TIME ZONE @tz AT TIME ZONE 'UTC' AS DATETIME2);
     DECLARE @fin DATETIME2;   -- los argumentos de EXEC no admiten expresiones: el fin se calcula antes de cada llamada
     DECLARE @msg029 NVARCHAR(4000) = (SELECT contenido FROM dbo.uv_mensaje_usuario WHERE codigo = 'SES_029');
     CREATE TABLE #e2eb_r (idCorrelacion UNIQUEIDENTIFIER NULL, mensajeUsuarioResultado NVARCHAR(4000) NULL, mensajeTecnicoResultado NVARCHAR(4000) NULL, estadoResultado BIT NOT NULL);

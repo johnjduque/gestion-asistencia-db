@@ -9,7 +9,8 @@ SET QUOTED_IDENTIFIER ON;
 GO
 BEGIN TRANSACTION;
 GO
-IF OBJECT_ID(N'dbo.ufn_revision_cancelacion_reabrible') IS NULL OR OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_consultar_materias_estudiante')) NOT LIKE N'%esMatriculaActiva%'
+-- Decision 5B del 2026-12-10 (migracion 118): el esquema desplegado ya no tiene ufn_revision_cancelacion_reabrible; la precondicion solo exige el resto de la 94.
+IF OBJECT_ID(N'dbo.usp_consultar_materias_estudiante') IS NULL OR OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_consultar_materias_estudiante')) NOT LIKE N'%esMatriculaActiva%'
     THROW 59990, 'TEST FAILED: E2EDEC_MIG94 la base inicial no tiene la 94 (desplegar schema/ de la rama primero).', 1;
 GO
 :r $(MIGDIR)/94_e2e_decisiones_negocio_up.sql

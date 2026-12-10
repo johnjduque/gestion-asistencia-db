@@ -613,8 +613,6 @@
       { "tabla": "dbo.EstadoEstudianteGrupo", "donde": "nombre = N'Retirado'" }
     ],
     "94_e2e_decisiones_negocio": [
-      { "objeto": "dbo.ufn_revision_cancelacion_reabrible", "contiene": "esDecisionResolutor = 1" },
-      { "objeto": "dbo.usp_evaluar_alertas_inasistencia_grupo", "contiene": "ufn_revision_cancelacion_reabrible" },
       { "objeto": "dbo.usp_consultar_kpis_decano", "contiene": "estudiantesCanceladosInasistencia" },
       { "objeto": "dbo.usp_consultar_comparativa_programas_facultad", "contiene": "estudiantesCanceladosInasistencia" },
       { "objeto": "dbo.usp_consultar_materias_estudiante", "contiene": "esMatriculaActiva" }
@@ -715,6 +713,26 @@
       { "objeto": "dbo.usp_consultar_resumen_tomas_sesion_paginado" },
       { "objeto": "dbo.usp_consultar_registros_sesion_paginado" },
       { "objeto": "dbo.usp_validar_consulta_sesion_docente_paginada_interno" }
+    ],
+    "116_e2e_p2_sesiones_tomas": [
+      { "objeto": "dbo.ufn_sesion_esta_en_curso" },
+      { "objeto": "dbo.usp_validar_sesion_calendario_interno" },
+      { "objeto": "dbo.usp_abrir_toma_asistencia", "contiene": "SEGUNDOS_MINIMOS_ENTRE_TOMAS" },
+      { "objeto": "dbo.usp_actualizar_sesion_interno", "contiene": "usp_validar_sesion_calendario_interno" },
+      { "objeto": "dbo.usp_crear_sesion_interno", "contiene": "usp_validar_sesion_calendario_interno" },
+      { "objeto": "dbo.usp_validar_solape_sesion_interno", "contiene": "uv_sesion_cancelacion" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'TOMA_ASISTENCIA' AND clave = 'SEGUNDOS_MINIMOS_ENTRE_TOMAS'" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'SES_038'" },
+      { "tabla": "dbo.CatalogoMensajeTecnico", "donde": "codigo = 'TOM_013'" }
+    ],
+    "117_e2e_p2_reclamos": [
+      { "objeto": "dbo.usp_radicar_solicitud_revision_interno", "contiene": "REV_031" }
+    ],
+    "118_e2e_p2_revisiones_cancelacion": [
+      { "objeto": "dbo.usp_evaluar_alertas_inasistencia_grupo", "contiene": "c.horasPeriodo" }
+    ],
+    "119_e2e_p2_resumen_festivo": [
+      { "objeto": "dbo.usp_consultar_resumen_sesiones_grupo_docente", "contiene": "canceladaPorFestivo" }
     ]
   }
 }

@@ -19,6 +19,8 @@ GO
 -- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE del CATCH a la cabecera, PASO n, IF con BEGIN/END, IIF en lugar de COALESCE sobre variables y grupo, periodo y
 -- zona horaria por vistas uv_* (antes, las tablas); el correlativo con UPDLOCK y los INSERT siguen en las tablas.
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
+-- E2E P2 (2026-12-10, migracion 116; toca dbo.Sesion): PASO 2.7b rechaza una sesion fuera del periodo del grupo (SES_035), en un festivo (SES_036), con menos de la duracion
+-- minima de una franja (SES_037) o fuera de la ventana horaria de las franjas (HOR_008) con usp_validar_sesion_calendario_interno, sin escribir.
 -- E2E H-02 / H-21 (PASO 2.7): una sesion que ya empezo se rechaza con SES_029 y una que supera SESION/DURACION_MAXIMA_HORAS con SES_030, sin escribir.
 CREATE OR ALTER PROCEDURE [dbo].[usp_crear_sesion_interno]
 (
@@ -128,6 +130,20 @@ BEGIN
                 @fechaHoraFin = @fechaHoraFin,
                 @procedenciaTemporal = @procedenciaTemporal,
                 @exigirInicioFuturo = 1,
+                @idCorrelacion = @idCorrelacionDefecto,
+                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
+                @estadoResultado = @estadoResultado OUTPUT;
+        END
+
+        -- PASO 2.7b (E2E P2: V2B-093, F-05, F-06, F-07): periodo del grupo, festivo, duracion minima y ventana horaria (SES_035, SES_036, SES_037, HOR_008)
+        IF @estadoResultado = 1
+        BEGIN
+            EXEC dbo.usp_validar_sesion_calendario_interno
+                @idGrupo = @idGrupoDefecto,
+                @fechaHoraInicio = @fechaHoraInicio,
+                @fechaHoraFin = @fechaHoraFin,
+                @procedenciaTemporal = @procedenciaTemporal,
                 @idCorrelacion = @idCorrelacionDefecto,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,

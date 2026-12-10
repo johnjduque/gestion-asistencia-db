@@ -54,9 +54,11 @@ BEGIN TRY
         nombreAsignatura NVARCHAR(200), idDocente UNIQUEIDENTIFIER, nombreDocente NVARCHAR(400), fechaHoraInicioUtc DATETIME2, fechaHoraFinUtc DATETIME2, esExtraordinaria BIT,
         estaCancelada BIT, motivoCancelacion NVARCHAR(500) NULL, esCancelacionAutomatica BIT NULL, nombreDiaFestivo NVARCHAR(200) NULL);
 
-    -- Fixtures: el docente crea 3 sesiones manuales (pendientes) a las 05:00 locales de tres dias distintos (DEC-072: franja sin clases)
+    -- E2E P2 (V2B-133): las sesiones nuevas deben caer dentro del periodo del grupo; la prueba, duena de la tabla, lo amplia dentro de la transaccion.
+    UPDATE dbo.PeriodoAcademico SET fechaFin = DATEADD(DAY, 90, CAST(SYSUTCDATETIME() AS DATE)) WHERE id = @periodo AND fechaFin < DATEADD(DAY, 90, CAST(SYSUTCDATETIME() AS DATE));
+    -- Fixtures: el docente crea 3 sesiones manuales (pendientes) a las 12:00 locales de tres dias distintos (DEC-072; E2E P2 V2B-133: dentro de la ventana 06:00-22:00)
     DECLARE @base DATE = DATEADD(DAY, 2, CAST(SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE @tz AS DATE));
-    DECLARE @i1 DATETIME2 = CAST(DATEADD(HOUR, 5, CAST(DATEADD(DAY, 2, @base) AS DATETIME2)) AT TIME ZONE @tz AT TIME ZONE 'UTC' AS DATETIME2);
+    DECLARE @i1 DATETIME2 = CAST(DATEADD(HOUR, 12, CAST(DATEADD(DAY, 2, @base) AS DATETIME2)) AT TIME ZONE @tz AT TIME ZONE 'UTC' AS DATETIME2);
     DECLARE @i2 DATETIME2 = DATEADD(DAY, 1, @i1), @i3 DATETIME2 = DATEADD(DAY, 2, @i1);
     DECLARE @e1 DATETIME2 = DATEADD(HOUR, 2, @i1), @e2 DATETIME2 = DATEADD(HOUR, 2, @i2), @e3 DATETIME2 = DATEADD(HOUR, 2, @i3);
     INSERT #ata_r EXEC dbo.usp_crear_sesion_v2 @idGrupo = @grupoG, @nombre = N'ATA aprobada', @fechaHoraInicio = @i1, @fechaHoraFin = @e1, @idCorrelacion = @c, @idUsuarioEjecutor = @uT;
