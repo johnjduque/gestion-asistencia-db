@@ -11,6 +11,6 @@ SELECT  id,
         codigo,
         nombre,
         estaActivoJornada = estado,
-        estaActivoTextoJornada = IIF(estado = 1, 'SI', 'NO')
+        estaActivoTextoJornada = CASE WHEN estado = 1 THEN 'SI' ELSE 'NO' END
 FROM    Jornada
 GO

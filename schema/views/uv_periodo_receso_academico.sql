@@ -20,7 +20,7 @@ SELECT  id = r.id,
         fechaCreacionUtc = r.fechaCreacionUtc,
         idUsuarioCreador = r.usuarioCreador,
         sesionesCanceladas = c.total,
-        estaAplicado = CAST(IIF(c.total > 0, 1, 0) AS BIT)
+        estaAplicado = CAST(CASE WHEN c.total > 0 THEN 1 ELSE 0 END AS BIT)
 FROM    dbo.PeriodoRecesoAcademico r
 INNER JOIN dbo.PeriodoAcademico pa
 ON      pa.id = r.periodoAcademico

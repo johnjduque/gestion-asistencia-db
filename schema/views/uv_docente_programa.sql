@@ -33,7 +33,7 @@ SELECT		idDocentePrograma = dp.id,
 			dp.fechaVinculacionUtc,
 			estaActivoVinculacion = dp.estado,
 			estaActivoUsuario = u.estaActivoUsuario,
-			estaActivoDocentePrograma = IIF(dp.estado = 1 AND u.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1, 1, 0),
+			estaActivoDocentePrograma = CASE WHEN dp.estado = 1 AND u.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1 THEN 1 ELSE 0 END,
 
 			totalGruposPrograma = (
 				SELECT	COUNT(DISTINCT x.idGrupo)

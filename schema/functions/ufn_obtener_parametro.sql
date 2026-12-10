@@ -29,6 +29,6 @@ BEGIN
     WHERE grupo = TRIM(@p_grupo) 
       AND clave = TRIM(@p_clave);
 
-    RETURN ISNULL(@valor, ISNULL(@valorDefecto, ''));
+    RETURN CASE WHEN @valor IS NULL THEN CASE WHEN @valorDefecto IS NULL THEN '' ELSE @valorDefecto END ELSE @valor END;
 END;
 GO

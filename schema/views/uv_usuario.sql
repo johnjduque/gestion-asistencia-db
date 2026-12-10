@@ -19,9 +19,9 @@ SELECT		u.id,
 			nombreCompleto = CONCAT(LTRIM(RTRIM(CONCAT(primerNombre, ' ', segundoNombre))), ' ', LTRIM(RTRIM(CONCAT(primerApellido, ' ', segundoApellido)))),
 			correo,
 			correoConfirmado,
-			correoConfirmadoTexto = IIF(correoConfirmado = 1, 'SI', 'NO'),
+			correoConfirmadoTexto = CASE WHEN correoConfirmado = 1 THEN 'SI' ELSE 'NO' END,
 			estaActivoUsuario = estado,
-			estaActivoTextoUsuario = IIF(estado = 1, 'SI', 'NO')
+			estaActivoTextoUsuario = CASE WHEN estado = 1 THEN 'SI' ELSE 'NO' END
 
 FROM		Usuario u
 INNER JOIN	uv_tipo_identificacion ti

@@ -53,18 +53,17 @@ SELECT  fechaLimiteUtc = CAST(CASE
 FROM (
         SELECT  dias = CASE WHEN txt.textoDias = N'' OR TRY_CAST(txt.textoDias AS INT) < 0 THEN NULL
                             ELSE TRY_CAST(txt.textoDias AS INT) END,
-                zonaValida = CAST(IIF(txt.textoZona <> N''
-                                      AND EXISTS (SELECT 1 FROM sys.time_zone_info tz WHERE tz.name = txt.textoZona), 1, 0) AS BIT),
-                zona = CAST(IIF(txt.textoZona <> N''
-                                AND EXISTS (SELECT 1 FROM sys.time_zone_info tz WHERE tz.name = txt.textoZona),
-                                txt.textoZona, N'UTC') AS NVARCHAR(128))
+                zonaValida = CAST(CASE WHEN txt.textoZona <> N''
+                                      AND EXISTS (SELECT 1 FROM sys.time_zone_info tz WHERE tz.name = txt.textoZona) THEN 1 ELSE 0 END AS BIT),
+                zona = CAST(CASE WHEN txt.textoZona <> N''
+                                AND EXISTS (SELECT 1 FROM sys.time_zone_info tz WHERE tz.name = txt.textoZona) THEN txt.textoZona ELSE N'UTC' END AS NVARCHAR(128))
         FROM (
-                SELECT  textoDias = TRIM(ISNULL((SELECT TOP (1) ISNULL(p.valor, ISNULL(p.valorDefecto, N''))
+                SELECT  textoDias = TRIM((SELECT CASE WHEN s.v IS NULL THEN N'' ELSE s.v END FROM (SELECT (SELECT TOP (1) CASE WHEN p.valor IS NULL THEN CASE WHEN p.valorDefecto IS NULL THEN N'' ELSE p.valorDefecto END ELSE p.valor END
                                                 FROM dbo.uv_parametro p
-                                                WHERE p.grupo = 'ASISTENCIA' AND p.clave = 'DIAS_LIMITE_JUSTIFICACION'), N'')),
-                        textoZona = TRIM(ISNULL((SELECT TOP (1) ISNULL(p.valor, ISNULL(p.valorDefecto, N''))
+                                                WHERE p.grupo = 'ASISTENCIA' AND p.clave = 'DIAS_LIMITE_JUSTIFICACION') AS v) AS s)),
+                        textoZona = TRIM((SELECT CASE WHEN s.v IS NULL THEN N'' ELSE s.v END FROM (SELECT (SELECT TOP (1) CASE WHEN p.valor IS NULL THEN CASE WHEN p.valorDefecto IS NULL THEN N'' ELSE p.valorDefecto END ELSE p.valor END
                                                 FROM dbo.uv_parametro p
-                                                WHERE p.grupo = 'TIEMPO' AND p.clave = 'ZONA_HORARIA_SQLSERVER'), N''))
+                                                WHERE p.grupo = 'TIEMPO' AND p.clave = 'ZONA_HORARIA_SQLSERVER') AS v) AS s))
              ) txt
      ) cfg
 CROSS APPLY (SELECT fechaLocalFin = CAST((@fechaHoraFinSesionUtc AT TIME ZONE 'UTC') AT TIME ZONE cfg.zona AS DATE)) loc;

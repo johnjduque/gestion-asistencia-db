@@ -39,7 +39,7 @@ SELECT  id = a.id,
         porcentajeUltimaEvaluacion = a.porcentajeUltimaEvaluacion,
         fechaUltimaEvaluacionUtc = a.fechaUltimaEvaluacionUtc,
         fechaLecturaUtc = a.fechaLecturaUtc,
-        estaLeida = CAST(IIF(a.fechaLecturaUtc IS NULL, 0, 1) AS BIT)
+        estaLeida = CAST(CASE WHEN a.fechaLecturaUtc IS NULL THEN 0 ELSE 1 END AS BIT)
 FROM    dbo.AlertaInasistencia a
 INNER JOIN dbo.EstudianteGrupo eg ON eg.id = a.estudianteGrupo
 INNER JOIN dbo.EstadoEstudianteGrupo ee ON ee.id = eg.estado

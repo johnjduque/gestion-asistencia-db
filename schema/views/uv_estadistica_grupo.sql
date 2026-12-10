@@ -9,11 +9,11 @@ CREATE OR ALTER  VIEW [dbo].[uv_estadistica_grupo]
 AS
 SELECT			g.id,
 				cupoMaximoConfigurado = g.cantidadEstudiantes,
-				totalMatriculadosGrupo = ISNULL(eg.totalMatriculados, 0),
-				cantidadCanceladoPorVoluntadPropia = ISNULL(cvp.canceladaPorVoluntadPropia, 0),
-				cantidadActivos = ISNULL(a.activo, 0),
-				cantidadCanceladoPorInasistencia = ISNULL(ci.canceladoInasistenticia, 0),
-				cantidadFinalizados = ISNULL(f.finalizado, 0)
+				totalMatriculadosGrupo = CASE WHEN eg.totalMatriculados IS NULL THEN 0 ELSE eg.totalMatriculados END,
+				cantidadCanceladoPorVoluntadPropia = CASE WHEN cvp.canceladaPorVoluntadPropia IS NULL THEN 0 ELSE cvp.canceladaPorVoluntadPropia END,
+				cantidadActivos = CASE WHEN a.activo IS NULL THEN 0 ELSE a.activo END,
+				cantidadCanceladoPorInasistencia = CASE WHEN ci.canceladoInasistenticia IS NULL THEN 0 ELSE ci.canceladoInasistenticia END,
+				cantidadFinalizados = CASE WHEN f.finalizado IS NULL THEN 0 ELSE f.finalizado END
 FROM			Grupo g
 LEFT OUTER JOIN	(
 					SELECT		eg.grupo, totalMatriculados = COUNT(1)

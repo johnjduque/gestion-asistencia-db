@@ -51,7 +51,7 @@ ON      rcp.id = dp.razonCausa
 CROSS APPLY (VALUES
         -- tramo que termina en esta toma (borde inicial [inicio, p1] si no hay toma anterior)
         (pc.ordenPuntoControl - 1, pc.idTomaAnterior, pc.idToma, pc.fechaPuntoAnteriorUtc, pc.fechaPuntoControlUtc,
-         pc.minutosTramoAnterior, IIF(pc.idTomaAnterior IS NULL, rc.codigo, rcp.codigo), rc.codigo),
+         pc.minutosTramoAnterior, CASE WHEN pc.idTomaAnterior IS NULL THEN rc.codigo ELSE rcp.codigo END, rc.codigo),
         -- borde final [p_n, fin]: solo se conserva en la ultima toma
         (pc.ordenPuntoControl, pc.idToma, NULL, pc.fechaPuntoControlUtc, pc.fechaHoraFinSesion,
          pc.minutosTramoSiguiente, rc.codigo, rc.codigo)

@@ -23,13 +23,13 @@ SELECT  idSesion = s.id,
         idPeriodoAcademico = g.idPeriodoAcademico,
         fechaHoraInicio = s.fechaHoraInicio,
         fechaHoraFin = s.fechaHoraFin,
-        estaVencida = CAST(IIF(s.procedenciaTemporal IS NOT NULL AND s.fechaHoraFin <= SYSUTCDATETIME(), 1, 0) AS BIT),
-        procedenciaIndeterminada = CAST(IIF(s.procedenciaTemporal IS NULL, 1, 0) AS BIT),
-        tieneRegistroAsistencia = CAST(IIF(EXISTS (SELECT 1 FROM dbo.uv_asistencia a WHERE a.idSesion = s.id)
-                                           OR EXISTS (SELECT 1 FROM dbo.TomaAsistencia t WHERE t.sesion = s.id), 1, 0) AS BIT),
+        estaVencida = CAST(CASE WHEN s.procedenciaTemporal IS NOT NULL AND s.fechaHoraFin <= SYSUTCDATETIME() THEN 1 ELSE 0 END AS BIT),
+        procedenciaIndeterminada = CAST(CASE WHEN s.procedenciaTemporal IS NULL THEN 1 ELSE 0 END AS BIT),
+        tieneRegistroAsistencia = CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.uv_asistencia a WHERE a.idSesion = s.id)
+                                           OR EXISTS (SELECT 1 FROM dbo.TomaAsistencia t WHERE t.sesion = s.id) THEN 1 ELSE 0 END AS BIT),
         totalTomas = (SELECT COUNT(1) FROM dbo.TomaAsistencia t WHERE t.sesion = s.id),
         horasSesion = dbo.ufn_horas_sesion(s.fechaHoraInicio, s.fechaHoraFin),
-        cuentaParaPeriodo = CAST(IIF(esol.id IS NULL OR esol.esAprobada = 1, 1, 0) AS BIT)
+        cuentaParaPeriodo = CAST(CASE WHEN esol.id IS NULL OR esol.esAprobada = 1 THEN 1 ELSE 0 END AS BIT)
 FROM    dbo.uv_sesion_v2 s
 INNER JOIN dbo.uv_grupo g
 ON      g.id = s.idGrupo

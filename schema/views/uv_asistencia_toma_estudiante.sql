@@ -30,10 +30,10 @@ SELECT  idAsistencia = a.id,
         idSolicitudRevision = sol.idSolicitud,
         codigoEstadoSolicitud = sol.codigoEstado,
         codigoResultadoAprobacion = sol.codigoResultado,
-        esReclamable = CAST(IIF(rc.codigo = N'SJC'
+        esReclamable = CAST(CASE WHEN rc.codigo = N'SJC'
                                 AND sol.idSolicitud IS NULL
                                 AND pc.estaSesionCancelada = 0
-                                AND SYSUTCDATETIME() <= lim.fechaLimiteUtc, 1, 0) AS BIT),
+                                AND SYSUTCDATETIME() <= lim.fechaLimiteUtc THEN 1 ELSE 0 END AS BIT),
         idEstudiante = eg.estudiante,
         codigoEstadoTomaEstudiante = CAST(CASE rc.codigo WHEN N'AN' THEN N'PRESENTE'
                                                          WHEN N'SJC' THEN N'AUSENTE'
@@ -52,9 +52,9 @@ ON      rc.id = d.razonCausa
 -- (misma lectura que ufn_obtener_parametro: valor, si no valorDefecto, si no '') se resuelven como conjunto, no por fila.
 CROSS APPLY dbo.ufn_calcular_fecha_limite_justificacion_conjunto(pc.fechaHoraFinSesion) lim
 CROSS JOIN (
-        SELECT  codigoRetirado = CAST(ISNULL((SELECT TOP (1) ISNULL(p.valor, ISNULL(p.valorDefecto, N''))
+        SELECT  codigoRetirado = CAST((SELECT CASE WHEN s.v IS NULL THEN N'' ELSE s.v END FROM (SELECT (SELECT TOP (1) CASE WHEN p.valor IS NULL THEN CASE WHEN p.valorDefecto IS NULL THEN N'' ELSE p.valorDefecto END ELSE p.valor END
                                               FROM dbo.uv_parametro p
-                                              WHERE p.grupo = 'RECLAMO' AND p.clave = 'ESTADO_RETIRADO'), N'') AS NVARCHAR(5))
+                                              WHERE p.grupo = 'RECLAMO' AND p.clave = 'ESTADO_RETIRADO') AS v) AS s) AS NVARCHAR(5))
 ) ret
 OUTER APPLY (
         SELECT  TOP 1 idSolicitud = sra.id, codigoEstado = e.codigo, codigoResultado = rcr.codigo

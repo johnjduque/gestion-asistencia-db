@@ -27,6 +27,6 @@ RETURN
                  FROM dbo.EstudianteGrupo eg
                  INNER JOIN dbo.EstudiantePrograma ep ON ep.estudiante = eg.estudiante AND ep.programa = pg.idPrograma
                  WHERE eg.grupo = @idGrupo) c
-    ORDER BY IIF(pg.idPrograma = r.programaResponsable, 0, 1), c.inscritos DESC, p.nombre, p.id
+    ORDER BY CASE WHEN pg.idPrograma = r.programaResponsable THEN 0 ELSE 1 END, c.inscritos DESC, p.nombre, p.id
 );
 GO

@@ -19,7 +19,7 @@ SELECT		id = a.id,
 			idComponente = co.id,
 			nombreComponente = co.nombre,
 			estaActivaAsignatura = a.estado,
-			estaActivaTextoAsignatura = IIF(a.estado = 1, 'SI', 'NO'),
+			estaActivaTextoAsignatura = CASE WHEN a.estado = 1 THEN 'SI' ELSE 'NO' END,
 			totalPlanesActivos = (SELECT COUNT(*) FROM AsignaturaPlanEstudio x WHERE x.asignatura = a.id AND x.estaActivo = 1)
 
 FROM		Asignatura a

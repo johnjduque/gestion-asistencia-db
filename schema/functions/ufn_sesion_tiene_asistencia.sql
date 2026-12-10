@@ -15,7 +15,7 @@ CREATE OR ALTER FUNCTION [dbo].[ufn_sesion_tiene_asistencia]
 RETURNS BIT
 AS
 BEGIN
-    RETURN CAST(IIF(EXISTS (SELECT 1 FROM dbo.Asistencia a WHERE a.sesion = @idSesion)
-                    OR EXISTS (SELECT 1 FROM dbo.TomaAsistencia t WHERE t.sesion = @idSesion), 1, 0) AS BIT);
+    RETURN CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.Asistencia a WHERE a.sesion = @idSesion)
+                    OR EXISTS (SELECT 1 FROM dbo.TomaAsistencia t WHERE t.sesion = @idSesion) THEN 1 ELSE 0 END AS BIT);
 END;
 GO

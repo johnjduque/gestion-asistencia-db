@@ -33,8 +33,8 @@ SELECT		di.id,
 			codigoPerfil = p.codigo,
 			nombrePerfil = p.nombre,
 
-			estaActivoDocente = IIF(di.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1, 1, 0),
-			estaActivoTextoDocente = IIF(di.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1, 'SI', 'NO')
+			estaActivoDocente = CASE WHEN di.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1 THEN 1 ELSE 0 END,
+			estaActivoTextoDocente = CASE WHEN di.estaActivoUsuario = 1 AND pr.estaActivoPrograma = 1 THEN 'SI' ELSE 'NO' END
 
 FROM		uv_docente_identidad di
 INNER JOIN	uv_grupo g

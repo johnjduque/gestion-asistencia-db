@@ -20,7 +20,7 @@ SELECT		pr.id,
 			nombreCoordinador = ci.nombreCompleto,
 			
 			estaActivoPrograma = pr.estado,
-			estaActivoTextoPrograma = IIF(pr.estado = 1, 'SI', 'NO'),
+			estaActivoTextoPrograma = CASE WHEN pr.estado = 1 THEN 'SI' ELSE 'NO' END,
 
 			-- HU076/HU077 (aditivo): tipo, modalidad y jornada
 			idTipoPrograma = tp.id,

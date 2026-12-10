@@ -11,6 +11,6 @@ SELECT  id,
 		nombre,
 		codigo,
 		estaActivoTipoPrograma =  estado,
-		estaActivoTextoTipoPrograma = IIF(estado = 1, 'SI', 'NO')
+		estaActivoTextoTipoPrograma = CASE WHEN estado = 1 THEN 'SI' ELSE 'NO' END
 FROM	TipoPrograma
 GO

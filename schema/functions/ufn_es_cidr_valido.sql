@@ -71,7 +71,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM STRING_SPLIT(@direccion, ':') g WHERE LEN(g.value) > 4)
         RETURN 0;
     IF @dobles = 0
-        RETURN IIF(@grupos = 8 AND NOT EXISTS (SELECT 1 FROM STRING_SPLIT(@direccion, ':') g WHERE LEN(g.value) = 0), 1, 0);
-    RETURN IIF(@grupos <= 7, 1, 0);
+        RETURN CASE WHEN @grupos = 8 AND NOT EXISTS (SELECT 1 FROM STRING_SPLIT(@direccion, ':') g WHERE LEN(g.value) = 0) THEN 1 ELSE 0 END;
+    RETURN CASE WHEN @grupos <= 7 THEN 1 ELSE 0 END;
 END;
 GO

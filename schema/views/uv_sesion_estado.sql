@@ -28,7 +28,7 @@ SELECT  idSesion = s.id,
         fechaHoraInicio = s.fechaHoraInicio,
         fechaHoraFin = s.fechaHoraFin,
         procedenciaTemporal = s.procedenciaTemporal,
-        estaCancelada = CAST(IIF(sc.sesion IS NULL, 0, 1) AS BIT),
+        estaCancelada = CAST(CASE WHEN sc.sesion IS NULL THEN 0 ELSE 1 END AS BIT),
         idTipoCancelacion = tc.id,
         codigoTipoCancelacion = tc.codigo,
         nombreTipoCancelacion = tc.nombre,
@@ -38,26 +38,25 @@ SELECT  idSesion = s.id,
         nombreDiaFestivo = df.nombre,
         fechaCancelacionUtc = sc.fechaCancelacionUtc,
         idUsuarioCancelacion = sc.usuarioEjecutor,
-        ventanaAperturaUtc = IIF(s.procedenciaTemporal IS NULL, NULL, DATEADD(MINUTE, -p.toleranciaMinutos, s.fechaHoraInicio)),
+        ventanaAperturaUtc = CASE WHEN s.procedenciaTemporal IS NULL THEN NULL ELSE DATEADD(MINUTE, -p.toleranciaMinutos, s.fechaHoraInicio) END,
         ventanaCierreUtc = DATEADD(MINUTE, p.margenMinutos, s.fechaHoraFin),
-        ventanaAbierta = CAST(IIF(sc.sesion IS NULL
+        ventanaAbierta = CAST(CASE WHEN sc.sesion IS NULL
                                   AND s.procedenciaTemporal IS NOT NULL
                                   AND (esol.esFinal IS NULL OR esol.esFinal = 1)
                                   AND DATEADD(MINUTE, -p.toleranciaMinutos, s.fechaHoraInicio) <= SYSUTCDATETIME()
-                                  AND SYSUTCDATETIME() < DATEADD(MINUTE, p.margenMinutos, s.fechaHoraFin), 1, 0) AS BIT),
-        horasSesion = CAST(IIF(s.fechaHoraFin > s.fechaHoraInicio,
-                               CAST(DATEDIFF(MINUTE, s.fechaHoraInicio, s.fechaHoraFin) AS DECIMAL(12,6)) / 60, 0) AS DECIMAL(12,6)),
+                                  AND SYSUTCDATETIME() < DATEADD(MINUTE, p.margenMinutos, s.fechaHoraFin) THEN 1 ELSE 0 END AS BIT),
+        horasSesion = CAST(CASE WHEN s.fechaHoraFin > s.fechaHoraInicio THEN CAST(DATEDIFF(MINUTE, s.fechaHoraInicio, s.fechaHoraFin) AS DECIMAL(12,6)) / 60 ELSE 0 END AS DECIMAL(12,6)),
         totalTomas = tm.totalTomas,
-        tieneTomaAbierta = CAST(IIF(tm.idTomaAbierta IS NULL, 0, 1) AS BIT),
+        tieneTomaAbierta = CAST(CASE WHEN tm.idTomaAbierta IS NULL THEN 0 ELSE 1 END AS BIT),
         idTomaAbierta = tm.idTomaAbierta,
         estadoSolicitud = esol.codigo,
-        pendienteAprobacion = CAST(IIF(esol.esFinal = 0, 1, 0) AS BIT),
-        solicitudRechazada = CAST(IIF(esol.esFinal = 1 AND esol.esAprobada = 0, 1, 0) AS BIT),
+        pendienteAprobacion = CAST(CASE WHEN esol.esFinal = 0 THEN 1 ELSE 0 END AS BIT),
+        solicitudRechazada = CAST(CASE WHEN esol.esFinal = 1 AND esol.esAprobada = 0 THEN 1 ELSE 0 END AS BIT),
         tieneAsistencia = dbo.ufn_sesion_tiene_asistencia(s.id)
 FROM    dbo.uv_sesion_v2 s
 CROSS APPLY (
-        SELECT  toleranciaMinutos = IIF(t.valor IS NULL OR t.valor < 0, 0, t.valor),
-                margenMinutos = IIF(m.valor IS NULL OR m.valor < 0, 0, m.valor)
+        SELECT  toleranciaMinutos = CASE WHEN t.valor IS NULL OR t.valor < 0 THEN 0 ELSE t.valor END,
+                margenMinutos = CASE WHEN m.valor IS NULL OR m.valor < 0 THEN 0 ELSE m.valor END
         FROM    (SELECT valor = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'TOLERANCIA_MINUTOS')) t
         CROSS JOIN (SELECT valor = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'MARGEN_RETARDO_MINUTOS')) m
 ) p
@@ -73,9 +72,9 @@ LEFT JOIN dbo.EstadoSolicitudSesion esol
 ON      esol.id = ssol.idEstado
 OUTER APPLY (
         SELECT  totalTomas = COUNT(1),
-                idTomaAbierta = MAX(IIF(t.fechaCierreUtc IS NULL, CAST(t.id AS NVARCHAR(36)), NULL))
+                idTomaAbierta = MAX(CASE WHEN t.fechaCierreUtc IS NULL THEN CAST(t.id AS NVARCHAR(36)) ELSE NULL END)
         FROM    dbo.TomaAsistencia t
         WHERE   t.sesion = s.id
 ) tm0
-CROSS APPLY (SELECT totalTomas = ISNULL(tm0.totalTomas, 0), idTomaAbierta = CAST(tm0.idTomaAbierta AS UNIQUEIDENTIFIER)) tm;
+CROSS APPLY (SELECT totalTomas = CASE WHEN tm0.totalTomas IS NULL THEN 0 ELSE tm0.totalTomas END, idTomaAbierta = CAST(tm0.idTomaAbierta AS UNIQUEIDENTIFIER)) tm;
 GO

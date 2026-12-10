@@ -31,8 +31,8 @@ SELECT		id = g.id,
 			cuposDisponibles = (g.cantidadEstudiantes - eg.cantidadActivos),
 			
 			-- ESTADO DE HABILITACIÓN
-			grupoEstaHablitado = IIF(t.fechaLocalInstitucional BETWEEN pa.fechaInicio AND pa.fechaFin, 1, 0),
-			grupoEstaHablitadoTexto = IIF(t.fechaLocalInstitucional BETWEEN pa.fechaInicio AND pa.fechaFin, 'SI', 'NO')
+			grupoEstaHablitado = CASE WHEN t.fechaLocalInstitucional BETWEEN pa.fechaInicio AND pa.fechaFin THEN 1 ELSE 0 END,
+			grupoEstaHablitadoTexto = CASE WHEN t.fechaLocalInstitucional BETWEEN pa.fechaInicio AND pa.fechaFin THEN 'SI' ELSE 'NO' END
 
 FROM		Grupo g
 INNER JOIN	uv_periodo_academico pa 
@@ -43,14 +43,11 @@ INNER JOIN	uv_estadistica_grupo eg
 ON			g.id = eg.id
 CROSS APPLY (
     SELECT fechaLocalInstitucional = CAST(
-        SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE COALESCE(
-            (SELECT TOP 1 valor
+        SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE (SELECT CASE WHEN s.v IS NULL THEN 'SA Pacific Standard Time' ELSE s.v END FROM (SELECT (SELECT TOP 1 valor
              FROM dbo.CatalogoParametro
              WHERE grupo = 'TIEMPO'
                AND clave = 'ZONA_HORARIA_SQLSERVER'
-               AND estaActivo = 1),
-            'SA Pacific Standard Time'
-        ) AS DATE
+               AND estaActivo = 1) AS v) AS s) AS DATE
     )
 ) t
 GO

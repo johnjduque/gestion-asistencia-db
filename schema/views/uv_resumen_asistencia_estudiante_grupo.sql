@@ -37,13 +37,13 @@ SELECT  idEstudianteGrupo = eg.id,
         idAsignatura = g.idAsignatura,
         idPeriodoAcademico = g.idPeriodoAcademico,
         codigoEstadoEstudiante = eg.codigoEstadoEstudiante,
-        sesionesEjecutadas = ISNULL(se.sesionesEjecutadas, 0),
-        asistencias = ISNULL(de.asistencias, 0),
-        faltasSinJustaCausa = ISNULL(de.faltas, 0),
-        excusas = ISNULL(de.excusas, 0),
+        sesionesEjecutadas = CASE WHEN se.sesionesEjecutadas IS NULL THEN 0 ELSE se.sesionesEjecutadas END,
+        asistencias = CASE WHEN de.asistencias IS NULL THEN 0 ELSE de.asistencias END,
+        faltasSinJustaCausa = CASE WHEN de.faltas IS NULL THEN 0 ELSE de.faltas END,
+        excusas = CASE WHEN de.excusas IS NULL THEN 0 ELSE de.excusas END,
         porcentajeInasistencia = p.porcentaje,
         codigoPermanencia = dbo.ufn_clasificar_permanencia(p.porcentaje, eg.codigoEstadoEstudiante),
-        tomasDictadas = ISNULL(se.tomasDictadas, 0),
+        tomasDictadas = CASE WHEN se.tomasDictadas IS NULL THEN 0 ELSE se.tomasDictadas END,
         horasDictadas = hd.horasDictadas,
         horasAsistidas = hd.horasAsistidas,
         horasFalta = hd.horasFalta,
@@ -52,14 +52,13 @@ SELECT  idEstudianteGrupo = eg.id,
         porcentajeAsistenciaHoras = dbo.ufn_calcular_porcentaje_inasistencia_horas(hd.horasAsistidas, hd.horasDictadas),
         porcentajeExcusaHoras = dbo.ufn_calcular_porcentaje_inasistencia_horas(hd.horasExcusa, hd.horasDictadas),
         porcentajeSinRegistroHoras = dbo.ufn_calcular_porcentaje_inasistencia_horas(hd.horasSinRegistro, hd.horasDictadas),
-        porcentajeInasistenciaSesiones = CAST(IIF(ISNULL(se.sesionesEjecutadas, 0) = 0, 0,
-                                                  100.0 * ISNULL(hs.sesionesConFalta, 0) / se.sesionesEjecutadas) AS DECIMAL(5,2)),
+        porcentajeInasistenciaSesiones = CAST(CASE WHEN CASE WHEN se.sesionesEjecutadas IS NULL THEN 0 ELSE se.sesionesEjecutadas END = 0 THEN 0 ELSE 100.0 * CASE WHEN hs.sesionesConFalta IS NULL THEN 0 ELSE hs.sesionesConFalta END / se.sesionesEjecutadas END AS DECIMAL(5,2)),
         umbralAdvertencia = u.umbralAdvertencia,
         umbralPerdida = u.umbralPerdida,
-        sesionesAsistidas = ISNULL(hs.sesionesAsistidas, 0),
-        sesionesConFaltaSinJustaCausa = ISNULL(hs.sesionesConFalta, 0),
-        sesionesConExcusa = ISNULL(hs.sesionesConExcusa, 0),
-        sesionesPeriodo = ISNULL(pe.sesionesPeriodo, 0),
+        sesionesAsistidas = CASE WHEN hs.sesionesAsistidas IS NULL THEN 0 ELSE hs.sesionesAsistidas END,
+        sesionesConFaltaSinJustaCausa = CASE WHEN hs.sesionesConFalta IS NULL THEN 0 ELSE hs.sesionesConFalta END,
+        sesionesConExcusa = CASE WHEN hs.sesionesConExcusa IS NULL THEN 0 ELSE hs.sesionesConExcusa END,
+        sesionesPeriodo = CASE WHEN pe.sesionesPeriodo IS NULL THEN 0 ELSE pe.sesionesPeriodo END,
         horasPeriodo = hd.horasPeriodo
 FROM    dbo.uv_estudiante_grupo eg
 INNER JOIN dbo.uv_grupo g
@@ -85,9 +84,9 @@ LEFT JOIN (
 ON      pe.idGrupo = eg.idGrupo
 LEFT JOIN (
             SELECT  v.idEstudianteGrupo,
-                    asistencias = SUM(IIF(v.asistio = 1, 1, 0)),
-                    faltas = SUM(IIF(v.asistio = 0 AND v.codigoRazonCausa = N'SJC', 1, 0)),
-                    excusas = SUM(IIF(v.codigoRazonCausa = N'EX', 1, 0))
+                    asistencias = SUM(CASE WHEN v.asistio = 1 THEN 1 ELSE 0 END),
+                    faltas = SUM(CASE WHEN v.asistio = 0 AND v.codigoRazonCausa = N'SJC' THEN 1 ELSE 0 END),
+                    excusas = SUM(CASE WHEN v.codigoRazonCausa = N'EX' THEN 1 ELSE 0 END)
             FROM    dbo.uv_detalle_asistencia_v2 v
             INNER JOIN dbo.uv_cumplimiento_sesion_grupo c ON c.idSesion = v.idSesion AND c.estaVencida = 1
             GROUP BY v.idEstudianteGrupo
@@ -98,22 +97,21 @@ LEFT JOIN (
                     horasAsistidas = SUM(h.horasAsistidas),
                     horasFalta = SUM(h.horasFalta),
                     horasExcusa = SUM(h.horasExcusa),
-                    sesionesAsistidas = SUM(IIF(h.codigoRazonCausaConsolidado = N'AN', 1, 0)),
-                    sesionesConFalta = SUM(IIF(h.tieneFaltaSinJustaCausa = 1, 1, 0)),
-                    sesionesConExcusa = SUM(IIF(h.codigoRazonCausaConsolidado = N'EX', 1, 0))
+                    sesionesAsistidas = SUM(CASE WHEN h.codigoRazonCausaConsolidado = N'AN' THEN 1 ELSE 0 END),
+                    sesionesConFalta = SUM(CASE WHEN h.tieneFaltaSinJustaCausa = 1 THEN 1 ELSE 0 END),
+                    sesionesConExcusa = SUM(CASE WHEN h.codigoRazonCausaConsolidado = N'EX' THEN 1 ELSE 0 END)
             FROM    dbo.uv_asistencia_sesion_horas h
             INNER JOIN dbo.uv_cumplimiento_sesion_grupo c ON c.idSesion = h.idSesion AND c.estaVencida = 1 AND c.tieneRegistroAsistencia = 1
             GROUP BY h.idEstudianteGrupo, h.idGrupo
           ) hs
 ON      hs.idEstudianteGrupo = eg.id AND hs.idGrupo = eg.idGrupo
 CROSS APPLY (
-            SELECT  horasDictadas = CAST(ISNULL(se.horasDictadas, 0) AS DECIMAL(12,6)),
-                    horasPeriodo = CAST(ISNULL(pe.horasPeriodo, 0) AS DECIMAL(12,6)),
-                    horasAsistidas = CAST(ISNULL(hs.horasAsistidas, 0) AS DECIMAL(12,6)),
-                    horasFalta = CAST(ISNULL(hs.horasFalta, 0) AS DECIMAL(12,6)),
-                    horasExcusa = CAST(ISNULL(hs.horasExcusa, 0) AS DECIMAL(12,6)),
-                    horasSinRegistro = CAST(IIF(ISNULL(se.horasDictadas, 0) - ISNULL(hs.horasAsistidas, 0) - ISNULL(hs.horasFalta, 0) - ISNULL(hs.horasExcusa, 0) < 0, 0,
-                                                ISNULL(se.horasDictadas, 0) - ISNULL(hs.horasAsistidas, 0) - ISNULL(hs.horasFalta, 0) - ISNULL(hs.horasExcusa, 0)) AS DECIMAL(12,6))
+            SELECT  horasDictadas = CAST(CASE WHEN se.horasDictadas IS NULL THEN 0 ELSE se.horasDictadas END AS DECIMAL(12,6)),
+                    horasPeriodo = CAST(CASE WHEN pe.horasPeriodo IS NULL THEN 0 ELSE pe.horasPeriodo END AS DECIMAL(12,6)),
+                    horasAsistidas = CAST(CASE WHEN hs.horasAsistidas IS NULL THEN 0 ELSE hs.horasAsistidas END AS DECIMAL(12,6)),
+                    horasFalta = CAST(CASE WHEN hs.horasFalta IS NULL THEN 0 ELSE hs.horasFalta END AS DECIMAL(12,6)),
+                    horasExcusa = CAST(CASE WHEN hs.horasExcusa IS NULL THEN 0 ELSE hs.horasExcusa END AS DECIMAL(12,6)),
+                    horasSinRegistro = CAST(CASE WHEN CASE WHEN se.horasDictadas IS NULL THEN 0 ELSE se.horasDictadas END - CASE WHEN hs.horasAsistidas IS NULL THEN 0 ELSE hs.horasAsistidas END - CASE WHEN hs.horasFalta IS NULL THEN 0 ELSE hs.horasFalta END - CASE WHEN hs.horasExcusa IS NULL THEN 0 ELSE hs.horasExcusa END < 0 THEN 0 ELSE CASE WHEN se.horasDictadas IS NULL THEN 0 ELSE se.horasDictadas END - CASE WHEN hs.horasAsistidas IS NULL THEN 0 ELSE hs.horasAsistidas END - CASE WHEN hs.horasFalta IS NULL THEN 0 ELSE hs.horasFalta END - CASE WHEN hs.horasExcusa IS NULL THEN 0 ELSE hs.horasExcusa END END AS DECIMAL(12,6))
           ) hd
 CROSS APPLY (SELECT porcentaje = dbo.ufn_calcular_porcentaje_inasistencia_horas(hd.horasFalta, hd.horasPeriodo)) p
 CROSS APPLY (

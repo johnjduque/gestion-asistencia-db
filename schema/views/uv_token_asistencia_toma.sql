@@ -24,12 +24,12 @@ SELECT  id = tk.id,
         fechaRotacionUtc = tk.fechaRotacionUtc,
         fechaExpiracionUtc = tk.fechaExpiracionUtc,
         fechaCierreUtc = tk.fechaCierreUtc,
-        estaActivo = CAST(IIF(tk.fechaCierreUtc IS NULL, 1, 0) AS BIT),
-        estaVigente = CAST(IIF(tk.fechaCierreUtc IS NULL AND SYSUTCDATETIME() < tk.fechaExpiracionUtc, 1, 0) AS BIT),
-        debeRotar = CAST(IIF(tk.fechaCierreUtc IS NULL AND SYSUTCDATETIME() < tk.fechaExpiracionUtc
-                             AND SYSUTCDATETIME() >= DATEADD(SECOND, p.rotacionSegundos, tk.fechaRotacionUtc), 1, 0) AS BIT),
-        anteriorVigente = CAST(IIF(tk.fechaCierreUtc IS NULL AND SYSUTCDATETIME() < tk.fechaExpiracionUtc AND tk.pinAnterior IS NOT NULL
-                                   AND SYSUTCDATETIME() < DATEADD(SECOND, p.toleranciaSegundos, tk.fechaRotacionUtc), 1, 0) AS BIT),
+        estaActivo = CAST(CASE WHEN tk.fechaCierreUtc IS NULL THEN 1 ELSE 0 END AS BIT),
+        estaVigente = CAST(CASE WHEN tk.fechaCierreUtc IS NULL AND SYSUTCDATETIME() < tk.fechaExpiracionUtc THEN 1 ELSE 0 END AS BIT),
+        debeRotar = CAST(CASE WHEN tk.fechaCierreUtc IS NULL AND SYSUTCDATETIME() < tk.fechaExpiracionUtc
+                             AND SYSUTCDATETIME() >= DATEADD(SECOND, p.rotacionSegundos, tk.fechaRotacionUtc) THEN 1 ELSE 0 END AS BIT),
+        anteriorVigente = CAST(CASE WHEN tk.fechaCierreUtc IS NULL AND SYSUTCDATETIME() < tk.fechaExpiracionUtc AND tk.pinAnterior IS NOT NULL
+                                   AND SYSUTCDATETIME() < DATEADD(SECOND, p.toleranciaSegundos, tk.fechaRotacionUtc) THEN 1 ELSE 0 END AS BIT),
         totalRegistrosQr = (SELECT COUNT(1) FROM dbo.DetalleAsistencia da WHERE da.toma = tk.toma AND da.registradoPorEstudiante = 1),
         nombreAsignatura = g.nombreAsignatura,
         nombreGrupo = g.nombre,
@@ -43,8 +43,8 @@ ON      s.id = t.sesion
 INNER JOIN dbo.uv_grupo g
 ON      g.id = s.grupo
 CROSS APPLY (
-        SELECT  rotacionSegundos = IIF(r.valor IS NULL OR r.valor < 1, 60, r.valor),
-                toleranciaSegundos = IIF(o.valor IS NULL OR o.valor < 0, 0, o.valor)
+        SELECT  rotacionSegundos = CASE WHEN r.valor IS NULL OR r.valor < 1 THEN 60 ELSE r.valor END,
+                toleranciaSegundos = CASE WHEN o.valor IS NULL OR o.valor < 0 THEN 0 ELSE o.valor END
         FROM    (SELECT valor = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA_QR', 'ROTACION_SEGUNDOS')) r
         CROSS JOIN (SELECT valor = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA_QR', 'TOLERANCIA_SEGUNDOS')) o
 ) p;

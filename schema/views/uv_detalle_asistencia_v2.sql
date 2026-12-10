@@ -27,10 +27,10 @@ SELECT  id = da.id,
         idEstudianteGrupo = a.estudianteGrupo,
         idModoToma = m.id,
         codigoModoToma = m.codigo,
-        horasToma = CAST(IIF(sc.sesion IS NULL AND n.totalTomas > 0, dbo.ufn_horas_sesion(s.fechaHoraInicio, s.fechaHoraFin) / n.totalTomas, 0) AS DECIMAL(12,6)),
+        horasToma = CAST(CASE WHEN sc.sesion IS NULL AND n.totalTomas > 0 THEN dbo.ufn_horas_sesion(s.fechaHoraInicio, s.fechaHoraFin) / n.totalTomas ELSE 0 END AS DECIMAL(12,6)),
         registradoPorEstudiante = da.registradoPorEstudiante,
         fechaRegistroUtc = da.fechaRegistroUtc,
-        estaSesionCancelada = CAST(IIF(sc.sesion IS NULL, 0, 1) AS BIT)
+        estaSesionCancelada = CAST(CASE WHEN sc.sesion IS NULL THEN 0 ELSE 1 END AS BIT)
 FROM    dbo.DetalleAsistencia da
 INNER JOIN dbo.Asistencia a
 ON      a.id = da.asistencia

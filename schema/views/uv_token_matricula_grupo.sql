@@ -21,10 +21,10 @@ SELECT  id                 = t.id,
         fechaExpiracionUtc = t.fechaExpiracionUtc,
         fechaCierreUtc     = t.fechaCierreUtc,
         totalMatriculas    = t.totalMatriculas,
-        estaVigente        = IIF(t.estado = p.estadoActiva AND SYSUTCDATETIME() < t.fechaExpiracionUtc, 1, 0),
-        debeRotar          = IIF(t.estado = p.estadoActiva
+        estaVigente        = CASE WHEN t.estado = p.estadoActiva AND SYSUTCDATETIME() < t.fechaExpiracionUtc THEN 1 ELSE 0 END,
+        debeRotar          = CASE WHEN t.estado = p.estadoActiva
                                  AND SYSUTCDATETIME() < t.fechaExpiracionUtc
-                                 AND SYSUTCDATETIME() >= DATEADD(SECOND, p.rotacionSegundos, t.fechaRotacionUtc), 1, 0),
+                                 AND SYSUTCDATETIME() >= DATEADD(SECOND, p.rotacionSegundos, t.fechaRotacionUtc) THEN 1 ELSE 0 END,
         nombreAsignatura   = vg.nombreAsignatura,
         nombreGrupo        = vg.nombre,
         nombreDocente      = CONCAT(u.primerNombre, N' ', u.primerApellido),

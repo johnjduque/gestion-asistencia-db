@@ -19,6 +19,6 @@ SELECT  id = c.id,
         idUsuarioEjecutor = c.usuarioEjecutor,
         fechaCargaUtc = c.fechaCargaUtc,
         idCorrelacion = c.idCorrelacion,
-        esUltimaCargaAnio = CAST(IIF(ROW_NUMBER() OVER (PARTITION BY c.anio ORDER BY c.fechaCargaUtc DESC, c.id DESC) = 1, 1, 0) AS BIT)
+        esUltimaCargaAnio = CAST(CASE WHEN ROW_NUMBER() OVER (PARTITION BY c.anio ORDER BY c.fechaCargaUtc DESC, c.id DESC) = 1 THEN 1 ELSE 0 END AS BIT)
 FROM    dbo.CargaDiaFestivo c;
 GO

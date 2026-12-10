@@ -12,8 +12,8 @@ SELECT		pe.id,
 			nombrePrograma = pr.nombrePrograma,
 			inp = pe.inp,
 			-- HU081: el plan es activo solo si su programa esta activo y el propio plan (PlanEstudio.estado) tambien.
-			estaActivoPlanEstudio = IIF(pr.estaActivoPrograma = 0 OR pe.estado = 0, 0, 1),
-			estaActivoTextoPlanEstudio = IIF(pr.estaActivoPrograma = 0 OR pe.estado = 0, 'NO', 'SI'),
+			estaActivoPlanEstudio = CASE WHEN pr.estaActivoPrograma = 0 OR pe.estado = 0 THEN 0 ELSE 1 END,
+			estaActivoTextoPlanEstudio = CASE WHEN pr.estaActivoPrograma = 0 OR pe.estado = 0 THEN 'NO' ELSE 'SI' END,
 			justificacionEstado =	CASE
 										WHEN pr.estaActivoPrograma = 0 THEN 'Plan Estudio inactivo porque programa est? inactivo.'
 										WHEN pe.estado = 0 THEN 'Plan Estudio inactivado por el coordinador del programa.'

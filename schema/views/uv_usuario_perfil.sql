@@ -11,7 +11,7 @@ SELECT		idUsuario = a.usuario,
 			idPerfil = p.id,
 			codigoPerfil = p.codigo,
 			nombrePerfil = p.nombre,
-			estado = IIF(u.estado = 1, 1, 0)
+			estado = CASE WHEN u.estado = 1 THEN 1 ELSE 0 END
 FROM		Administrador a
 INNER JOIN	Usuario u
 ON			a.usuario = u.id
@@ -23,7 +23,7 @@ SELECT		idUsuario = d.usuario,
 			idPerfil = p.id,
 			codigoPerfil = p.codigo,
 			nombrePerfil = p.nombre,
-			estado = IIF(u.estado = 1, 1, 0)
+			estado = CASE WHEN u.estado = 1 THEN 1 ELSE 0 END
 FROM		Decano d
 INNER JOIN	Usuario u
 ON			d.usuario = u.id
@@ -37,7 +37,7 @@ SELECT		idUsuario = c.usuario,
 			idPerfil = p.id,
 			codigoPerfil = p.codigo,
 			nombrePerfil = p.nombre,
-			estado = IIF(u.estado = 1, 1, 0)
+			estado = CASE WHEN u.estado = 1 THEN 1 ELSE 0 END
 FROM		Coordinador c
 INNER JOIN	Usuario u
 ON			c.usuario = u.id
@@ -51,7 +51,7 @@ SELECT		idUsuario = d.usuario,
 			idPerfil = p.id,
 			codigoPerfil = p.codigo,
 			nombrePerfil = p.nombre,
-			estado = IIF(u.estado = 1, 1, 0)
+			estado = CASE WHEN u.estado = 1 THEN 1 ELSE 0 END
 FROM		Docente d
 INNER JOIN	Usuario u
 ON			d.usuario = u.id
@@ -63,7 +63,7 @@ SELECT		idUsuario = e.usuario,
 			idPerfil = p.id,
 			codigoPerfil = p.codigo,
 			nombrePerfil = p.nombre,
-			estado = IIF(u.estado = 1, 1, 0)
+			estado = CASE WHEN u.estado = 1 THEN 1 ELSE 0 END
 FROM		Estudiante e
 INNER JOIN	Usuario u
 ON			e.usuario = u.id

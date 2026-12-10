@@ -15,9 +15,7 @@ CREATE OR ALTER FUNCTION [dbo].[ufn_usuario_tiene_roles_activos]
 RETURNS BIT
 AS
 BEGIN
-    RETURN IIF(
-        @idUsuario IS NOT NULL
-        AND EXISTS (SELECT 1 FROM dbo.uv_usuario_perfil WHERE idUsuario = @idUsuario AND estado = 1),
-        1, 0);
+    RETURN CASE WHEN @idUsuario IS NOT NULL
+        AND EXISTS (SELECT 1 FROM dbo.uv_usuario_perfil WHERE idUsuario = @idUsuario AND estado = 1) THEN 1 ELSE 0 END;
 END;
 GO
