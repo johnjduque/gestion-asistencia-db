@@ -39,6 +39,7 @@ AS
     DECLARE @estadoTransaccionCatch INT;
     DECLARE @hashRegistrado    BIT = 0;
     DECLARE @hashVigente       BIT = 0;
+    DECLARE @sinEscrituras     BIT = 0;   -- rechazo VCE_002 sin escribir: se cierra con COMMIT (un ROLLBACK total no es valido dentro de INSERT-EXEC)
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;   -- AUD-BD M-6: un error no capturado condena la transaccion; el CATCH ya maneja XACT_STATE() = -1 (THROW si no es propia)
@@ -121,6 +122,7 @@ BEGIN
                     @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
                 SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
                 SET @estadoResultado = 0;
+                SET @sinEscrituras = 1;
             END
             ELSE
             BEGIN
@@ -148,7 +150,7 @@ BEGIN
         BEGIN
             IF XACT_STATE() = 1
             BEGIN
-                IF @estadoResultado = 1
+                IF @estadoResultado = 1 OR @sinEscrituras = 1
                 BEGIN
                     COMMIT TRANSACTION;
                 END
@@ -164,7 +166,7 @@ BEGIN
         END
         ELSE IF @savepointCreado = 1
         BEGIN
-            IF XACT_STATE() = 1 AND @estadoResultado = 0
+            IF XACT_STATE() = 1 AND @estadoResultado = 0 AND @sinEscrituras = 0
             BEGIN
                 ROLLBACK TRANSACTION sp_ident_emitir_token;
             END
