@@ -613,8 +613,6 @@
       { "tabla": "dbo.EstadoEstudianteGrupo", "donde": "nombre = N'Retirado'" }
     ],
     "94_e2e_decisiones_negocio": [
-      { "objeto": "dbo.ufn_revision_cancelacion_reabrible", "contiene": "esDecisionResolutor = 1" },
-      { "objeto": "dbo.usp_evaluar_alertas_inasistencia_grupo", "contiene": "ufn_revision_cancelacion_reabrible" },
       { "objeto": "dbo.usp_consultar_kpis_decano", "contiene": "estudiantesCanceladosInasistencia" },
       { "objeto": "dbo.usp_consultar_comparativa_programas_facultad", "contiene": "estudiantesCanceladosInasistencia" },
       { "objeto": "dbo.usp_consultar_materias_estudiante", "contiene": "esMatriculaActiva" }
@@ -715,6 +713,72 @@
       { "objeto": "dbo.usp_consultar_resumen_tomas_sesion_paginado" },
       { "objeto": "dbo.usp_consultar_registros_sesion_paginado" },
       { "objeto": "dbo.usp_validar_consulta_sesion_docente_paginada_interno" }
+    ],
+    "112_p1_e2e_integridad": [
+      { "objeto": "dbo.usp_validar_consulta_paginada_sin_contexto_interno", "contiene": "2147483647" },
+      { "objeto": "dbo.usp_crear_facultad_interno", "contiene": "FAC_002" },
+      { "objeto": "dbo.usp_crear_decano_interno", "contiene": "FAC_003" },
+      { "objeto": "dbo.usp_cambiar_estado_facultad_interno", "contiene": "FAC_004" },
+      { "objeto": "dbo.usp_crear_coordinador_interno", "contiene": "PROG_009" },
+      { "objeto": "dbo.usp_crear_periodo_academico", "contiene": "PER_013" },
+      { "objeto": "dbo.usp_eliminar_periodo_academico", "contiene": "PER_008" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'PER_013'" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'PERIODO' AND clave = 'ANIO_MAXIMO'" }
+    ],
+    "113_p1_alternar_estado_plan": [
+      { "objeto": "dbo.usp_alternar_estado_plan_estudio" }
+    ],
+    "116_e2e_p2_sesiones_tomas": [
+      { "objeto": "dbo.ufn_sesion_esta_en_curso" },
+      { "objeto": "dbo.usp_validar_sesion_calendario_interno" },
+      { "objeto": "dbo.usp_abrir_toma_asistencia", "contiene": "SEGUNDOS_MINIMOS_ENTRE_TOMAS" },
+      { "objeto": "dbo.usp_actualizar_sesion_interno", "contiene": "usp_validar_sesion_calendario_interno" },
+      { "objeto": "dbo.usp_crear_sesion_interno", "contiene": "usp_validar_sesion_calendario_interno" },
+      { "objeto": "dbo.usp_validar_solape_sesion_interno", "contiene": "uv_sesion_cancelacion" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'TOMA_ASISTENCIA' AND clave = 'SEGUNDOS_MINIMOS_ENTRE_TOMAS'" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'SES_038'" },
+      { "tabla": "dbo.CatalogoMensajeTecnico", "donde": "codigo = 'TOM_013'" }
+    ],
+    "117_e2e_p2_reclamos": [
+      { "objeto": "dbo.usp_radicar_solicitud_revision_interno", "contiene": "REV_031" }
+    ],
+    "118_e2e_p2_revisiones_cancelacion": [
+      { "objeto": "dbo.usp_evaluar_alertas_inasistencia_grupo", "contiene": "c.horasPeriodo" }
+    ],
+    "119_e2e_p2_resumen_festivo": [
+      { "objeto": "dbo.usp_consultar_resumen_sesiones_grupo_docente", "contiene": "canceladaPorFestivo" }
+    ],
+    "120_e2e_p3_ambito_coordinador_retiro": [
+      { "objeto": "dbo.usp_consultar_audiencias_realtime_grupo", "contiene": "V2B-106, Ola 3 F-07" },
+      { "objeto": "dbo.usp_consultar_destinatarios_retiro_estudiante_grupo", "contiene": "Ola 3 F-08" }
+    ],
+    "121_e2e_p3_indicadores_nombres_aviso": [
+      { "objeto": "dbo.ufn_validar_texto", "contiene": "Ola 2 F-08 / V2B-073" },
+      { "objeto": "dbo.usp_consultar_kpis_institucion", "contiene": "E2E P3 N8" },
+      { "objeto": "dbo.usp_consultar_kpis_decano", "contiene": "E2E P3 N8" },
+      { "objeto": "dbo.usp_consultar_kpis_coordinador", "contiene": "E2E P3 N8" },
+      { "objeto": "dbo.usp_consultar_sesiones_pendientes_aviso_falta", "contiene": "E2E P3 decision 3A" },
+      { "objeto": "dbo.usp_consultar_sesiones_pendientes_aviso_sin_toma", "contiene": "E2E P3 decision 3A" }
+    ],
+    "122_e2e_p3_auditoria_periodos_censo": [
+      { "objeto": "dbo.usp_decidir_revision_cancelacion", "contiene": "E2E P3 N10" },
+      { "objeto": "dbo.usp_resolver_revision_cancelacion", "contiene": "E2E P3 N10" },
+      { "objeto": "dbo.uv_periodo_academico", "contiene": "E2E P3 F-23" },
+      { "objeto": "dbo.usp_consultar_directorio_estudiantes_paginado", "contiene": "E2E P3 V2B-229" }
+    ],
+    "123_e2e_p3_facultades_decano": [
+      { "objeto": "dbo.usp_consultar_indicadores_facultades" },
+      { "objeto": "dbo.usp_consultar_destinatarios_festivos_aplicados" },
+      { "objeto": "dbo.usp_consultar_kpis_decano", "contiene": "E2E P3 N9" }
+    ],
+    "124_ident_reenvio_espera": [
+      { "objeto": "dbo.ufn_obtener_ultimo_envio_enlace_usuario" }
+    ],
+    "125_ident_token_idempotente": [
+      { "objeto": "dbo.usp_emitir_token_verificacion_correo", "contiene": "TD-126: el mismo hash ya registrado" }
+    ],
+    "126_ident_tipos_aviso_parametros": [
+      { "objeto": "dbo.ufn_obtener_ultimo_envio_enlace_usuario", "contiene": "TIPO_AVISO_VERIFICACION" }
     ],
     "128_sin_isnull_funciones_vistas": [
       { "objeto": "dbo.ufn_calcular_fecha_limite_justificacion_conjunto", "contiene": "zonaValida = CAST(CASE WHEN txt.textoZona <> N''" },

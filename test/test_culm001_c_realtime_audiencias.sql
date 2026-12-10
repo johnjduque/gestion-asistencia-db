@@ -22,8 +22,14 @@ BEGIN TRY
     DELETE FROM #c1a; INSERT INTO #c1a EXEC dbo.usp_consultar_audiencias_realtime_grupo @idUsuarioEjecutor = @uEA, @idCorrelacion = @c, @idGrupo = @grupoG;
     IF NOT EXISTS (SELECT 1 FROM #c1a WHERE esDocenteTitular = 0 AND esEstudianteActivo = 0 AND esAmbitoLectura = 0) THROW 58402, 'TEST FAILED: C-DB-45 tras CI el estudiante ya no tiene audiencia.', 1;
     UPDATE dbo.EstudianteGrupo SET estado = @estA WHERE id = @egEA;
-    DELETE FROM #c1a; INSERT INTO #c1a EXEC dbo.usp_consultar_audiencias_realtime_grupo @idUsuarioEjecutor = @uCA, @idCorrelacion = @c, @idGrupo = @grupoG;
-    IF NOT EXISTS (SELECT 1 FROM #c1a WHERE esAmbitoLectura = 1 AND esDocenteTitular = 0 AND esEstudianteActivo = 0) THROW 58403, 'TEST FAILED: C-DB-45 el coordinador del programa A tiene ambito.', 1;
+    -- E2E P3 (DEC-077, V2B-106): en un grupo de asignatura compartida solo el coordinador del programa RESPONSABLE tiene ambito.
+    DECLARE @progResp UNIQUEIDENTIFIER = (SELECT idPrograma FROM dbo.ufn_programas_grupo_responsable(@grupoG));
+    DECLARE @uCResp UNIQUEIDENTIFIER = (SELECT c.usuario FROM dbo.Programa p JOIN dbo.Coordinador c ON c.id = p.coordinador WHERE p.id = @progResp);
+    DECLARE @uCNoResp UNIQUEIDENTIFIER = (SELECT c.usuario FROM dbo.Programa p JOIN dbo.Coordinador c ON c.id = p.coordinador WHERE p.id = CASE WHEN @progResp = @progA THEN @progB ELSE @progA END);
+    DELETE FROM #c1a; INSERT INTO #c1a EXEC dbo.usp_consultar_audiencias_realtime_grupo @idUsuarioEjecutor = @uCResp, @idCorrelacion = @c, @idGrupo = @grupoG;
+    IF NOT EXISTS (SELECT 1 FROM #c1a WHERE esAmbitoLectura = 1 AND esDocenteTitular = 0 AND esEstudianteActivo = 0) THROW 58403, 'TEST FAILED: C-DB-45 el coordinador del programa responsable tiene ambito.', 1;
+    DELETE FROM #c1a; INSERT INTO #c1a EXEC dbo.usp_consultar_audiencias_realtime_grupo @idUsuarioEjecutor = @uCNoResp, @idCorrelacion = @c, @idGrupo = @grupoG;
+    IF NOT EXISTS (SELECT 1 FROM #c1a WHERE esAmbitoLectura = 0 AND esDocenteTitular = 0 AND esEstudianteActivo = 0) THROW 58499, 'TEST FAILED: C-DB-45 el coordinador del otro programa de la asignatura compartida no tiene ambito.', 1;
     IF @uCoordAjeno IS NOT NULL
     BEGIN
         DELETE FROM #c1a; INSERT INTO #c1a EXEC dbo.usp_consultar_audiencias_realtime_grupo @idUsuarioEjecutor = @uCoordAjeno, @idCorrelacion = @c, @idGrupo = @grupoG;

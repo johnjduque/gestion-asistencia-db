@@ -72,6 +72,8 @@ BEGIN TRANSACTION;
 BEGIN TRY
     EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_004', @p_param1 = 'Decano',
         @mensajeUsuarioResultado = @userMsg OUTPUT, @mensajeTecnicoResultado = @techMsg OUTPUT;
+    -- E2E F-02: el alta no desplaza al titular activo (FAC_003); se inactiva su rol dentro de esta transaccion revertida.
+    UPDATE dbo.Decano SET estado = 0 WHERE id = @oldDean;
     INSERT INTO #deanResult
     EXEC dbo.usp_crear_decano @idDecano = @newDean, @numeroIdentificacion = @number,
         @primerNombre = N'Decano', @segundoNombre = N'QA', @primerApellido = N'Quality',

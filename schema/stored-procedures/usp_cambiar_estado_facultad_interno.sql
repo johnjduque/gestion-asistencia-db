@@ -56,18 +56,35 @@ BEGIN
                 SET @savepointCreado = 1;
             END
 
-            -- PASO 3: persistencia y mensaje
-            UPDATE dbo.Facultad
-            SET estado = @estaActiva
-            WHERE id = @id;
+            -- PASO 3: E2E ola 2: no se inactiva una facultad con programas activos (FAC_004; la lectura con bloqueo serializa un alta de
+            --         programa simultanea). Reactivar no tiene regla.
+            IF @estaActiva = 0
+               AND EXISTS (SELECT 1 FROM dbo.Programa p WITH (UPDLOCK, HOLDLOCK) WHERE p.facultad = @id AND p.estado = 1)
+            BEGIN
+                EXEC dbo.usp_obtener_mensaje_catalogo
+                    @p_codigo = 'FAC_004',
+                    @p_param1 = @id,
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
 
-            EXEC dbo.usp_obtener_mensaje_catalogo
-                @p_codigo = 'GEN_005',
-                @p_param1 = 'EstadoFacultad',
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                SET @estadoResultado = 0;
+            END
+            ELSE
+            BEGIN
+                -- PASO 3.1: persistencia y mensaje
+                UPDATE dbo.Facultad
+                SET estado = @estaActiva
+                WHERE id = @id;
 
-            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' IdFacultad: ', @id, ' Correlacion: ', @idCorrelacionDefecto);
+                EXEC dbo.usp_obtener_mensaje_catalogo
+                    @p_codigo = 'GEN_005',
+                    @p_param1 = 'EstadoFacultad',
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+
+                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' IdFacultad: ', @id, ' Correlacion: ', @idCorrelacionDefecto);
+            END
 
             -- PASO 4: cierre de la transaccion propia
             IF @transaccionPropia = 1

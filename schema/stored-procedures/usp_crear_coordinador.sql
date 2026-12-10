@@ -165,6 +165,24 @@ BEGIN
                 @estadoResultado = @estadoResultado OUTPUT;
         END
 
+        -- PASO 2F (E2E F-03): el programa indicado ya tiene un coordinador activo distinto: PROG_009 antes de abrir la transaccion (sin escrituras
+        --          ni reversion, apto para INSERT ... EXEC). usp_crear_coordinador_interno repite la comprobacion bajo bloqueo para altas simultaneas.
+        IF @estadoResultado = 1 AND @idProgramaDefecto IS NOT NULL
+           AND EXISTS (SELECT 1 FROM dbo.Programa p
+                       INNER JOIN dbo.uv_coordinador_identidad ci ON ci.id = p.coordinador
+                       WHERE p.id = @idProgramaDefecto AND ci.estaActivoRolCoordinador = 1
+                         AND (@idPersonaExistente IS NULL OR ci.idUsuario <> @idPersonaExistente))
+        BEGIN
+            EXEC dbo.usp_obtener_mensaje_catalogo
+                @p_codigo = 'PROG_009',
+                @p_param1 = @idProgramaDefecto,
+                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+
+            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+            SET @estadoResultado = 0;
+        END
+
         -- PASO 3: apertura de transaccion (o savepoint) y delegacion de persona + rol Coordinador al nucleo usp_crear_coordinador_interno (DEC-065 (5))
         IF @estadoResultado = 1
         BEGIN

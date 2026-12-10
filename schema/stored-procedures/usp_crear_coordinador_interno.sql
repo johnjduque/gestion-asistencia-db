@@ -43,6 +43,7 @@ AS
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @idUsuarioCreado      UNIQUEIDENTIFIER;
     DECLARE @idTipoIdCC           UNIQUEIDENTIFIER;
+    DECLARE @idCoordinadorActual  UNIQUEIDENTIFIER;
 BEGIN
     SET NOCOUNT ON;
 
@@ -114,18 +115,40 @@ BEGIN
 
             IF @idPrograma IS NOT NULL
             BEGIN
-                UPDATE dbo.Programa
-                SET coordinador = @idCoordinador
-                WHERE id = @idPrograma;
+                -- E2E F-03: el programa ya tiene un coordinador activo distinto: el alta no lo desplaza (PROG_009; el cambio de coordinador es la
+                -- edicion del programa). El bloqueo serializa dos altas simultaneas sobre el mismo programa. Quien llama revierte la persona y el rol.
+                SELECT TOP 1 @idCoordinadorActual = p.coordinador FROM dbo.Programa p WITH (UPDLOCK, HOLDLOCK) WHERE p.id = @idPrograma;
+
+                IF @idCoordinadorActual IS NOT NULL AND @idCoordinadorActual <> @idCoordinador
+                   AND EXISTS (SELECT 1 FROM dbo.uv_coordinador_identidad ci WHERE ci.id = @idCoordinadorActual AND ci.estaActivoRolCoordinador = 1)
+                BEGIN
+                    EXEC dbo.usp_obtener_mensaje_catalogo
+                        @p_codigo = 'PROG_009',
+                        @p_param1 = @idPrograma,
+                        @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                        @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+
+                    SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                    SET @estadoResultado = 0;
+                END
+                ELSE
+                BEGIN
+                    UPDATE dbo.Programa
+                    SET coordinador = @idCoordinador
+                    WHERE id = @idPrograma;
+                END
             END
 
-            EXEC dbo.usp_obtener_mensaje_catalogo
-                @p_codigo = 'GEN_004',
-                @p_param1 = 'Coordinador',
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+            IF @estadoResultado = 1
+            BEGIN
+                EXEC dbo.usp_obtener_mensaje_catalogo
+                    @p_codigo = 'GEN_004',
+                    @p_param1 = 'Coordinador',
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
 
-            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+            END
         END
     END TRY
     BEGIN CATCH

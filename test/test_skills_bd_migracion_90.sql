@@ -98,6 +98,36 @@ GO
 -- PAG-SERVIDOR lote 6: schema/ tambien incluye la 111; se aplica encima de la 110.
 :r $(MIGDIR)/111_pag_servidor_lote6_up.sql
 GO
+-- E2E P1: schema/ tambien incluye la 112 (integridad de administracion y decanatura) y la 113 (alternar plan); se aplican encima de la 111.
+:r $(MIGDIR)/112_p1_e2e_integridad_up.sql
+GO
+:r $(MIGDIR)/113_p1_alternar_estado_plan_up.sql
+GO
+-- E2E P2: schema/ tambien incluye las 116 a 119 (sesiones, tomas, reclamos, revisiones y resumen); se aplican encima de la 111.
+:r $(MIGDIR)/116_e2e_p2_sesiones_tomas_up.sql
+GO
+:r $(MIGDIR)/117_e2e_p2_reclamos_up.sql
+GO
+:r $(MIGDIR)/118_e2e_p2_revisiones_cancelacion_up.sql
+GO
+:r $(MIGDIR)/119_e2e_p2_resumen_festivo_up.sql
+GO
+-- E2E P3: schema/ tambien incluye la 120 a la 123; se aplican encima de la 111.
+:r $(MIGDIR)/120_e2e_p3_ambito_coordinador_retiro_up.sql
+GO
+:r $(MIGDIR)/121_e2e_p3_indicadores_nombres_aviso_up.sql
+GO
+:r $(MIGDIR)/122_e2e_p3_auditoria_periodos_censo_up.sql
+GO
+:r $(MIGDIR)/123_e2e_p3_facultades_decano_up.sql
+GO
+-- P4 (identidad): schema/ tambien incluye la 124, la 125 y la 126; se aplican encima de la 111.
+:r $(MIGDIR)/124_ident_reenvio_espera_up.sql
+GO
+:r $(MIGDIR)/125_ident_token_idempotente_up.sql
+GO
+:r $(MIGDIR)/126_ident_tipos_aviso_parametros_up.sql
+GO
 -- Decision 10B parte 1: schema/ tambien incluye la 128 y la 129 (sin ISNULL, COALESCE ni IIF); se aplican encima de la 111.
 :r $(MIGDIR)/128_sin_isnull_funciones_vistas_up.sql
 GO
@@ -123,6 +153,36 @@ GO
 :r $(MIGDIR)/129_sin_isnull_procedimientos_down.sql
 GO
 :r $(MIGDIR)/128_sin_isnull_funciones_vistas_down.sql
+GO
+-- P4 (identidad): primero la 126, la 125 y la 124 (sus objetos leen vistas que borra el down de la 90).
+:r $(MIGDIR)/126_ident_tipos_aviso_parametros_down.sql
+GO
+:r $(MIGDIR)/125_ident_token_idempotente_down.sql
+GO
+:r $(MIGDIR)/124_ident_reenvio_espera_down.sql
+GO
+-- E2E P3: primero la 123, la 122, la 121 y la 120.
+:r $(MIGDIR)/123_e2e_p3_facultades_decano_down.sql
+GO
+:r $(MIGDIR)/122_e2e_p3_auditoria_periodos_censo_down.sql
+GO
+:r $(MIGDIR)/121_e2e_p3_indicadores_nombres_aviso_down.sql
+GO
+:r $(MIGDIR)/120_e2e_p3_ambito_coordinador_retiro_down.sql
+GO
+-- E2E P2: primero las 119 a 116.
+:r $(MIGDIR)/119_e2e_p2_resumen_festivo_down.sql
+GO
+:r $(MIGDIR)/118_e2e_p2_revisiones_cancelacion_down.sql
+GO
+:r $(MIGDIR)/117_e2e_p2_reclamos_down.sql
+GO
+:r $(MIGDIR)/116_e2e_p2_sesiones_tomas_down.sql
+GO
+-- E2E P1: primero la 113 y la 112.
+:r $(MIGDIR)/113_p1_alternar_estado_plan_down.sql
+GO
+:r $(MIGDIR)/112_p1_e2e_integridad_down.sql
 GO
 -- PAG-SERVIDOR lote 6: primero la 111.
 :r $(MIGDIR)/111_pag_servidor_lote6_down.sql
@@ -244,6 +304,36 @@ GO
 GO
 -- PAG-SERVIDOR lote 6: schema/ tambien incluye la 111; se aplica encima de la 110.
 :r $(MIGDIR)/111_pag_servidor_lote6_up.sql
+GO
+-- E2E P1: schema/ tambien incluye la 112 (integridad de administracion y decanatura) y la 113 (alternar plan); se aplican encima de la 111.
+:r $(MIGDIR)/112_p1_e2e_integridad_up.sql
+GO
+:r $(MIGDIR)/113_p1_alternar_estado_plan_up.sql
+GO
+-- E2E P2: schema/ tambien incluye las 116 a 119 (sesiones, tomas, reclamos, revisiones y resumen); se aplican encima de la 111.
+:r $(MIGDIR)/116_e2e_p2_sesiones_tomas_up.sql
+GO
+:r $(MIGDIR)/117_e2e_p2_reclamos_up.sql
+GO
+:r $(MIGDIR)/118_e2e_p2_revisiones_cancelacion_up.sql
+GO
+:r $(MIGDIR)/119_e2e_p2_resumen_festivo_up.sql
+GO
+-- E2E P3: schema/ tambien incluye la 120 a la 123; se aplican encima de la 111.
+:r $(MIGDIR)/120_e2e_p3_ambito_coordinador_retiro_up.sql
+GO
+:r $(MIGDIR)/121_e2e_p3_indicadores_nombres_aviso_up.sql
+GO
+:r $(MIGDIR)/122_e2e_p3_auditoria_periodos_censo_up.sql
+GO
+:r $(MIGDIR)/123_e2e_p3_facultades_decano_up.sql
+GO
+-- P4 (identidad): schema/ tambien incluye la 124, la 125 y la 126; se aplican encima de la 111.
+:r $(MIGDIR)/124_ident_reenvio_espera_up.sql
+GO
+:r $(MIGDIR)/125_ident_token_idempotente_up.sql
+GO
+:r $(MIGDIR)/126_ident_tipos_aviso_parametros_up.sql
 GO
 -- Decision 10B parte 1: schema/ tambien incluye la 128 y la 129 (sin ISNULL, COALESCE ni IIF); se aplican encima de la 111.
 :r $(MIGDIR)/128_sin_isnull_funciones_vistas_up.sql

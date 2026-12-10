@@ -1,4 +1,6 @@
-﻿# DocumentaciÃ³n Entregable: 6_Entregable
+﻿> Histórico (2026-12-10). Vigente: `AsistenciasUCO-Infra/docs/user-stories/HU-CATALOG.md` (catálogo vigente de historias de usuario)
+
+# DocumentaciÃ³n Entregable: 6_Entregable
 
 ## Hoja: Hoja1
 

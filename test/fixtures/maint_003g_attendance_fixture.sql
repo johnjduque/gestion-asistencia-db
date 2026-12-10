@@ -40,7 +40,9 @@ DECLARE @sessionStartUtc DATETIME2 = IIF(DATEADD(MINUTE, -30, SYSUTCDATETIME()) 
 DECLARE @sessionEndUtc DATETIME2 = IIF(DATEADD(HOUR, 2, SYSUTCDATETIME()) > @finDiaLocalUtc, @finDiaLocalUtc, DATEADD(HOUR, 2, SYSUTCDATETIME()));
 -- E2E H-02: usp_crear_sesion_v2 solo admite sesiones que aun no empiezan (SES_029). La fixture la crea en un dia lejano (05:00 local, sin
 -- clases) y despues, como dueno de la tabla, mueve la sesion a la ventana abierta de arriba reafirmando la marca UTC_V2 en el mismo UPDATE.
-DECLARE @createStartUtc DATETIME2 = CAST(DATEADD(HOUR, 5, CAST(CAST(DATEADD(DAY, 400, SYSUTCDATETIME()) AS DATE) AS DATETIME2))
+-- E2E P2 (F-06, V2B-133): la ventana de clases es 06:00-22:00 y el periodo del grupo debe cubrir la fecha: la sesion se crea a las 08:00 locales
+-- y la fixture, como duena de la tabla, amplia el periodo del grupo elegido (la base es desechable).
+DECLARE @createStartUtc DATETIME2 = CAST(DATEADD(HOUR, 8, CAST(CAST(DATEADD(DAY, 400, SYSUTCDATETIME()) AS DATE) AS DATETIME2))
     AT TIME ZONE @zonaFixture AT TIME ZONE 'UTC' AS DATETIME2);
 DECLARE @createEndUtc DATETIME2 = DATEADD(HOUR, 1, @createStartUtc);
 DECLARE @result TABLE (
@@ -126,6 +128,9 @@ ORDER BY g.id;
 
 IF @group IS NULL OR @teacherUser IS NULL
     THROW 52201, 'MAINT-003G fixture requires one teacher-owned group with two active students.', 1;
+
+UPDATE dbo.PeriodoAcademico SET fechaFin = DATEADD(DAY, 401, CAST(SYSUTCDATETIME() AS DATE))
+WHERE id = (SELECT TOP 1 idPeriodoAcademico FROM dbo.uv_grupo WHERE id = @group) AND fechaFin < DATEADD(DAY, 401, CAST(SYSUTCDATETIME() AS DATE));
 
 INSERT INTO @result
 EXEC dbo.usp_crear_sesion_v2

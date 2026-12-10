@@ -12,7 +12,7 @@ Esta documentación especifica la arquitectura, reglas de negocio, contrato de f
    - Declaraciones con `DECLARE` ubicadas **exclusivamente en la cabecera: después del `AS` y antes del primer `BEGIN`**.
    - Inicialización de GUIDs por defecto utilizando `dbo.ufn_obtener_parametro_guid(@variable, 'GENERAL', 'GUID_DEFECTO_CORRELACION')`.
    - Limpieza de texto únicamente mediante `TRIM(@variable)`.
-   - **PROHIBIDO EL USO DE `ISNULL` O `COALESCE`**.
+   - **PROHIBIDO EL USO DE `ISNULL`, `COALESCE` E `IIF`**, en todo caso y también en agregaciones (decisión 2026-12-10, tema 10B; el código existente se está migrando).
    - Variables locales de respuesta inicializadas internamente:
      ```sql
      DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
@@ -548,6 +548,8 @@ Migración `58_hu074_estado_asignatura_reglas_up|down.sql`. Work item: `docs/wor
 
 Los grupos existentes no cambian al inactivar. El modelo no tiene baja lógica de `Grupo`: cuentan todos los grupos del período vigente o futuro.
 
+> Nota (2026-12-10): en los addendums SKILLS-BD de abajo, «`IIF` en lugar de `ISNULL`/`COALESCE`» describe la corrección de su fecha. La decisión del equipo del 2026-12-10 (tema 10B) prohíbe también `IIF`, `ISNULL` y `COALESCE` en todo caso; el código existente se está migrando en un paquete aparte.
+
 ## Addendum SKILLS-BD lote 3 (2026-11-25): parámetros, usuarios e identidad
 
 Misma firma, mismo resultset y mismos códigos; prueba `test/test_skills_lote3_caracterizacion.sql` más las de dominio de cada SP.
@@ -575,7 +577,7 @@ Misma firma, mismo resultset y mismos códigos; prueba `test/test_skills_lote4_c
 | `usp_consultar_programas_academicos` | `DECLARE` en la cabecera (antes, dentro del `BEGIN`); comentario del `CATCH` de lectura |
 | `usp_consultar_programas_creditos_facultad_paginado` | Vínculos asignatura-plan por `uv_asignatura_plan_estudio` (antes, la tabla puente más `uv_asignatura`; mismas filas porque todas las FK del camino son `NOT NULL`); `PASO n` y comentario del `CATCH` de lectura |
 
-Los `ISNULL` que quedan en estas consultas son sobre agregaciones (`MAX`, `COUNT`, `SUM`), permitidos por la skill.
+Los `ISNULL` que quedan en estas consultas son sobre agregaciones (`MAX`, `COUNT`, `SUM`); estaban permitidos por la skill y desde la decisión del 2026-12-10 (tema 10B) están prohibidos: se migran en un paquete aparte.
 
 ## Addendum SKILLS-BD lote 5 (2026-11-26): docentes y grupos
 
@@ -611,7 +613,7 @@ Misma firma, mismo resultset y mismos códigos; prueba `test/test_skills_lote6_c
 | `usp_consultar_asignaturas_coordinador_paginado`, `usp_consultar_planes_estudio_programa_paginado` | `DECLARE` en la cabecera, `PASO n`, `IF` con `BEGIN/END` y `TRY/CATCH` de lectura |
 | `usp_buscar_asignaturas_paginado`, `usp_consultar_componentes_formacion` | Comentario del `CATCH` de lectura (y `PASO n` en el primero) |
 
-Los `ISNULL`/`COALESCE` que quedan en este grupo son sobre agregaciones (`MAX`, `SUM`), permitidos por la skill.
+Los `ISNULL`/`COALESCE` que quedan en este grupo son sobre agregaciones (`MAX`, `SUM`); estaban permitidos por la skill y desde la decisión del 2026-12-10 (tema 10B) están prohibidos: se migran en un paquete aparte.
 
 ## Addendum SKILLS-BD lote 7 (2026-11-26): estudiantes y matrícula en grupo
 
@@ -629,7 +631,7 @@ Misma firma, mismo resultset y mismos códigos; prueba `test/test_skills_lote7_c
 | `usp_consultar_horas_programadas_estudiante`, `usp_consultar_plan_estudio_estudiante` | Estudiante y vínculos por `uv_estudiante_identidad` y `uv_estudiante_programa`; `TRY/CATCH` de lectura |
 | `usp_buscar_estudiantes_institucion_paginado`, `usp_consultar_bitacora_estudiante_programa`, `usp_consultar_faltas_reclamables_estudiante`, `usp_consultar_ficha_estudiante_programa`, `usp_consultar_materias_estudiante`, `usp_consultar_ventanas_matricula_por_rotar` | `DECLARE` en la cabecera, `PASO n`, `IF` con `BEGIN/END` y `TRY/CATCH` de lectura que relanza |
 
-Los `ISNULL` que quedan en `usp_consultar_horas_programadas_estudiante` son sobre agregaciones (`SUM`), permitidos por la skill.
+Los `ISNULL` que quedan en `usp_consultar_horas_programadas_estudiante` son sobre agregaciones (`SUM`); estaban permitidos por la skill y desde la decisión del 2026-12-10 (tema 10B) están prohibidos: se migran en un paquete aparte.
 
 ## Addendum SKILLS-BD lote 8 (2026-11-26): notificaciones
 
@@ -851,3 +853,16 @@ Contrato: `docs/work-items/PAG-SERVIDOR/CONTRACT.md` (lote 6). Migración `111_p
 | `dbo.usp_marcar_asistencias_toma_masivo(@idToma, @accion, @idCorrelacion, @idUsuarioEjecutor)` | NUEVO, comando: tupla canónica + `idToma`, `idSesion`, `idGrupo`, `totalRegistros`. PRESENTES: AN a quien no tiene AN ni EX; FALTANTES: SJC a quien no tiene registro. Mismas reglas que `usp_registrar_asistencias_toma` | DOCENTE titular | `GEN_002`, `SEC_*`, `TOM_001`, `SES_007..010`, `TOM_010`, `SYS_001` |
 | `dbo.usp_consultar_resumen_tomas_sesion_paginado(@idUsuarioEjecutor, @idCorrelacion, @idSesion, @busqueda, @numeroPagina, @tamanoPagina)` | NUEVO, READ_QUERY_RESULTSET paginado. Las columnas de `usp_consultar_resumen_tomas_sesion` (sin NULL: un estudiante sin asistencia en la sesión trae 0 minutos clasificados, toda la sesión sin registro y `NO_DISPONIBLE`), `estadosTomasJson` y `totalRegistros`. Orden: nombre, id | DOCENTE titular de la sesión | `GEN_002`, `SEC_001`, `SEC_002`, `PAG_001` (THROW 51000) |
 | `dbo.usp_consultar_registros_sesion_paginado(@idUsuarioEjecutor, @idCorrelacion, @idSesion, @busqueda, @numeroPagina, @tamanoPagina)` | NUEVO, READ_QUERY_RESULTSET paginado. `idEstudiante`, `documento`, `nombreCompleto`, `codigoRazonCausa` (último detalle de la sesión) y `totalRegistros`. Búsqueda por nombre o documento. Orden: nombre, id | DOCENTE titular de la sesión | `GEN_002`, `SEC_001`, `SEC_002`, `PAG_001` (THROW 51000) |
+
+## Addendum E2E P3 (2026-12-10): auditoría única, periodos con cierre, censo del coordinador, indicadores de facultades y decano
+
+Migraciones `122_e2e_p3_auditoria_periodos_censo_up|down.sql` y `123_e2e_p3_facultades_decano_up|down.sql`. Permisos: `schema/security/rol_asistencias_runtime_e2e_p3.sql`. Pruebas: `test/test_e2e_p3.sql` (`E2EP3_06..09`) y `test/test_culm001_c_revisiones.sql` (N10).
+
+| Objeto | Qué entrega | Ámbito | Códigos |
+|---|---|---|---|
+| `dbo.usp_decidir_revision_cancelacion`, `dbo.usp_resolver_revision_cancelacion` | N10: ya no insertan en `AuditoriaEvento`; la auditoría la registra el controlador con `@AuditableOperation` (patrón de las demás operaciones auditadas), antes quedaba doble. `usp_ejecutar_cierre_masivo_periodo` conserva su evento porque el historial de cierres lee su metadato `procesados` y lo escribe también el job (actor SYSTEM); el controlador del cierre masivo pierde la anotación | sin cambio | sin cambio |
+| `dbo.uv_periodo_academico` | F-23: columna final `cierreEjecutado` (BIT): 1 si el cierre masivo del periodo ya corrió (`PeriodoAcademico.fechaCierreUtc`). El estado por fechas no cambia | sin cambio | sin cambio |
+| `dbo.usp_consultar_directorio_estudiantes_paginado(…, @busqueda)` | V2B-229: parámetro opcional al final; busca por nombre (sin tildes), correo o número de documento (parcial) dentro del ámbito del ejecutor; los filtros exactos `@nombre`, `@correo` y `@numeroIdentificacion` siguen igual | ADMINISTRADOR, COORDINADOR, DOCENTE | sin cambio |
+| `dbo.usp_consultar_indicadores_facultades(@idUsuario, @idCorrelacion)` | NUEVO, READ_QUERY_RESULTSET de una fila: `total`, `activas`, `inactivas`, `conDecano` sobre `uv_facultad` (sin los totales por fila de `uv_facultad_resumen`) | ADMINISTRADOR | PAG_001, SEC_001 |
+| `dbo.usp_consultar_kpis_decano` | N9: personas, sesiones, faltas y cancelados se ligan a la facultad por los programas del grupo (como el aforo) y no por `EstudiantePrograma` | DECANO | sin cambio |
+| `dbo.usp_consultar_destinatarios_festivos_aplicados(@idUsuarioEjecutor, @idCorrelacion)` | NUEVO (F-09), READ_QUERY_RESULTSET sin paginar. Una fila por (persona, sesión cancelada por festivo en la llamada de recarga identificada por la correlación): `rolDestinatario`, `idUsuario`, `nombreCompleto`, `correo`, `idSesion`, `idGrupo`, `nombreAsignatura`, `nombreGrupo`, `nombreDocente`, `fechaHoraInicio`, `fechaHoraFin`, `motivoCancelacion`. Estudiantes con matrícula activa y docente titular, de grupos de la institución del administrador | ADMINISTRADOR | GEN_002, SEC_001 |

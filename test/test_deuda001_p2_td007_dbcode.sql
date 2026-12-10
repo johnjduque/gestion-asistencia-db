@@ -205,7 +205,8 @@ GO
 -- XACT_ABORT ON no puede leerse con INSERT ... EXEC (error 3930 al devolver la tupla dentro de la transaccion condenada).
 DECLARE @fac3 UNIQUEIDENTIFIER, @inst3 UNIQUEIDENTIFIER, @dec3 UNIQUEIDENTIFIER, @c3 UNIQUEIDENTIFIER = NEWID();
 SELECT TOP 1 @fac3 = f.id, @inst3 = f.institucion FROM dbo.Facultad f ORDER BY f.id;
-SELECT TOP 1 @dec3 = d.id FROM dbo.uv_decano_identidad d ORDER BY d.id;
+-- E2E F-01: el decano de la facultad repetida (no se le ofrece otra facultad, que respondería FAC_002 antes del INSERT).
+SELECT @dec3 = f.decano FROM dbo.Facultad f WHERE f.id = @fac3;
 IF @fac3 IS NULL OR @dec3 IS NULL
     THROW 57945, 'TEST FAILED: DEUDA001_P2_TD007_03 fixture: faltan una facultad y un decano.', 1;
 DECLARE @mu3 NVARCHAR(4000), @mt3 NVARCHAR(4000), @ok3 BIT;

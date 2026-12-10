@@ -23,6 +23,7 @@ AS
     DECLARE @idUsuarioEjecutorDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idUsuarioEjecutor, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @idInstitucion            UNIQUEIDENTIFIER;
     DECLARE @periodoBloqueado         UNIQUEIDENTIFIER;
+    DECLARE @nombrePeriodoRechazo     NVARCHAR(500);
 
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
@@ -91,6 +92,8 @@ BEGIN
             SET @codigoRechazo =
                 CASE
                     WHEN @periodoBloqueado IS NULL THEN 'PER_001'
+                    -- E2E F-04: un periodo cerrado no se elimina: borrarlo hacia desaparecer su reporte del historial de cierres.
+                    WHEN EXISTS (SELECT 1 FROM dbo.uv_periodo_academico_fechas pa WHERE pa.id = @idPeriodoDefecto AND pa.fechaCierreUtc IS NOT NULL) THEN 'PER_008'
                     WHEN EXISTS (SELECT 1 FROM dbo.Grupo g WITH (UPDLOCK, HOLDLOCK) WHERE g.periodoAcademico = @idPeriodoDefecto) THEN 'PER_004'
                     -- BD-2: un receso que ya cancelo sesiones nunca se borra (defensa; sin grupos no deberia existir ninguna)
                     WHEN EXISTS (SELECT 1 FROM dbo.uv_sesion_cancelacion sc
@@ -100,8 +103,10 @@ BEGIN
 
             IF @codigoRechazo IS NOT NULL
             BEGIN
+                SET @nombrePeriodoRechazo = CASE WHEN @codigoRechazo = 'PER_008' THEN (SELECT TOP 1 pa.nombre FROM dbo.uv_periodo_academico_fechas pa WHERE pa.id = @idPeriodoDefecto) END;
                 EXEC dbo.usp_obtener_mensaje_catalogo
                     @p_codigo = @codigoRechazo,
+                    @p_param1 = @nombrePeriodoRechazo,
                     @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                     @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
                 SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);

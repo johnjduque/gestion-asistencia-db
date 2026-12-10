@@ -216,6 +216,8 @@ BEGIN TRY
     -- ----------------------------------------------------------------------------------------------------------
     -- S06: resumen paginado (segunda toma sin registros: estado null en el JSON)
     -- ----------------------------------------------------------------------------------------------------------
+    -- E2E P2 (V2B-112, migracion 116): una toma recien abierta no se cierra para abrir otra (TOM_013); la prueba da por transcurrido el tiempo minimo.
+    UPDATE dbo.TomaAsistencia SET fechaAperturaUtc = DATEADD(MINUTE, -5, fechaAperturaUtc) WHERE id = @t1;
     INSERT INTO #p6A EXEC dbo.usp_abrir_toma_asistencia @idSesion = @s, @codigoModo = N'MANUAL', @idCorrelacion = @corr, @idUsuarioEjecutor = @uD;
     SET @t2 = (SELECT idToma FROM #p6A WHERE estado = 1);
     TRUNCATE TABLE #p6A;

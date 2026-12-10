@@ -25,9 +25,13 @@ Guía operativa del repositorio de base de datos para Claude Code y asistentes d
 # Detener el contenedor
 .\run_local_env.ps1 -Down
 
-# Detener y limpiar volúmenes de datos (reinicio limpio desde cero)
+# CUIDADO: -Clean ejecuta `docker compose down -v` (borra volúmenes). No correrlo contra el laboratorio oficial.
 .\run_local_env.ps1 -Clean
 ```
+
+> **Contenedor oficial:** el laboratorio se levanta con `AsistenciasUCO-Infra\infra.ps1 stack up <escenario>` (volumen `asis-datos-mssql`; guía `AsistenciasUCO-Infra/docs/runbooks/PRUEBAS_LOCALES.md`). `run_local_env.ps1` y `docker-compose.dev.yml` son del flujo anterior y usan otro volumen (`sql_server_asistencias_data`).
+>
+> **Desplegar:** BD nueva, `deploy_schema.ps1`. BD con datos, `scripts/migrar.ps1 -Modo Estado` → `Detectar` → `Baseline -SoloDetectadas` → `Aplicar` (las migraciones van antes de `deploy_schema`; ver `docs/runbooks/ACTUALIZAR_BD_LOCAL_EXISTENTE.md`).
 
 ### Ejecución Manual de Scripts
 ```powershell
@@ -74,6 +78,9 @@ Antes de sugerir o modificar código SQL, consulta los documentos de referencia:
 | **Parámetros Globales** | [docs/catalogos/catalogo-parametros.md](docs/catalogos/catalogo-parametros.md) |
 | **Mapeo con Endpoints de API** | [docs/arquitectura/especificacion_sp_endpoints.md](docs/arquitectura/especificacion_sp_endpoints.md) |
 | **Diagrama de Entidad-Relación** | [docs/modelos/ModeloEntidadRelacion.md](docs/modelos/ModeloEntidadRelacion.md) |
+| **Excepciones a las skills de BD** | [docs/arquitectura/excepciones-skills-bd.md](docs/arquitectura/excepciones-skills-bd.md) |
+
+> **Antes de modificar la BD, lea las skills de `.agents/skills/` que aplican y `excepciones-skills-bd.md`** (regla 28A de AGENTS.md).
 
 ---
 
@@ -83,9 +90,10 @@ Antes de sugerir o modificar código SQL, consulta los documentos de referencia:
   - `usp_<nombre>_interno`: Atómico, realiza la mutación en la tabla, recibe parámetros validados.
   - `usp_<nombre>`: Orquestador o fachada pública, valida permisos, inicia transacción y captura excepciones.
 - **Transacciones Seguras:**
-  - Siempre incluir `SET XACT_ABORT ON;` al inicio de procedimientos mutacionales.
-  - Bloque `BEGIN TRY ... BEGIN TRANSACTION ... COMMIT ... END TRY BEGIN CATCH IF XACT_STATE() <> 0 ROLLBACK; ... THROW; END CATCH`.
+  - `SET XACT_ABORT ON;` siempre, también con savepoint. Excepciones reales: `usp_crear_decano`, `usp_crear_coordinador`, `usp_registrar_o_actualizar_plan_estudio` y la fachada de `usp_reservar_notificaciones_salientes` (E5).
+  - ROLLBACK del CATCH, plantilla oficial de AGENTS.md §1.3 con dos variantes: transacción propia (`IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;`) o savepoint con `@transaccionPropia` (`IF @@TRANCOUNT > 0 AND @transaccionPropia = 1 ROLLBACK TRANSACTION;`).
+  - Salida: `idCorrelacion, mensajeUsuarioResultado, mensajeTecnicoResultado, estadoResultado`; los rechazos de negocio también pueden salir como `THROW 51000` con `DBCODE=<código>`.
 - **Mensajes:**
   - Usar siempre códigos y textos canónicos de [docs/catalogos/catalogo-mensajes.md](docs/catalogos/catalogo-mensajes.md).
 - **Pruebas:**
-  - Todo cambio debe reflejarse en `test_suite.sql` o suites en `test/` y verificar exit code 0 con `.\test_summary.ps1`.
+  - Todo cambio debe reflejarse en `test_suite.sql` o suites en `test/` y verificar exit code 0 (`DB GATE PASS`) con `.\test_summary.ps1`; `test_suite.sql` solo no basta.

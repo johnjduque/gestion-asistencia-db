@@ -1,3 +1,5 @@
+> Histórico (2026-12-10). Vigente: [transaccion-procedimiento.md](../arquitectura/transaccion-procedimiento.md)
+
 Actúa como Arquitecto de Base de Datos Senior experto en T-SQL, Diseño Orientado al Dominio (DDD) y Análisis de Requerimientos.
 
 Tu tarea es auditar, refactorizar y documentar los procedimientos almacenados que generaste recientemente, asegurando que cumplan con el paradigma de "Transacciones Reactivas" y que estén 100% alineados con la documentación oficial del proyecto.

@@ -12,7 +12,7 @@ generated-by: scripts/generar-catalogo-mensajes.ps1
 
 Uso en SP: `EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = '<CODIGO>', @p_param1 = ...`. Los marcadores `{}` / `{0}` se reemplazan con los parámetros. El mensaje técnico se entrega como `DBCODE=<CODIGO>|<texto>` (ver `docs/contracts/DB_BASELINE_CONTRACT.md`).
 
-Total de códigos: **559**.
+Total de códigos: **589**.
 
 ## ACC
 
@@ -77,7 +77,7 @@ Total de códigos: **559**.
 | `AQR_003` | BUSINESS_ERROR | BAJO | Esta toma es manual; no admite código QR. | Toma [{}] con usaCodigoQr = 0. | `35_mensajes_toma_asistencia_qr.sql` |
 | `AQR_004` | BUSINESS_ERROR | BAJO | No estás matriculado en el grupo de esta clase. | Estudiante [{}] sin matrícula A en grupo [{}]. | `35_mensajes_toma_asistencia_qr.sql` |
 | `AQR_005` | BUSINESS_ERROR | BAJO | La toma de asistencia ya se cerró. | Toma/token [{}] cerrado o expirado. | `35_mensajes_toma_asistencia_qr.sql` |
-| `AQR_006` | TECHNICAL_ERROR | BAJO | No fue posible generar el código. Intenta de nuevo. | PIN [{}] repetido entre activos/anteriores vigentes; reintentar. | `35_mensajes_toma_asistencia_qr.sql` |
+| `AQR_006` | BUSINESS_ERROR | BAJO | No fue posible generar el código. Intenta de nuevo. | PIN [{}] repetido entre activos/anteriores vigentes; reintentar. | `35_mensajes_toma_asistencia_qr.sql` |
 | `AQR_007` | VALIDATION_ERROR | BAJO | Escanea el código QR o digita el PIN. | Se requiere exactamente uno de @tokenHash o @pin. | `35_mensajes_toma_asistencia_qr.sql` |
 | `AQR_008` | SUCCESS | BAJO | Tu asistencia a esta toma ya estaba registrada. | Detalle existente para estudiante [{}] toma [{}]; sin cambios. | `35_mensajes_toma_asistencia_qr.sql` |
 | `AQR_009` | SUCCESS | BAJO | ¡Listo! Tu asistencia quedó registrada. | Asistencia AN por token: estudiante [{}] toma [{}]. | `35_mensajes_toma_asistencia_qr.sql` |
@@ -94,6 +94,8 @@ Total de códigos: **559**.
 | `ARC_002` | BUSINESS_ERROR | ALTO | No fue posible registrar el soporte. | Registro de soporte rechazado: el identificador ya existe con otro propietario o con metadata distinta. | `15_lb004d_archivo_soporte.sql` |
 | `ARC_003` | BUSINESS_ERROR | MEDIO | Los datos del soporte no son válidos. | Metadata de soporte invalida: identificador, nombre, tipo de contenido, tamano o checksum fuera de contrato. | `15_lb004d_archivo_soporte.sql` |
 | `ARC_005` | BUSINESS_ERROR | ALTO | El estudiante indicado no corresponde al usuario autenticado. | El idEstudiante no pertenece al idUsuarioEjecutor. | `15_lb004d_archivo_soporte.sql` |
+| `ARC_007` | BUSINESS_ERROR | MEDIO | El soporte no se puede depurar: está adjuntado a una solicitud o aún no venció el plazo. | TD-CULM001-D-04: el soporte no es elegible para depuracion (estado distinto de borrador o fechaRegistroUtc posterior a la referencia menos ARCHIVO/DIAS_DEPURACION_BORRADOR dias); sin cambios. | `89_deuda001_p1_soportes_depuracion.sql` |
+| `ARC_008` | BUSINESS_ERROR | MEDIO | El soporte no se puede marcar como borrado: no está huérfano. | TD-130: el soporte no esta en estado huerfano (ARCHIVO/ESTADO_HUERFANO); no se registra el borrado del objeto; sin cambios. | `91_deuda002_c_td130_mensajes.sql` |
 
 ## ARE
 
@@ -142,6 +144,20 @@ Total de códigos: **559**.
 |---|---|---|---|---|---|
 | `CAL_001` | VALIDATION_ERROR | BAJO | El rango de fechas no es válido: indique inicio y fin, con el fin igual o posterior y máximo 31 días. | ATA D7: rango [{}] a [{}] inválido (fechas ausentes, hasta < desde o más de {} días). | `68_ata_mensajes_calendario.sql` |
 
+## CAT
+
+| Código | Tipo | Severidad | Mensaje usuario | Mensaje técnico | Seed |
+|---|---|---|---|---|---|
+| `CAT_001` | SYSTEM_ERROR | ALTO | El catálogo de tomas de asistencia no está configurado correctamente. Contacta al administrador. | Catalogo inconsistente (TD-007): falta EstadoTomaAsistencia(estaAbierta = 1) o el parametro TOMA_ASISTENCIA/MAXIMO_TOMAS_POR_SESION; usp_abrir_toma_asistencia no abre la toma. | `90_deuda001_p2_codigos_rbac.sql` |
+| `CAT_002` | SYSTEM_ERROR | ALTO | El catálogo de tomas de asistencia no está configurado correctamente. Contacta al administrador. | Catalogo inconsistente (TD-007): falta EstadoTomaAsistencia(estaAbierta = 0); usp_cerrar_toma_interno no puede cerrar la toma. | `90_deuda001_p2_codigos_rbac.sql` |
+| `CAT_003` | SYSTEM_ERROR | ALTO | El catálogo de tomas de asistencia no está configurado correctamente. Contacta al administrador. | Catalogo inconsistente (TD-007): falta EstadoTomaAsistencia(estaAbierta = 0); usp_cerrar_tomas_vencidas no puede cerrar las tomas vencidas. | `90_deuda001_p2_codigos_rbac.sql` |
+| `CAT_004` | SYSTEM_ERROR | ALTO | El catálogo de asistencia o matrícula no está configurado correctamente. Contacta al administrador. | Catalogo inconsistente (TD-007): ASISTENCIA/CODIGO_RAZON_SIN_JUSTA_CAUSA o MATRICULA/ESTADO_INSCRITA no resuelven; usp_marcar_ausentes_toma_interno no marca ausentes. | `90_deuda001_p2_codigos_rbac.sql` |
+| `CAT_005` | SYSTEM_ERROR | ALTO | El catálogo de tomas de asistencia no está configurado correctamente. Contacta al administrador. | Catalogo inconsistente (TD-007): faltan ModoTomaAsistencia(usaCodigoQr = 0) o EstadoTomaAsistencia(estaAbierta = 0); usp_sincronizar_asistencia_estudiante_interno no sincroniza. | `90_deuda001_p2_codigos_rbac.sql` |
+| `CAT_006` | SYSTEM_ERROR | ALTO | El catálogo de alertas de inasistencia no está configurado correctamente. Contacta al administrador. | Catalogo inconsistente (TD-007): faltan los estados de alerta o de revision; usp_evaluar_alertas_inasistencia_grupo no evalua el grupo. | `90_deuda001_p2_codigos_rbac.sql` |
+| `CAT_007` | SYSTEM_ERROR | ALTO | El catálogo de matrícula no está configurado correctamente. Contacta al administrador. | Catalogo inconsistente (TD-007): falta el estado de matricula cancelada por inasistencia; usp_resolver_revision_cancelacion no resuelve la revision. | `90_deuda001_p2_codigos_rbac.sql` |
+| `CAT_008` | SYSTEM_ERROR | ALTO | El catálogo de solicitudes de revisión no está configurado correctamente. Contacta al administrador. | Catalogo inconsistente (TD-007): falta el Estado A/R o la RazonCausa EX; usp_resolver_solicitud_revision_asistencia no resuelve la solicitud. | `90_deuda001_p2_codigos_rbac.sql` |
+| `CAT_009` | SYSTEM_ERROR | ALTO | Los estados de los periodos académicos no están configurados correctamente. Contacta al administrador. | Catalogo inconsistente (auditoria P2 I-3): faltan o estan inactivos los parametros PERIODO/ESTADO_PLANEACION, ESTADO_ACTIVO o ESTADO_CERRADO; la operacion se rechaza (falla cerrado) en usp_crear_grupo, usp_ejecutar_cierre_masivo_periodo, usp_previsualizar_horario_grupo y usp_toggle_estado_asignatura. | `90_deuda001_p2_codigos_rbac.sql` |
+
 ## COO
 
 | Código | Tipo | Severidad | Mensaje usuario | Mensaje técnico | Seed |
@@ -149,12 +165,14 @@ Total de códigos: **559**.
 | `COO_001` | BUSINESS_ERROR | ALTO | No se puede desactivar al coordinador mientras tenga un programa activo a cargo. Reasigne o desactive el programa primero. | Regla de negocio: el coordinador {} coordina el programa activo {}. | `04_mensaje.sql` |
 | `COO_002` | BUSINESS_ERROR | MEDIO | Coordinas varios programas: selecciona el programa que quieres consultar. | Regla S4: el coordinador tiene varios programas y no envio idPrograma. | `38_mensajes_asignatura_plan.sql` |
 | `COO_003` | BUSINESS_ERROR | ALTO | El programa indicado no pertenece a tu coordinación. | Regla de ambito: idPrograma no esta entre los programas del coordinador. | `38_mensajes_asignatura_plan.sql` |
+| `COO_004` | BUSINESS_ERROR | MEDIO | La persona ya está registrada como coordinador. | Regla TD-093: la persona ya tiene un registro de Coordinador activo (Coordinador.estado = 1); sin escrituras. | `88_td093_mensajes.sql` |
+| `COO_005` | BUSINESS_ERROR | MEDIO | La persona ya está registrada como coordinador, pero está inactiva. Actívala desde la lista de coordinadores. | Regla TD-093: la persona tiene un registro de Coordinador inactivo (Coordinador.estado = 0); el alta no lo reactiva; sin escrituras. | `88_td093_mensajes.sql` |
 
 ## CORR
 
 | Código | Tipo | Severidad | Mensaje usuario | Mensaje técnico | Seed |
 |---|---|---|---|---|---|
-| `CORR_001` | BUSINESS_ERROR | ALTO | El identificador de correlación no está presente o está vacío. | Validación fallida: idCorrelacion no está presente o no es un UUID válido. Transacción no procesable. | `04_mensaje.sql` |
+| `CORR_001` | TECHNICAL_ERROR | ALTO | El identificador de correlación no está presente o está vacío. | Validación fallida: idCorrelacion no está presente o no es un UUID válido. Transacción no procesable. | `04_mensaje.sql` |
 
 ## CTA
 
@@ -172,6 +190,7 @@ Total de códigos: **559**.
 | `DEC_002` | BUSINESS_ERROR | ALTO | No se puede desactivar al decano de una facultad con programas activos. | Regla: el decano [{}] dirige una facultad con el programa activo [{}]; no se desactiva. | `33_culm001_a_mensajes.sql` |
 | `DEC_003` | SUCCESS | BAJO | Se actualizó el estado del decano. | Actualizacion: Decano.estado del decano [{}] actualizado (regla D1 aplicada a Usuario.estado). | `33_culm001_a_mensajes.sql` |
 | `DEC_020` | BUSINESS_ERROR | MEDIO | La persona ya está registrada como decano. | Regla: la persona ya tiene un registro de Decano activo (Decano.estado = 1); sin escrituras. | `59_culm001_d9_mensajes.sql` |
+| `DEC_021` | BUSINESS_ERROR | MEDIO | La persona ya está registrada como decano, pero está inactiva. Actívala desde la lista de decanos. | Regla TD-093: la persona tiene un registro de Decano inactivo (Decano.estado = 0); el alta no lo reactiva; sin escrituras. | `88_td093_mensajes.sql` |
 
 ## DIS
 
@@ -340,6 +359,8 @@ Total de códigos: **559**.
 |---|---|---|---|---|---|
 | `FAC_001` | BUSINESS_ERROR | MEDIO | La facultad especificada no existe en el sistema. | Error de búsqueda: No se encontró la facultad en uv_facultad: {}. | `04_mensaje.sql` |
 | `FAC_002` | BUSINESS_ERROR | ALTO | El decano seleccionado ya es titular de otra facultad activa. | Regla de unicidad de titularidad: el decano {} ya es titular de otra facultad activa. | `04_mensaje.sql` |
+| `FAC_003` | BUSINESS_ERROR | ALTO | La facultad ya tiene un decano titular activo. Para cambiarlo, edita la facultad. | Regla E2E F-02: la facultad {} ya tiene un decano activo distinto del que se registra; el alta no lo desplaza (el cambio de titular es usp_actualizar_facultad); sin escrituras. | `92_p1_e2e_integridad.sql` |
+| `FAC_004` | BUSINESS_ERROR | ALTO | No se puede inactivar la facultad porque tiene programas activos. Inactiva primero sus programas. | Regla E2E P1: la facultad {} tiene al menos un Programa activo (Programa.estado = 1); no se inactiva. | `92_p1_e2e_integridad.sql` |
 
 ## FES
 
@@ -347,13 +368,13 @@ Total de códigos: **559**.
 |---|---|---|---|---|---|
 | `FES_001` | VALIDATION_ERROR | BAJO | El año de festivos no es válido. | @anio [{}] fuera de FESTIVOS/ANIO_MINIMO..ANIO_MAXIMO. | `34_mensajes_sesion_cancelada_festivos.sql` |
 | `FES_002` | VALIDATION_ERROR | MEDIO | El listado de festivos recibido no es válido. | @festivosJSON inválido: {}. | `34_mensajes_sesion_cancelada_festivos.sql` |
-| `FES_003` | VALIDATION_ERROR | MEDIO | El listado de festivos no tiene una cantidad válida de días. | Total [{}] fuera de FESTIVOS/MINIMO_POR_ANIO..MAXIMO_POR_ANIO. | `34_mensajes_sesion_cancelada_festivos.sql` |
+| `FES_003` | TECHNICAL_ERROR | MEDIO | El listado de festivos no tiene una cantidad válida de días. | Total [{}] fuera de FESTIVOS/MINIMO_POR_ANIO..MAXIMO_POR_ANIO. | `34_mensajes_sesion_cancelada_festivos.sql` |
 | `FES_004` | VALIDATION_ERROR | MEDIO | La fuente de festivos no es válida. | @fuente [{}] no está en FESTIVOS/FUENTES_VALIDAS. | `34_mensajes_sesion_cancelada_festivos.sql` |
 | `FES_005` | SUCCESS | BAJO | Se cargaron {} días festivos de {}. | Carga [{}]: insertados {}, actualizados {}, desactivados {}. | `34_mensajes_sesion_cancelada_festivos.sql` |
 | `FES_006` | VALIDATION_ERROR | BAJO | Indica el período académico o el año, no ambos. | @idPeriodoAcademico y @anio: exactamente uno. | `34_mensajes_sesion_cancelada_festivos.sql` |
 | `FES_007` | BUSINESS_ERROR | BAJO | El período académico no existe. | Periodo [{}] inexistente. | `34_mensajes_sesion_cancelada_festivos.sql` |
 | `FES_008` | SUCCESS | BAJO | Se cancelaron {} sesiones por festivo; {} sesiones con asistencia quedaron sin cambios. | Aplicación de festivos grupo/periodo [{}]. | `34_mensajes_sesion_cancelada_festivos.sql` |
-| `FES_009` | BUSINESS_ERROR | MEDIO | Algunos grupos no se pudieron actualizar con los festivos. | {} grupos con error; ver log con la correlación. | `34_mensajes_sesion_cancelada_festivos.sql` |
+| `FES_009` | TECHNICAL_ERROR | MEDIO | Algunos grupos no se pudieron actualizar con los festivos. | {} grupos con error; ver log con la correlación. | `34_mensajes_sesion_cancelada_festivos.sql` |
 | `FES_010` | TECHNICAL_ERROR | ALTO | No fue posible obtener los festivos del año; se usó el cálculo local. | Proveedores [{}] fallaron; respaldo CALCULO_LOCAL. | `34_mensajes_sesion_cancelada_festivos.sql` |
 
 ## GEN
@@ -419,7 +440,7 @@ Total de códigos: **559**.
 | Código | Tipo | Severidad | Mensaje usuario | Mensaje técnico | Seed |
 |---|---|---|---|---|---|
 | `KPI_001` | BUSINESS_ERROR | ALTO | No tiene un programa académico a su cargo para consultar estos indicadores. | Ámbito: el ejecutor {} no coordina ningún programa en uv_programa. | `18_mensajes_kpis_coordinador.sql` |
-| `KPI_002` | BUSINESS_ERROR | CRITICO | No fue posible calcular los indicadores porque falta la configuración de umbrales de asistencia. | Falta el parámetro ASISTENCIA/UMBRAL_ALERTA_ADVERTENCIA o ASISTENCIA/UMBRAL_ALERTA_PERDIDA en CatalogoParametro. | `18_mensajes_kpis_coordinador.sql` |
+| `KPI_002` | TECHNICAL_ERROR | CRITICO | No fue posible calcular los indicadores porque falta la configuración de umbrales de asistencia. | Falta el parámetro ASISTENCIA/UMBRAL_ALERTA_ADVERTENCIA o ASISTENCIA/UMBRAL_ALERTA_PERDIDA en CatalogoParametro. | `18_mensajes_kpis_coordinador.sql` |
 | `KPI_003` | BUSINESS_ERROR | ALTO | No tiene una facultad a su cargo para consultar estos indicadores. | Ámbito: el ejecutor {} no es decano de ninguna facultad en uv_facultad. | `19_mensajes_kpis_decano.sql` |
 | `KPI_004` | BUSINESS_ERROR | ALTO | No tiene una institución a su cargo para consultar estos indicadores. | Ámbito: el ejecutor {} no es administrador de ninguna institución en uv_administrador. | `20_mensajes_kpis_admin.sql` |
 
@@ -504,6 +525,7 @@ Total de códigos: **559**.
 | `PER_010` | BUSINESS_ERROR | ALTO | El período académico {} no está vigente: ya terminó, está cerrado o no es de tu institución. | Periodo {} inexistente, de otra institucion, cerrado o terminado. | `04_mensaje.sql` |
 | `PER_011` | BUSINESS_ERROR | MEDIO | El período debe durar {} semanas: la fecha de fin debe ser {}. | Duracion de periodo invalida: se exigen {} semanas; fecha de fin calculada {}. | `04_mensaje.sql` |
 | `PER_012` | BUSINESS_ERROR | MEDIO | Las fechas del período se cruzan con el período {}; los períodos de la institución no pueden solaparse. | Regla: las fechas se solapan con dbo.PeriodoAcademico [{}] de la misma institucion (inicio <= fin existente y fin >= inicio existente); sin escrituras. | `73_p3_revision_final_mensajes.sql` |
+| `PER_013` | BUSINESS_ERROR | MEDIO | Las fechas del período deben estar entre los años {} y {}. | Regla E2E P1: el anio de fechaInicio o fechaFin del periodo esta fuera de [PERIODO/ANIO_MINIMO, PERIODO/ANIO_MAXIMO] ({}..{}); no se escribe nada. | `92_p1_e2e_integridad.sql` |
 
 ## PLA
 
@@ -550,6 +572,7 @@ Total de códigos: **559**.
 | `PROG_006` | BUSINESS_ERROR | MEDIO | La modalidad o la jornada indicada no existe o está inactiva. | Error de búsqueda: modalidad/jornada {} inexistente o inactiva. | `17_mensajes_programa_academico.sql` |
 | `PROG_007` | BUSINESS_ERROR | ALTO | No se puede desactivar el programa porque tiene grupos activos en el período vigente. | Regla D4: el programa {} tiene grupos habilitados en uv_grupo_programa. | `17_mensajes_programa_academico.sql` |
 | `PROG_008` | BUSINESS_ERROR | ALTO | No se puede activar el programa porque su facultad está inactiva. | Regla de jerarquía: la facultad del programa {} está inactiva. | `17_mensajes_programa_academico.sql` |
+| `PROG_009` | BUSINESS_ERROR | ALTO | El programa ya tiene un coordinador activo. Para cambiarlo, edita el programa. | Regla E2E F-03: el programa {} ya tiene un coordinador activo distinto del que se registra; el alta no lo desplaza (el cambio de coordinador es usp_actualizar_programa_academico); sin escrituras. | `92_p1_e2e_integridad.sql` |
 
 ## RC
 
@@ -626,6 +649,9 @@ Total de códigos: **559**.
 | `REV_027` | BUSINESS_ERROR | MEDIO | Ya existe un reclamo para esta toma. | Regla: la toma [{}] ya tiene la solicitud de revision no retirada [{}]; sin escrituras. | `61_puntos_control_mensajes.sql` |
 | `REV_028` | VALIDATION_ERROR | BAJO | El resultado de la aprobación debe ser PRESENTE o JUSTIFICADA. | Validacion: codigoResultadoAprobacion [{}] fuera de ASISTENCIA/CODIGO_RAZON_PRESENTE y ASISTENCIA/CODIGO_RAZON_EXCUSA; sin escrituras. | `61_puntos_control_mensajes.sql` |
 | `REV_029` | BUSINESS_ERROR | MEDIO | La aprobación como presente solo aplica a reclamos de una toma. | Regla: la solicitud de revision [{}] es de la sesion completa (sin toma) y solo admite el resultado EX; sin escrituras. | `61_puntos_control_mensajes.sql` |
+| `REV_030` | BUSINESS_ERROR | MEDIO | Esta sesión tiene tomas de asistencia: indica la toma a la que corresponde tu reclamo. | Regla V2B-158: la sesion [{}] tiene {} toma(s) y el reclamo llego sin toma; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `REV_031` | BUSINESS_ERROR | MEDIO | La sesión fue cancelada; no admite reclamos de asistencia. | Regla V2B-157: la sesion [{}] esta cancelada (SesionCancelacion existe); no admite reclamos; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `REV_032` | BUSINESS_ERROR | MEDIO | La sesión aún no ha iniciado; solo puedes reclamar una inasistencia ya registrada. | Regla V2B-157: la sesion [{}] no ha iniciado (inicio posterior a SYSUTCDATETIME()); no admite reclamos; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
 
 ## RPT
 
@@ -646,6 +672,12 @@ Total de códigos: **559**.
 | `RPT_ASISTENCIA_NUMERO_SESION` | INFORMATIVO | BAJO | Número de sesión | Backend (PoiReporteExcelAdapter): rótulo de la columna «Número de sesión» del libro de Excel del reporte de asistencia. | `74_p3_f5_mensajes_notificaciones.sql` |
 | `RPT_ASISTENCIA_OBSERVACION` | INFORMATIVO | BAJO | Observación | Backend (PoiReporteExcelAdapter): rótulo de la columna «Observación» del libro de Excel del reporte de asistencia. | `74_p3_f5_mensajes_notificaciones.sql` |
 | `RPT_ASISTENCIA_SESION` | INFORMATIVO | BAJO | Sesión | Backend (PoiReporteExcelAdapter): rótulo de la columna «Sesión» del libro de Excel del reporte de asistencia. | `74_p3_f5_mensajes_notificaciones.sql` |
+
+## RTM
+
+| Código | Tipo | Severidad | Mensaje usuario | Mensaje técnico | Seed |
+|---|---|---|---|---|---|
+| `RTM_001` | BUSINESS_ERROR | BAJO | Tienes demasiadas pestañas abiertas con actualizaciones en tiempo real. Cierra alguna y vuelve a intentar. | Regla TD-104: el usuario supero el tope de conexiones SSE simultaneas (app.adapters.realtime.max-conexiones-por-usuario). | `88_td093_mensajes.sql` |
 
 ## SEC
 
@@ -688,6 +720,13 @@ Total de códigos: **559**.
 | `SES_029` | BUSINESS_ERROR | MEDIO | La sesión debe empezar en una fecha y hora futuras; no se puede programar ni mover una sesión a un momento que ya pasó. | Regla E2E H-02: fechaHoraInicio es anterior o igual a la hora actual (usp_validar_sesion_extraordinaria_interno); la sesion no se crea ni se reprograma. | `77_e2e_b_sesiones.sql` |
 | `SES_030` | BUSINESS_ERROR | MEDIO | La sesión no puede durar más de {} horas. | Regla E2E H-21: la duracion de la sesion supera SESION/DURACION_MAXIMA_HORAS ({} horas); la sesion no se crea ni se reprograma. | `77_e2e_b_sesiones.sql` |
 | `SES_031` | BUSINESS_ERROR | MEDIO | La solicitud venció porque la sesión ya empezó; el docente debe solicitar una nueva fecha. | Regla E2E H-02: usp_aprobar_solicitud_sesion con la sesion {} sin cambios; la solicitud pendiente tiene fechaHoraInicio anterior o igual a la hora actual. | `77_e2e_b_sesiones.sql` |
+| `SES_032` | BUSINESS_ERROR | MEDIO | La sesión cambió mientras se clasificaba su procedencia. Vuelve a intentarlo. | Regla UTC-D06 (TD-007): la sesion cambio durante la clasificacion de procedencia temporal (concurrencia) en usp_clasificar_procedencia_sesion; sin cambios. | `90_deuda001_p2_codigos_rbac.sql` |
+| `SES_033` | BUSINESS_ERROR | MEDIO | No se puede modificar el horario de la sesión sin indicar su procedencia temporal. | Regla UTC-D06 (TD-007): un UPDATE de fechaHoraInicio o fechaHoraFin en dbo.Sesion debe reafirmar procedenciaTemporal en la misma sentencia (tr_Sesion_procedencia_temporal); sin cambios. | `90_deuda001_p2_codigos_rbac.sql` |
+| `SES_034` | BUSINESS_ERROR | MEDIO | No se puede ajustar una sesión que está en curso o que ya tiene tomas de asistencia. | Regla V2B-135: la sesion [{}] esta en curso o ya tiene tomas o asistencia (ufn_sesion_tiene_asistencia); no se cambia su horario; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `SES_035` | BUSINESS_ERROR | MEDIO | La sesión debe quedar dentro de las fechas del período académico del grupo ({}). | Regla V2B-133/V2B-093: el periodo del grupo cubre [{}]; la fecha local de la sesion es [{}] y cae fuera del periodo [{}]; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `SES_036` | BUSINESS_ERROR | MEDIO | El {} es un día festivo ({}); no se programan clases ese día. | Regla E2E ola 4 F-05: la fecha local [{}] es el dia festivo activo [{}]; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `SES_037` | BUSINESS_ERROR | MEDIO | La sesión debe durar al menos {} minutos. | Regla E2E ola 4 F-07: HORARIO/DURACION_MINIMA_MINUTOS exige {} min y la sesion dura {} min; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
+| `SES_038` | BUSINESS_ERROR | MEDIO | La sesión está cancelada; no se puede ajustar su horario. | Regla V2B-134: la sesion [{}] esta cancelada (SesionCancelacion existe); no se ajusta su horario; sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
 
 ## SUC
 
@@ -716,6 +755,7 @@ Total de códigos: **559**.
 | `TOM_010` | SUCCESS | BAJO | Asistencia de la toma guardada. | Lote de toma [{}] con {} registros. | `35_mensajes_toma_asistencia_qr.sql` |
 | `TOM_011` | SUCCESS | BAJO | La toma ya estaba cerrada. | TomaAsistencia [{}] ya cerrada; sin escrituras. | `35_mensajes_toma_asistencia_qr.sql` |
 | `TOM_012` | BUSINESS_ERROR | MEDIO | La toma {} ya no se puede corregir porque se abrió la toma {}. Las correcciones se hacen por reclamo del estudiante. | Regla: la toma numero [{}] esta cerrada y ya se abrio la toma numero [{}]; solo se corrige por reclamo; sin escrituras. | `61_puntos_control_mensajes.sql` |
+| `TOM_013` | BUSINESS_ERROR | BAJO | Acabas de abrir una toma. Espera unos segundos antes de abrir otra. | Regla: la toma abierta [{}] de la sesion [{}] se abrio hace menos de {} s (TOMA_ASISTENCIA/SEGUNDOS_MINIMOS_ENTRE_TOMAS); sin escrituras. | `92_e2e_p2_sesiones_reclamos.sql` |
 
 ## TPR
 

@@ -64,6 +64,8 @@ BEGIN TRY
 
     -- ALTA_TIPO_DOC_PARAMETRO: el coordinador queda con el tipo de documento recibido; sin literal 'CC' en los SP
     SET @corr = NEWID();
+    -- E2E F-03: el alta no desplaza al coordinador activo del programa (PROG_009); se inactiva su rol dentro de la transaccion revertida.
+    UPDATE dbo.Coordinador SET estado = 0 WHERE id = (SELECT coordinador FROM dbo.Programa WHERE id = @idPrograma1);
     INSERT #altaCoord
     EXEC dbo.usp_crear_coordinador
         @idCoordinador = NULL,
@@ -92,6 +94,8 @@ BEGIN TRY
     -- ALTA_LLAMADAS_SIN_TIPO_DOC: sin @idTipoIdIdentificacion se usa IDENTIDAD/TIPO_IDENTIFICACION_DEFECTO (CC en el seed)
     TRUNCATE TABLE #altaCoord;
     SET @corr = NEWID();
+    -- E2E F-03: el alta no desplaza al coordinador activo del programa (PROG_009); se inactiva su rol dentro de la transaccion revertida.
+    UPDATE dbo.Coordinador SET estado = 0 WHERE id = (SELECT coordinador FROM dbo.Programa WHERE id = @idPrograma1);
     INSERT #altaCoord
     EXEC dbo.usp_crear_coordinador
         @idCoordinador = NULL,
@@ -108,6 +112,8 @@ BEGIN TRY
         @idUsuarioEjecutor = @uDecano1;
 
     SET @corr = NEWID();
+    -- E2E F-02: el alta no desplaza al titular activo (FAC_003); se inactiva su rol dentro de la transaccion revertida.
+    UPDATE dbo.Decano SET estado = 0 WHERE id = (SELECT decano FROM dbo.Facultad WHERE id = @idFacultad2);
     INSERT #altaDec
     EXEC dbo.usp_crear_decano
         @idDecano = NULL,

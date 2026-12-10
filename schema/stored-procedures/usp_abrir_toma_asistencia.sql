@@ -20,6 +20,9 @@ GO
 -- estaAbierta = 1. Bloqueos: Sesion (ventana) -> TomaAsistencia -> TokenAsistenciaToma. Las ramas de rechazo no escriben y
 -- solo confirman la transaccion propia (compatible con INSERT ... EXEC). Exito TOM_008.
 -- ============================================================================
+-- E2E P2 V2B-112 (2026-12-10, migracion 116; toca la operacion sobre dbo.Sesion/TomaAsistencia): si la toma abierta se abrio hace menos de
+-- TOMA_ASISTENCIA/SEGUNDOS_MINIMOS_ENTRE_TOMAS segundos, la apertura se rechaza con TOM_013 sin cerrarla (el doble clic abria dos tomas y la
+-- primera quedaba cerrada en el mismo segundo con todos los estudiantes en falta). Con 0 o sin parametro no hay minimo.
 -- SKILLS-BD lote 12 (2026-11-26): PASO n, IF con BEGIN/END y lecturas sin bloqueo por vistas uv_* (antes, las tablas).
 -- Las lecturas con UPDLOCK/HOLDLOCK y las escrituras siguen en las tablas. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_abrir_toma_asistencia]
@@ -46,6 +49,8 @@ AS
     DECLARE @toleranciaMinutos INT = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'TOLERANCIA_MINUTOS');
     DECLARE @margenMinutos     INT = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'MARGEN_RETARDO_MINUTOS');
     DECLARE @maximoTomas       INT = dbo.ufn_obtener_parametro_int(NULL, 'TOMA_ASISTENCIA', 'MAXIMO_TOMAS_POR_SESION');
+    DECLARE @segundosMinimos   INT = dbo.ufn_obtener_parametro_int(NULL, 'TOMA_ASISTENCIA', 'SEGUNDOS_MINIMOS_ENTRE_TOMAS');
+    DECLARE @fechaAperturaAnterior DATETIME2(0);
     DECLARE @codigoModoLimpio  NVARCHAR(20) = UPPER(TRIM(@codigoModo));
     DECLARE @idModo            UNIQUEIDENTIFIER;
     DECLARE @codigoModoResuelto NVARCHAR(20);
@@ -63,7 +68,7 @@ AS
     DECLARE @fechaApertura     DATETIME2(0);
     DECLARE @ventanaCierre     DATETIME2(0);
     DECLARE @horasToma         DECIMAL(12,6);
-    DECLARE @p1 NVARCHAR(500), @p2 NVARCHAR(500);
+    DECLARE @p1 NVARCHAR(500), @p2 NVARCHAR(500), @p3 NVARCHAR(500);
     DECLARE @mensajeUsuarioInterno   NVARCHAR(4000);  -- SKILLS-BD lote 2: triplete de usp_cerrar_toma_interno
     DECLARE @mensajeTecnicoInterno   NVARCHAR(4000);
     DECLARE @estadoInterno           BIT;
@@ -177,23 +182,41 @@ BEGIN
                 BEGIN
                     IF @idTomaAbierta IS NOT NULL
                     BEGIN
-                        SELECT @numeroAnterior = t.numero, @idGrupo = s.idGrupo
+                        SELECT @numeroAnterior = t.numero, @idGrupo = s.idGrupo, @fechaAperturaAnterior = t.fechaAperturaUtc
                         FROM dbo.uv_toma_asistencia_registro t INNER JOIN dbo.uv_sesion_registro s ON s.id = t.idSesion
                         WHERE t.id = @idTomaAbierta;
-                        EXEC dbo.usp_cerrar_toma_interno
-                            @idToma = @idTomaAbierta, @idSesion = @idSesionDefecto, @idGrupo = @idGrupo, @marcarAusentes = NULL,
-                            @idCorrelacion = @idCorrelacionDefecto, @totalAusentesMarcados = @marcadosAnterior OUTPUT,
-                            @fechaCierreUtc = @fechaCierreAnterior OUTPUT,
-                            @mensajeUsuarioResultado = @mensajeUsuarioInterno OUTPUT,
-                            @mensajeTecnicoResultado = @mensajeTecnicoInterno OUTPUT,
-                            @estadoResultado = @estadoInterno OUTPUT;
-                        IF @estadoInterno = 0
+
+                        -- PASO 4.1 (V2B-112): una toma recien abierta no se cierra para abrir otra (TOM_013)
+                        IF @segundosMinimos IS NOT NULL AND @segundosMinimos > 0
+                           AND DATEDIFF_BIG(SECOND, @fechaAperturaAnterior, SYSUTCDATETIME()) < @segundosMinimos
                         BEGIN
-                            SET @mensajeErrorInterno = LEFT(@mensajeTecnicoInterno, 2048);
-                            THROW 52522, @mensajeErrorInterno, 1;
+                            SET @p1 = CONVERT(NVARCHAR(36), @idTomaAbierta);
+                            SET @p2 = CONVERT(NVARCHAR(36), @idSesionDefecto);
+                            SET @p3 = CONVERT(NVARCHAR(20), @segundosMinimos);
+                            EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'TOM_013', @p_param1 = @p1, @p_param2 = @p2, @p_param3 = @p3,
+                                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+                            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                            SET @estadoResultado = 0;
+                        END
+                        ELSE
+                        BEGIN
+                            EXEC dbo.usp_cerrar_toma_interno
+                                @idToma = @idTomaAbierta, @idSesion = @idSesionDefecto, @idGrupo = @idGrupo, @marcarAusentes = NULL,
+                                @idCorrelacion = @idCorrelacionDefecto, @totalAusentesMarcados = @marcadosAnterior OUTPUT,
+                                @fechaCierreUtc = @fechaCierreAnterior OUTPUT,
+                                @mensajeUsuarioResultado = @mensajeUsuarioInterno OUTPUT,
+                                @mensajeTecnicoResultado = @mensajeTecnicoInterno OUTPUT,
+                                @estadoResultado = @estadoInterno OUTPUT;
+                            IF @estadoInterno = 0
+                            BEGIN
+                                SET @mensajeErrorInterno = LEFT(@mensajeTecnicoInterno, 2048);
+                                THROW 52522, @mensajeErrorInterno, 1;
+                            END
                         END
                     END
 
+                    IF @estadoResultado = 1
+                    BEGIN
                     SET @idToma = NEWID();
                     SET @fechaApertura = SYSUTCDATETIME();
                     INSERT INTO dbo.TomaAsistencia (id, sesion, numero, modo, estado, esImplicita, docenteApertura, fechaAperturaUtc,
@@ -213,6 +236,7 @@ BEGIN
                     EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'TOM_008', @p_param1 = @p2, @p_param2 = @codigoModoResuelto,
                         @mensajeUsuarioResultado = @mensajeDescartado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
                     SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                    END
                 END
             END
 

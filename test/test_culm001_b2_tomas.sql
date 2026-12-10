@@ -315,6 +315,9 @@ BEGIN TRY
     INSERT INTO #b2tA EXEC dbo.usp_abrir_toma_asistencia @idSesion = @sNow5, @codigoModo = N'MANUAL', @idCorrelacion = @corr, @idUsuarioEjecutor = @uD1;
     SET @t5a = (SELECT idToma FROM #b2tA WHERE estado = 1);
     TRUNCATE TABLE #b2tA;
+    -- E2E P2 (V2B-112, migracion 116): una toma recien abierta no se cierra para abrir otra (TOM_013); la prueba, duena de la tabla, da por
+    -- transcurrido el tiempo minimo entre tomas para comprobar que la regla ATA D9 (cerrar la anterior y abrir la siguiente) se mantiene.
+    UPDATE dbo.TomaAsistencia SET fechaAperturaUtc = DATEADD(MINUTE, -5, fechaAperturaUtc) WHERE id = @t5a;
     INSERT INTO #b2tA EXEC dbo.usp_abrir_toma_asistencia @idSesion = @sNow5, @codigoModo = N'MANUAL', @idCorrelacion = @corr, @idUsuarioEjecutor = @uD1;
     IF @t5a IS NULL
        OR NOT EXISTS (SELECT 1 FROM #b2tA WHERE estado = 1 AND numero = 2 AND totalTomasSesion = 2 AND idTomaCerradaAnterior = @t5a AND numeroTomaCerradaAnterior = 1)

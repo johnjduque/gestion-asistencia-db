@@ -41,6 +41,7 @@ AS
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @idUsuarioCreado      UNIQUEIDENTIFIER;
     DECLARE @idTipoIdCC           UNIQUEIDENTIFIER;
+    DECLARE @idDecanoActual       UNIQUEIDENTIFIER;
 BEGIN
     SET NOCOUNT ON;
 
@@ -108,18 +109,40 @@ BEGIN
 
             IF @idFacultad IS NOT NULL
             BEGIN
-                UPDATE dbo.Facultad
-                SET decano = @idDecano
-                WHERE id = @idFacultad;
+                -- E2E F-02: la facultad ya tiene un titular activo distinto: el alta no lo desplaza (FAC_003; el cambio de titular es la edicion
+                -- de la facultad). El bloqueo serializa dos altas simultaneas sobre la misma facultad. Quien llama revierte la persona y el rol.
+                SELECT TOP 1 @idDecanoActual = f.decano FROM dbo.Facultad f WITH (UPDLOCK, HOLDLOCK) WHERE f.id = @idFacultad;
+
+                IF @idDecanoActual IS NOT NULL AND @idDecanoActual <> @idDecano
+                   AND EXISTS (SELECT 1 FROM dbo.uv_decano_rol d WHERE d.id = @idDecanoActual AND d.estaActivoRolDecano = 1)
+                BEGIN
+                    EXEC dbo.usp_obtener_mensaje_catalogo
+                        @p_codigo = 'FAC_003',
+                        @p_param1 = @idFacultad,
+                        @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                        @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+
+                    SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                    SET @estadoResultado = 0;
+                END
+                ELSE
+                BEGIN
+                    UPDATE dbo.Facultad
+                    SET decano = @idDecano
+                    WHERE id = @idFacultad;
+                END
             END
 
-            EXEC dbo.usp_obtener_mensaje_catalogo
-                @p_codigo = 'GEN_004',
-                @p_param1 = 'Decano',
-                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
-                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+            IF @estadoResultado = 1
+            BEGIN
+                EXEC dbo.usp_obtener_mensaje_catalogo
+                    @p_codigo = 'GEN_004',
+                    @p_param1 = 'Decano',
+                    @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                    @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
 
-            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+                SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+            END
         END
     END TRY
     BEGIN CATCH

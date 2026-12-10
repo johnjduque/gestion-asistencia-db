@@ -8,10 +8,9 @@ SET XACT_ABORT OFF;
 --   E2EDEC_H17_02_COMPARATIVA_CANCELADOS          lo mismo por programa en la comparativa; el otro programa no cambia.
 --   E2EDEC_H18_01_MATERIAS_CON_ESTADO             Mis Materias: la inscrita (activa) y la cancelada por inasistencia y la retirada del periodo vigente, con
 --                                                 su estado y esMatriculaActiva; no la retirada de otro periodo; activas primero.
---   E2EDEC_H19_01_MISMO_PORCENTAJE_NO_REABRE      tras el rechazo del coordinador, el mismo porcentaje no abre otra revision.
---   E2EDEC_H19_02_PORCENTAJE_MAYOR_REABRE_UNA     un porcentaje mayor la reabre (PENDIENTE_DOCENTE, una sola fila, evento REABRIR); repetir no crea otra;
---                                                 un segundo rechazo vuelve a exigir un porcentaje mayor.
---   E2EDEC_H19_03_MANTENER_NO_REABRE              la decision MANTENER del docente no cambia: aunque suba el porcentaje no se reabre.
+--   E2EDEC_H19_01_MISMO_PORCENTAJE_NO_REABRE      (decision 5B del 2026-12-10: se retira H-19) ningun porcentaje reabre la revision rechazada.
+--   E2EDEC_H19_02_RECHAZADA_SE_PROPONE_DE_NUEVO   el job no reabre aunque el porcentaje suba; el docente la propone de nuevo sin condicion; sin REABRIR ni la funcion;
+--   E2EDEC_H19_03_MANTENER_NO_REABRE              la decision MANTENER del docente es definitiva (V2B-179): no se reabre y volver a decidir da RCN_004.
 --   E2EDEC_TRANCOUNT_ZERO
 PRINT 'TEST START: test_e2e_decisiones_negocio';
 IF OBJECT_ID(N'tempdb..#dc_faltas') IS NOT NULL DROP PROCEDURE #dc_faltas;
@@ -91,7 +90,7 @@ BEGIN TRY
     IF (SELECT codigoEstadoNuevo FROM #dcr) <> N'RECHAZADA' OR NOT EXISTS (SELECT 1 FROM dbo.RevisionCancelacion WHERE id = @revEA AND porcentajeResolucion = 20.00)
         THROW 58503, 'TEST FAILED: E2EDEC_H19 fixture: CA debe rechazar con el 20 % guardado en porcentajeResolucion.', 1;
 
-    -- H19_01: mismo porcentaje -> no reabre; porcentaje menor tampoco
+    -- H19_01: sin la regla H-19 (decision 5B del 2026-12-10, migracion 118) ningun porcentaje reabre la revision rechazada: ni el mismo, ni uno menor, ni uno mayor
     EXEC #dc_eval @grupoG, @c, @egEA;
     IF (SELECT revisionesCreadas FROM #dcev) <> 0 OR NOT EXISTS (SELECT 1 FROM dbo.RevisionCancelacion WHERE id = @revEA AND estado <> @idInicial AND codigoDecisionResolucion = N'RECHAZAR')
         THROW 58504, 'TEST FAILED: E2EDEC_H19_01 con el mismo 20 % la revision rechazada no debe reabrirse.', 1;
@@ -101,36 +100,26 @@ BEGIN TRY
         THROW 58505, 'TEST FAILED: E2EDEC_H19_01 con un porcentaje menor la revision rechazada no debe reabrirse.', 1;
     PRINT 'TEST_PASS:E2EDEC_H19_01_MISMO_PORCENTAJE_NO_REABRE';
 
-    -- H19_02: 24 % (> 20 %) reabre la misma revision (una sola fila por matricula)
+    -- H19_02: 24 % (> 20 %) tampoco la reabre (el job ya no reabre) y no hay evento REABRIR; el docente la propone de nuevo (RECHAZADA + PROPONER) sin condicion de porcentaje
     EXEC #dc_faltas @egEA, 6;
     EXEC #dc_eval @grupoG, @c, @egEA;
-    IF (SELECT revisionesCreadas FROM #dcev) <> 1
-        THROW 58506, 'TEST FAILED: E2EDEC_H19_02 con 24 % > 20 % debe reabrirse una revision.', 1;
-    IF (SELECT COUNT(*) FROM dbo.RevisionCancelacion WHERE estudianteGrupo = @egEA) <> 1
-       OR NOT EXISTS (SELECT 1 FROM dbo.RevisionCancelacion WHERE id = @revEA AND estado = @idInicial AND porcentajeCreacion = 24.00 AND codigoDecisionResolucion IS NULL
-                      AND codigoDecisionDocente IS NULL AND porcentajeResolucion IS NULL AND fechaResolucionUtc IS NULL)
-        THROW 58507, 'TEST FAILED: E2EDEC_H19_02 la revision reabierta debe quedar PENDIENTE_DOCENTE, unica por matricula y sin decisiones previas.', 1;
-    IF NOT EXISTS (SELECT 1 FROM dbo.RevisionCancelacionHistorial WHERE revision = @revEA AND codigoEvento = N'REABRIR' AND estadoNuevo = @idInicial AND porcentajeInasistencia = 24.00)
-        THROW 58508, 'TEST FAILED: E2EDEC_H19_02 el historial debe registrar el evento REABRIR con el 24 %.', 1;
-    -- no se vuelve a abrir mientras esta pendiente
-    EXEC #dc_eval @grupoG, @c, @egEA;
-    IF (SELECT revisionesCreadas FROM #dcev) <> 0 OR (SELECT COUNT(*) FROM dbo.RevisionCancelacionHistorial WHERE revision = @revEA AND codigoEvento = N'REABRIR') <> 1
-        THROW 58509, 'TEST FAILED: E2EDEC_H19_02 una revision pendiente no se reabre otra vez.', 1;
-    -- segundo ciclo: propone, CA rechaza con 24 %; 24 % no reabre; 28 % si
+    IF (SELECT revisionesCreadas FROM #dcev) <> 0 OR (SELECT COUNT(*) FROM dbo.RevisionCancelacion WHERE estudianteGrupo = @egEA) <> 1
+       OR EXISTS (SELECT 1 FROM dbo.RevisionCancelacion WHERE id = @revEA AND estado = @idInicial)
+        THROW 58506, 'TEST FAILED: E2EDEC_H19_02 con 24 % > 20 % el job no debe reabrir la revision rechazada.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.RevisionCancelacionHistorial WHERE revision = @revEA AND codigoEvento = N'REABRIR')
+        THROW 58508, 'TEST FAILED: E2EDEC_H19_02 el historial no debe registrar eventos REABRIR.', 1;
+    IF OBJECT_ID(N'dbo.ufn_revision_cancelacion_reabrible') IS NOT NULL
+        THROW 58509, 'TEST FAILED: E2EDEC_H19_02 la funcion ufn_revision_cancelacion_reabrible debe estar eliminada.', 1;
     EXEC #dc_decidir @revEA, N'PROPONER', @uT, @c;
-    IF (SELECT estadoResultado FROM #dcd) <> 1 THROW 58510, 'TEST FAILED: E2EDEC_H19_02 el docente debe poder proponer la revision reabierta.', 1;
+    IF (SELECT estadoResultado FROM #dcd) <> 1 OR (SELECT codigoEstadoNuevo FROM #dcd) <> N'PROPUESTA'
+        THROW 58510, 'TEST FAILED: E2EDEC_H19_02 el docente debe poder proponer de nuevo la revision rechazada.', 1;
     EXEC #dc_resolver @revEA, N'RECHAZAR', @uCA, @c;
-    EXEC #dc_eval @grupoG, @c, @egEA;
-    IF (SELECT revisionesCreadas FROM #dcev) <> 0 OR EXISTS (SELECT 1 FROM dbo.RevisionCancelacion WHERE id = @revEA AND estado = @idInicial)
-        THROW 58511, 'TEST FAILED: E2EDEC_H19_02 tras el segundo rechazo (24 %) el mismo porcentaje no reabre.', 1;
-    EXEC #dc_faltas @egEA, 7;
-    EXEC #dc_eval @grupoG, @c, @egEA;
-    IF (SELECT revisionesCreadas FROM #dcev) <> 1 OR (SELECT COUNT(*) FROM dbo.RevisionCancelacion WHERE estudianteGrupo = @egEA AND estado = @idInicial) <> 1
-       OR (SELECT COUNT(*) FROM dbo.RevisionCancelacionHistorial WHERE revision = @revEA AND codigoEvento = N'REABRIR') <> 2
-        THROW 58512, 'TEST FAILED: E2EDEC_H19_02 con 28 % > 24 % se reabre otra vez la misma revision (2 eventos REABRIR).', 1;
-    PRINT 'TEST_PASS:E2EDEC_H19_02_PORCENTAJE_MAYOR_REABRE_UNA';
+    EXEC #dc_decidir @revEA, N'PROPONER', @uT, @c;
+    IF (SELECT estadoResultado FROM #dcd) <> 1 OR (SELECT codigoEstadoNuevo FROM #dcd) <> N'PROPUESTA'
+        THROW 58511, 'TEST FAILED: E2EDEC_H19_02 tras un segundo rechazo el docente puede proponer otra vez, sin condicion.', 1;
+    PRINT 'TEST_PASS:E2EDEC_H19_02_RECHAZADA_SE_PROPONE_DE_NUEVO';
 
-    -- H19_03: MANTENER del docente (EB) no cambia: aunque suba el porcentaje no se reabre
+    -- H19_03: MANTENER del docente (EB) es definitiva (V2B-179): no se reabre por porcentaje y volver a decidir da RCN_004
     EXEC #dc_faltas @egEB, 5;
     EXEC #dc_eval @grupoG, @c, @egEB;
     SELECT @revEB = id FROM dbo.RevisionCancelacion WHERE estudianteGrupo = @egEB;
@@ -140,6 +129,12 @@ BEGIN TRY
     EXEC #dc_eval @grupoG, @c, @egEB;
     IF (SELECT revisionesCreadas FROM #dcev) <> 0 OR NOT EXISTS (SELECT 1 FROM dbo.RevisionCancelacion WHERE id = @revEB AND estado <> @idInicial AND codigoDecisionDocente = N'MANTENER')
         THROW 58514, 'TEST FAILED: E2EDEC_H19_03 la revision mantenida por el docente no debe reabrirse.', 1;
+    EXEC #dc_decidir @revEB, N'PROPONER', @uT, @c;
+    IF (SELECT estadoResultado FROM #dcd) <> 0 OR (SELECT mensajeTecnicoResultado FROM #dcd) NOT LIKE N'%RCN_004%'
+       OR NOT EXISTS (SELECT 1 FROM dbo.RevisionCancelacion WHERE id = @revEB AND codigoDecisionDocente = N'MANTENER')
+        THROW 58515, 'TEST FAILED: E2EDEC_H19_03 (V2B-179) volver a decidir una revision mantenida debe dar RCN_004 sin cambiar nada.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.uv_transicion_revision_cancelacion WHERE codigoDecision = N'PROPONER' AND codigoEstadoOrigen = N'MANTENIDA')
+        THROW 58516, 'TEST FAILED: E2EDEC_H19_03 el catalogo no debe tener la transicion MANTENIDA + PROPONER.', 1;
     PRINT 'TEST_PASS:E2EDEC_H19_03_MANTENER_NO_REABRE';
 
     -- ---------------------------------------------------------------- H-17: cancelados por inasistencia, aparte de 'En perdida'

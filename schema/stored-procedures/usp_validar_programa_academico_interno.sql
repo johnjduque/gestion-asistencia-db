@@ -57,7 +57,7 @@ BEGIN
             SET @estadoResultado = 0;
         END
 
-        IF @estadoResultado = 1 AND EXISTS (SELECT 1 FROM dbo.uv_programa p WHERE p.idFacultad = @idFacultad AND LOWER(p.nombrePrograma) = LOWER(@nombreDef) AND (@idPrograma IS NULL OR p.id <> @idPrograma))
+        IF @estadoResultado = 1 AND EXISTS (SELECT 1 FROM dbo.uv_programa p WHERE p.idFacultad = @idFacultad AND p.nombrePrograma = @nombreDef COLLATE Latin1_General_100_CI_AI AND (@idPrograma IS NULL OR p.id <> @idPrograma))
         BEGIN
             SET @msgP1 = CAST(@nombreDef AS NVARCHAR(500));
             EXEC dbo.usp_obtener_mensaje_catalogo

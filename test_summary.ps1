@@ -339,6 +339,8 @@ finally {
 # (UPDLOCK, HOLDLOCK) no se duplica y TODAS las filas quedan UTC_V2 (horas y marca en el mismo INSERT).
 $d06Group = $null
 $d06Tag = "D06C-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+$d06PeriodId = $null
+$d06FinOriginal = $null
 try {
     $d06SetupSql = @"
 SET NOCOUNT ON;
@@ -352,8 +354,16 @@ ORDER BY g.cuposDisponibles DESC;
     if ($LASTEXITCODE -ne 0 -or $d06Setup.Count -ne 1) { throw "setup failed: $($d06Setup -join '; ')" }
     $d06Group = $d06Setup[0].Split('|')[0]
     $d06Owner = $d06Setup[0].Split('|')[1]
-    $d06WorkerSqlA = "SET NOCOUNT ON; DECLARE @i INT = 0; WHILE @i < 5 BEGIN DECLARE @corr UNIQUEIDENTIFIER = NEWID(); DECLARE @inicio DATETIME2 = DATEADD(HOUR, @i * 2, CAST('2027-01-10T08:00:00' AS DATETIME2)); DECLARE @fin DATETIME2 = DATEADD(HOUR, 1, @inicio); EXEC dbo.usp_crear_sesion_v2 @idGrupo = '$d06Group', @nombre = N'$d06Tag', @fechaHoraInicio = @inicio, @fechaHoraFin = @fin, @idCorrelacion = @corr, @idUsuarioEjecutor = '$d06Owner'; SET @i += 1; END"
-    $d06WorkerSqlB = "SET NOCOUNT ON; DECLARE @i INT = 0; WHILE @i < 5 BEGIN DECLARE @corr UNIQUEIDENTIFIER = NEWID(); DECLARE @inicio DATETIME2 = DATEADD(HOUR, (@i + 5) * 2, CAST('2027-01-10T08:00:00' AS DATETIME2)); DECLARE @fin DATETIME2 = DATEADD(HOUR, 1, @inicio); EXEC dbo.usp_crear_sesion_v2 @idGrupo = '$d06Group', @nombre = N'$d06Tag', @fechaHoraInicio = @inicio, @fechaHoraFin = @fin, @idCorrelacion = @corr, @idUsuarioEjecutor = '$d06Owner'; SET @i += 1; END"
+    # E2E P2 (V2B-133): las sesiones deben caer dentro del periodo del grupo; la prueba lo amplia y lo restaura al terminar (finally).
+    $d06Period = @(docker exec $ContainerName /opt/mssql-tools18/bin/sqlcmd -S localhost -d gestionasistenciadb -U sa -P $Password -C -b -h -1 -W -Q "SET NOCOUNT ON; SELECT CONCAT(CONVERT(VARCHAR(36), p.id), '|', CONVERT(VARCHAR(10), p.fechaFin, 120)) FROM dbo.Grupo g JOIN dbo.PeriodoAcademico p ON p.id = g.periodoAcademico WHERE g.id = '$d06Group';" 2>&1 |
+        ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^[0-9a-fA-F-]{36}\|' })
+    if ($d06Period.Count -ne 1) { throw "period lookup failed: $($d06Period -join '; ')" }
+    $d06PeriodId = $d06Period[0].Split('|')[0]
+    $d06FinOriginal = $d06Period[0].Split('|')[1]
+    docker exec $ContainerName /opt/mssql-tools18/bin/sqlcmd -S localhost -d gestionasistenciadb -U sa -P $Password -C -b -Q "UPDATE dbo.PeriodoAcademico SET fechaFin = '2027-03-01' WHERE id = '$d06PeriodId' AND fechaFin < '2027-03-01';" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'could not extend the period for the D06 concurrency test.' }
+    $d06WorkerSqlA = "SET NOCOUNT ON; DECLARE @i INT = 0; WHILE @i < 5 BEGIN DECLARE @corr UNIQUEIDENTIFIER = NEWID(); DECLARE @inicio DATETIME2 = DATEADD(DAY, @i, CAST('2027-02-01T15:00:00' AS DATETIME2)); DECLARE @fin DATETIME2 = DATEADD(HOUR, 2, @inicio); EXEC dbo.usp_crear_sesion_v2 @idGrupo = '$d06Group', @nombre = N'$d06Tag', @fechaHoraInicio = @inicio, @fechaHoraFin = @fin, @idCorrelacion = @corr, @idUsuarioEjecutor = '$d06Owner'; SET @i += 1; END"
+    $d06WorkerSqlB = "SET NOCOUNT ON; DECLARE @i INT = 0; WHILE @i < 5 BEGIN DECLARE @corr UNIQUEIDENTIFIER = NEWID(); DECLARE @inicio DATETIME2 = DATEADD(DAY, @i + 5, CAST('2027-02-01T15:00:00' AS DATETIME2)); DECLARE @fin DATETIME2 = DATEADD(HOUR, 2, @inicio); EXEC dbo.usp_crear_sesion_v2 @idGrupo = '$d06Group', @nombre = N'$d06Tag', @fechaHoraInicio = @inicio, @fechaHoraFin = @fin, @idCorrelacion = @corr, @idUsuarioEjecutor = '$d06Owner'; SET @i += 1; END"
     $d06LocalA = Join-Path ([System.IO.Path]::GetTempPath()) "utc_d06_concurrent_worker_a_$([guid]::NewGuid().ToString('N')).sql"
     $d06LocalB = Join-Path ([System.IO.Path]::GetTempPath()) "utc_d06_concurrent_worker_b_$([guid]::NewGuid().ToString('N')).sql"
     Set-Content -Path $d06LocalA -Value $d06WorkerSqlA -Encoding utf8 -NoNewline
@@ -392,6 +402,10 @@ finally {
     }
     catch {
         $cleanupErrors += 'D06 worker file cleanup raised an exception'
+    }
+    if ($d06PeriodId -and $d06FinOriginal) {
+        docker exec $ContainerName /opt/mssql-tools18/bin/sqlcmd -S localhost -d gestionasistenciadb -U sa -P $Password -C -b -Q "UPDATE dbo.PeriodoAcademico SET fechaFin = '$d06FinOriginal' WHERE id = '$d06PeriodId';" | Out-Null
+        if ($LASTEXITCODE -ne 0) { $cleanupErrors += 'D06 period restore returned a non-zero exit code' }
     }
     if ($d06Group) {
         try {
@@ -988,6 +1002,16 @@ try {
 catch {
     $resultFailures += "E2EDEC_MIG94_RUNNER $($_.Exception.Message)"
 }
+# E2E paquete P2: migraciones 116 a 119 (sesiones, tomas, reclamos, revisiones de cancelacion y resumen del docente; down/up/up) en test/test_e2e_p2_migraciones.ps1.
+try {
+    $e2eP2MigOutput = @(& (Join-Path $PSScriptRoot 'test/test_e2e_p2_migraciones.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $e2eP2MigOutput) { Write-Host $line }
+    if ($e2eP2MigOutput -contains 'TEST_PASS:E2EP2_MIG_DOWN_UP_UP') { $clientPassed += 'E2EP2_MIG_DOWN_UP_UP' }
+    else { $resultFailures += 'E2EP2_MIG_DOWN_UP_UP not reported by test_e2e_p2_migraciones.ps1' }
+}
+catch {
+    $resultFailures += "E2EP2_MIG_RUNNER $($_.Exception.Message)"
+}
 # E2E texto INP del plan de estudio: migracion 95 (mensajes GEN_002/GEN_003 con 'INP (año de vigencia)', up/down/up) en test/test_e2e_texto_inp_migracion_95.ps1.
 try {
     $e2eInpMig95Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_texto_inp_migracion_95.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
@@ -997,6 +1021,16 @@ try {
 }
 catch {
     $resultFailures += "E2EINP_MIG95_RUNNER $($_.Exception.Message)"
+}
+# E2E P1: migracion 112 (desborde de pagina, FAC_003/FAC_004/PROG_009, rango de anios del periodo, up/down/up) en test/test_e2e_p1_migracion_112.ps1.
+try {
+    $p1Mig112Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_p1_migracion_112.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $p1Mig112Output) { Write-Host $line }
+    if ($p1Mig112Output -contains 'TEST_PASS:P1_MIG112_UP_DOWN_UP') { $clientPassed += 'P1_MIG112_UP_DOWN_UP' }
+    else { $resultFailures += 'P1_MIG112_UP_DOWN_UP not reported by test_e2e_p1_migracion_112.ps1' }
+}
+catch {
+    $resultFailures += "P1_MIG112_RUNNER $($_.Exception.Message)"
 }
 # TD-093: migracion 96 (indices unicos de personas y roles, resolucion de persona en altas de decano y coordinador, up/down/up) en test/test_td093_migracion_96.ps1.
 try {
@@ -1299,14 +1333,24 @@ $criticalIds = @(
     # E2E Medias 2 (test/test_e2e_medias2_alertas_padron.sql): mensaje de perdida de las alertas (H-16) y nombre Retirado de la matricula (H-25), migracion 93
     'E2EM2_H16_01_ADVERTENCIA_EN_PERDIDA_DICE_PERDIDA', 'E2EM2_H16_02_ADVERTENCIA_BAJO_UMBRAL_CONSERVA', 'E2EM2_H25_01_RETIRADA_SE_LLAMA_RETIRADO', 'E2EM2_TRANCOUNT_ZERO', 'E2EM2_MIG93_UP_DOWN_UP',
     # E2E decisiones de negocio (test/test_e2e_decisiones_negocio.sql): H-17, H-18 y H-19 (migracion 94)
-    'E2EDEC_H19_01_MISMO_PORCENTAJE_NO_REABRE', 'E2EDEC_H19_02_PORCENTAJE_MAYOR_REABRE_UNA', 'E2EDEC_H19_03_MANTENER_NO_REABRE', 'E2EDEC_H17_01_DECANO_CANCELADOS_APARTE',
+    'E2EDEC_H19_01_MISMO_PORCENTAJE_NO_REABRE', 'E2EDEC_H19_02_RECHAZADA_SE_PROPONE_DE_NUEVO', 'E2EDEC_H19_03_MANTENER_NO_REABRE', 'E2EDEC_H17_01_DECANO_CANCELADOS_APARTE',
     'E2EDEC_H17_02_COMPARATIVA_CANCELADOS', 'E2EDEC_H18_01_MATERIAS_CON_ESTADO', 'E2EDEC_TRANCOUNT_ZERO', 'E2EDEC_MIG94_UP_DOWN_UP', 'E2EINP_MIG95_UP_DOWN_UP',
+    # E2E paquete P2 (test/test_e2e_p2_sesiones_reclamos.sql, migraciones 116 a 119)
+    'E2EP2_01_DOBLE_APERTURA_TOMA', 'E2EP2_02_AJUSTAR_CANCELADA_CON_TOMAS_EN_CURSO', 'E2EP2_03_CALENDARIO_PERIODO_FESTIVO_DURACION_VENTANA', 'E2EP2_04_AJUSTE_CONSERVA_PROCEDENCIA',
+    'E2EP2_05_SOLAPE_IGNORA_CANCELADAS', 'E2EP2_06_RECLAMO_CANCELADA_FUTURA_CON_TOMAS', 'E2EP2_07_PROGRAMADAS_SIN_FESTIVOS', 'E2EP2_08_RECLAMO_PERIODO_CERRADO', 'E2EP2_TRANCOUNT_ZERO', 'E2EP2_MIG_DOWN_UP_UP',
     # TD-093 (test/test_td093_unicidad_altas.sql, migracion 96 en test/test_td093_migracion_96.ps1)
     'TD093_01_OBJETOS_Y_MENSAJES', 'TD093_02_DECANO_MISMO_NUMERO_OTRO_TIPO', 'TD093_03_DECANO_ADS_004', 'TD093_04_DECANO_INACTIVO_DEC_021',
     'TD093_05_COORDINADOR_REPETIDO_COO_004', 'TD093_06_COORDINADOR_INACTIVO_COO_005', 'TD093_07_COORDINADOR_ADS_004',
     'TD093_08_INDICES_RECHAZAN_DUPLICADOS', 'TD093_TRANCOUNT_ZERO', 'TD093_MIG96_UP_DOWN_UP',
+    # E2E P1 (test/test_e2e_p1_integridad.sql, migracion 112 en test/test_e2e_p1_migracion_112.ps1)
+    'P1_01_OBJETOS', 'P1_02_DESBORDE_PAG_001', 'P1_03_ESTADO_INVALIDO', 'P1_04_RANGO_ANIOS_PERIODO', 'P1_05_PERIODO_CERRADO_INMUTABLE',
+    'P1_06_FAC_002_ALTA_FACULTAD', 'P1_07_FAC_003', 'P1_08_PROG_009', 'P1_09_FAC_004', 'P1_10_NOMBRE_FACULTAD_UNICO', 'P1_11_ALTERNAR_ESTADO_PLAN', 'P1_TRANCOUNT_ZERO', 'P1_MIG112_UP_DOWN_UP',
     # TD-099 (test/test_td099_permisos_runtime.sql)
     'TD099_01_AUDITORIA_SELECT_INSERT_DELETE', 'TD099_02_USUARIO_APLICACION_SOLO_RUNTIME',
+    # E2E P3 (test/test_e2e_p3.sql)
+    'E2EP3_01_AMBITO_COORDINADOR_RESPONSABLE', 'E2EP3_02_RETIRO_DESTINATARIOS_SIN_PROGRAMA', 'E2EP3_03_INDICADORES_PERIODO_CERRADO',
+    'E2EP3_04_NOMBRES_GUION_APOSTROFO', 'E2EP3_05_AVISO_CIERRE_Y_DIAS_CON_TILDE', 'E2EP3_TRANCOUNT_ZERO',
+    'E2EP3_06_PERIODO_CIERRE_EJECUTADO', 'E2EP3_07_CENSO_BUSQUEDA_DOCUMENTO_CORREO', 'E2EP3_08_INDICADORES_FACULTADES', 'E2EP3_09_DECANO_ESTUDIANTES_COHERENTES', 'E2EP3_10_DESTINATARIOS_FESTIVOS', 'E2EP3_TRANCOUNT_ZERO_2',
     'E2EM_H31_01_INP_FUERA_DE_RANGO_RECHAZADO', 'E2EM_H31_02_INP_VALIDO_ACEPTADO', 'E2EM_H31_03_PARAMETRO_INVALIDO_FAIL_CLOSED', 'E2EM_H30_01_CORREO_CONFIRMADO_EN_LISTA_ADMIN', 'E2EM_TRANCOUNT_ZERO',
     # VAL oleada 3: PRU-14 bordes del umbral de horas (test/test_val_umbral_horas_bordes.sql), OBS-03 lista blanca de @idCorrelacion
     # (test/test_val_obs03_id_correlacion.sql) y F12-12 tarea de migracion (test/test_val_migrar.ps1)

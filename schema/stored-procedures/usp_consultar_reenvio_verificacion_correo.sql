@@ -110,7 +110,7 @@ BEGIN
             ELSE
             BEGIN
                 SET @esperaMinutos = dbo.ufn_obtener_parametro_int(NULL, 'VERIFICACION_CORREO', 'REENVIO_ESPERA_MINUTOS');
-                SELECT @ultimaEmisionUtc = MAX(t.fechaEmisionUtc) FROM dbo.uv_token_verificacion_correo t WHERE t.idUsuario = @idUsuarioEstudiante;
+                SET @ultimaEmisionUtc = dbo.ufn_obtener_ultimo_envio_enlace_usuario(@idUsuarioEstudiante);
                 IF @ultimaEmisionUtc IS NOT NULL AND @ultimaEmisionUtc > DATEADD(MINUTE, -@esperaMinutos, SYSUTCDATETIME())
                 BEGIN
                     SET @codigoRechazo = 'VCE_003';
