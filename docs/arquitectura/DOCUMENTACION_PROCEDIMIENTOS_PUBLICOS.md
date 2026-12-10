@@ -12,7 +12,7 @@ Esta documentación especifica la arquitectura, reglas de negocio, contrato de f
    - Declaraciones con `DECLARE` ubicadas **exclusivamente en la cabecera: después del `AS` y antes del primer `BEGIN`**.
    - Inicialización de GUIDs por defecto utilizando `dbo.ufn_obtener_parametro_guid(@variable, 'GENERAL', 'GUID_DEFECTO_CORRELACION')`.
    - Limpieza de texto únicamente mediante `TRIM(@variable)`.
-   - **PROHIBIDO EL USO DE `ISNULL` O `COALESCE`**.
+   - **PROHIBIDO EL USO DE `ISNULL`, `COALESCE` E `IIF`**, en todo caso y también en agregaciones (decisión 2026-12-10, tema 10B; el código existente se está migrando).
    - Variables locales de respuesta inicializadas internamente:
      ```sql
      DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
@@ -548,6 +548,8 @@ Migración `58_hu074_estado_asignatura_reglas_up|down.sql`. Work item: `docs/wor
 
 Los grupos existentes no cambian al inactivar. El modelo no tiene baja lógica de `Grupo`: cuentan todos los grupos del período vigente o futuro.
 
+> Nota (2026-12-10): en los addendums SKILLS-BD de abajo, «`IIF` en lugar de `ISNULL`/`COALESCE`» describe la corrección de su fecha. La decisión del equipo del 2026-12-10 (tema 10B) prohíbe también `IIF`, `ISNULL` y `COALESCE` en todo caso; el código existente se está migrando en un paquete aparte.
+
 ## Addendum SKILLS-BD lote 3 (2026-11-25): parámetros, usuarios e identidad
 
 Misma firma, mismo resultset y mismos códigos; prueba `test/test_skills_lote3_caracterizacion.sql` más las de dominio de cada SP.
@@ -575,7 +577,7 @@ Misma firma, mismo resultset y mismos códigos; prueba `test/test_skills_lote4_c
 | `usp_consultar_programas_academicos` | `DECLARE` en la cabecera (antes, dentro del `BEGIN`); comentario del `CATCH` de lectura |
 | `usp_consultar_programas_creditos_facultad_paginado` | Vínculos asignatura-plan por `uv_asignatura_plan_estudio` (antes, la tabla puente más `uv_asignatura`; mismas filas porque todas las FK del camino son `NOT NULL`); `PASO n` y comentario del `CATCH` de lectura |
 
-Los `ISNULL` que quedan en estas consultas son sobre agregaciones (`MAX`, `COUNT`, `SUM`), permitidos por la skill.
+Los `ISNULL` que quedan en estas consultas son sobre agregaciones (`MAX`, `COUNT`, `SUM`); estaban permitidos por la skill y desde la decisión del 2026-12-10 (tema 10B) están prohibidos: se migran en un paquete aparte.
 
 ## Addendum SKILLS-BD lote 5 (2026-11-26): docentes y grupos
 
@@ -611,7 +613,7 @@ Misma firma, mismo resultset y mismos códigos; prueba `test/test_skills_lote6_c
 | `usp_consultar_asignaturas_coordinador_paginado`, `usp_consultar_planes_estudio_programa_paginado` | `DECLARE` en la cabecera, `PASO n`, `IF` con `BEGIN/END` y `TRY/CATCH` de lectura |
 | `usp_buscar_asignaturas_paginado`, `usp_consultar_componentes_formacion` | Comentario del `CATCH` de lectura (y `PASO n` en el primero) |
 
-Los `ISNULL`/`COALESCE` que quedan en este grupo son sobre agregaciones (`MAX`, `SUM`), permitidos por la skill.
+Los `ISNULL`/`COALESCE` que quedan en este grupo son sobre agregaciones (`MAX`, `SUM`); estaban permitidos por la skill y desde la decisión del 2026-12-10 (tema 10B) están prohibidos: se migran en un paquete aparte.
 
 ## Addendum SKILLS-BD lote 7 (2026-11-26): estudiantes y matrícula en grupo
 
@@ -629,7 +631,7 @@ Misma firma, mismo resultset y mismos códigos; prueba `test/test_skills_lote7_c
 | `usp_consultar_horas_programadas_estudiante`, `usp_consultar_plan_estudio_estudiante` | Estudiante y vínculos por `uv_estudiante_identidad` y `uv_estudiante_programa`; `TRY/CATCH` de lectura |
 | `usp_buscar_estudiantes_institucion_paginado`, `usp_consultar_bitacora_estudiante_programa`, `usp_consultar_faltas_reclamables_estudiante`, `usp_consultar_ficha_estudiante_programa`, `usp_consultar_materias_estudiante`, `usp_consultar_ventanas_matricula_por_rotar` | `DECLARE` en la cabecera, `PASO n`, `IF` con `BEGIN/END` y `TRY/CATCH` de lectura que relanza |
 
-Los `ISNULL` que quedan en `usp_consultar_horas_programadas_estudiante` son sobre agregaciones (`SUM`), permitidos por la skill.
+Los `ISNULL` que quedan en `usp_consultar_horas_programadas_estudiante` son sobre agregaciones (`SUM`); estaban permitidos por la skill y desde la decisión del 2026-12-10 (tema 10B) están prohibidos: se migran en un paquete aparte.
 
 ## Addendum SKILLS-BD lote 8 (2026-11-26): notificaciones
 
