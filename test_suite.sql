@@ -318,6 +318,7 @@ PRINT '======================================================================';
 :r /tmp/test/test_pag_servidor_lote3.sql
 :r /tmp/test/test_pag_servidor_lote4.sql
 :r /tmp/test/test_pag_servidor_lote6.sql
+:r /tmp/test/test_10b_sin_isnull.sql
 
 IF @@TRANCOUNT <> 0
 BEGIN
