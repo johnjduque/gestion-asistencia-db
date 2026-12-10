@@ -25,12 +25,6 @@ AS
     DECLARE @transaccionPropia          BIT = 0;
     DECLARE @savepointCreado            BIT = 0;
     DECLARE @estadoTransaccionCatch     INT;
-    DECLARE @resultado TABLE (
-        idCorrelacion           UNIQUEIDENTIFIER,
-        mensajeUsuarioResultado NVARCHAR(4000),
-        mensajeTecnicoResultado NVARCHAR(4000),
-        estadoResultado         BIT
-    );
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
@@ -50,18 +44,19 @@ BEGIN
         SELECT @estaActivo = pe.estado FROM dbo.PlanEstudio pe WITH (UPDLOCK, HOLDLOCK) WHERE pe.id = @idPlanEstudio;
         SET @estadoDeseado = CASE WHEN @estaActivo IS NULL THEN 1 WHEN @estaActivo = 1 THEN 0 ELSE 1 END;
 
-        INSERT INTO @resultado (idCorrelacion, mensajeUsuarioResultado, mensajeTecnicoResultado, estadoResultado)
+        -- La tupla canonica de usp_cambiar_estado_plan_estudio sale tal cual al llamador (un INSERT ... EXEC aqui no se podria anidar con el
+        -- INSERT ... EXEC del llamador, Msg 8164). Si ese SP rechaza, no escribio nada: con transaccion propia basta cerrarla con COMMIT.
         EXEC dbo.usp_cambiar_estado_plan_estudio
             @idPlanEstudio = @idPlanEstudio, @estaActivo = @estadoDeseado,
             @idCorrelacion = @idCorrelacion, @idUsuarioEjecutor = @idUsuarioEjecutor;
 
         IF @transaccionPropia = 1
         BEGIN
-            IF XACT_STATE() = 1 AND EXISTS (SELECT 1 FROM @resultado WHERE estadoResultado = 1)
+            IF XACT_STATE() = 1
             BEGIN
                 COMMIT TRANSACTION;
             END
-            ELSE IF XACT_STATE() <> 0
+            ELSE IF XACT_STATE() = -1
             BEGIN
                 ROLLBACK TRANSACTION;
             END
@@ -83,6 +78,5 @@ BEGIN
         THROW;
     END CATCH
 
-    SELECT idCorrelacion, mensajeUsuarioResultado, mensajeTecnicoResultado, estadoResultado FROM @resultado;
 END;
 GO

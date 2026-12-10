@@ -87,7 +87,7 @@ BEGIN
 
             -- E2E F-01: el decano no puede titularizar dos facultades activas. La lectura bloquea (UPDLOCK, HOLDLOCK) el rango del decano, de
             -- modo que dos altas simultaneas con el mismo decano se serializan y la segunda ve a la primera.
-            IF EXISTS (SELECT 1 FROM dbo.Facultad f WITH (UPDLOCK, HOLDLOCK) WHERE f.decano = @idDecanoDefecto AND f.estado = 1)
+            IF EXISTS (SELECT 1 FROM dbo.Facultad f WITH (UPDLOCK, HOLDLOCK) WHERE f.decano = @idDecanoDefecto AND f.estado = 1 AND f.id <> @idFacultadDefecto)
             BEGIN
                 EXEC dbo.usp_obtener_mensaje_catalogo
                     @p_codigo = 'FAC_002',
