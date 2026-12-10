@@ -94,7 +94,7 @@ BEGIN
                  ELSE N'PROGRAMADA' END,
             s.estadoSolicitud, s.pendienteAprobacion,
             IIF(c.presentes IS NULL, 0, c.presentes), IIF(c.parciales IS NULL, 0, c.parciales),
-            IIF(c.justificadas IS NULL, 0, c.justificadas), IIF(c.ausentes IS NULL, 0, c.ausentes),
+            CASE WHEN c.justificadas IS NULL THEN 0 ELSE c.justificadas END, CASE WHEN c.ausentes IS NULL THEN 0 ELSE c.ausentes END,
             CASE WHEN s.idDiaFestivo IS NULL THEN CAST(0 AS BIT) ELSE CAST(1 AS BIT) END
         FROM dbo.uv_sesion_estado s
         OUTER APPLY (
@@ -128,7 +128,7 @@ BEGIN
             sinRegistro         = CASE WHEN s.estadoSesion = N'CANCELADA' THEN 0
                                        ELSE IIF(ga.estudiantesActivos - s.presentes - s.parciales - s.justificadas - s.ausentes < 0, 0,
                                                 ga.estudiantesActivos - s.presentes - s.parciales - s.justificadas - s.ausentes) END,
-            sesionesProgramadas = (SELECT COUNT(1) FROM @sesiones x WHERE ISNULL(x.pendienteAprobacion, 0) = 0 AND x.canceladaPorFestivo = 0),
+            sesionesProgramadas = (SELECT COUNT(1) FROM @sesiones x WHERE (x.pendienteAprobacion IS NULL OR x.pendienteAprobacion = 0) AND x.canceladaPorFestivo = 0),
             sesionesEjecutadas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EJECUTADA' AND ISNULL(x.pendienteAprobacion, 0) = 0),
             sesionesCanceladas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'CANCELADA' AND ISNULL(x.pendienteAprobacion, 0) = 0),
             sesionesEnCurso     = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EN_CURSO' AND ISNULL(x.pendienteAprobacion, 0) = 0),
