@@ -162,6 +162,8 @@ BEGIN TRY
         THROW 55244, 'TEST FAILED: SKL4_R04_PROGRAMA_NUCLEOS (inactivar)', 1;
 
     -- ================================================================= R05 (y PROG_008: reactivar un programa de una facultad inactiva)
+    -- E2E (FAC_004): una facultad con programas activos no se inactiva; se inactivan los de la semilla dentro de la transaccion revertida.
+    UPDATE dbo.Programa SET estado = 0 WHERE facultad = @idFacultad AND estado = 1;
     EXEC dbo.usp_cambiar_estado_facultad_interno @id = @idFacultad, @estaActiva = 0, @idCorrelacion = @corr,
          @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @ok OUTPUT;
     IF @ok <> 1 OR @mt NOT LIKE N'DBCODE=GEN[_]005|%' OR NOT EXISTS (SELECT 1 FROM dbo.uv_facultad WHERE id = @idFacultad AND estaActivaFacultad = 0)
