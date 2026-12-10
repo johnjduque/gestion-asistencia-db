@@ -721,6 +721,9 @@
     ],
     "125_ident_token_idempotente": [
       { "objeto": "dbo.usp_emitir_token_verificacion_correo", "contiene": "TD-126: el mismo hash ya registrado" }
+    ],
+    "126_ident_tipos_aviso_parametros": [
+      { "objeto": "dbo.ufn_obtener_ultimo_envio_enlace_usuario", "contiene": "TIPO_AVISO_VERIFICACION" }
     ]
   }
 }

@@ -471,6 +471,9 @@ BEGIN TRY
     IF dbo.ufn_obtener_parametro_int(NULL, 'VERIFICACION_CORREO', 'REENVIO_ESPERA_MINUTOS') IS NULL
        OR dbo.ufn_obtener_parametro_int(NULL, 'VERIFICACION_CORREO', 'REENVIO_ESPERA_MINUTOS') <= 0
         THROW 55090, 'TEST FAILED DB-M01: parametro REENVIO_ESPERA_MINUTOS ausente.', 1;
+    IF dbo.ufn_obtener_parametro_texto(NULL, 'VERIFICACION_CORREO', 'TIPO_AVISO_VERIFICACION') IS NULL
+       OR dbo.ufn_obtener_parametro_texto(NULL, 'VERIFICACION_CORREO', 'TIPO_AVISO_ACTIVACION') IS NULL
+        THROW 55091, 'TEST FAILED DB-M01: faltan los parametros de tipo de aviso del enlace (TIPO_AVISO_VERIFICACION / TIPO_AVISO_ACTIVACION).', 1;
     IF (SELECT COUNT(*) FROM dbo.CatalogoMensajeUsuario WHERE codigo IN ('VCE_001','VCE_002','VCE_003','VCE_004','VCE_005','VCE_006') AND estaActivo = 1) <> 6
        OR (SELECT COUNT(*) FROM dbo.CatalogoMensajeTecnico WHERE codigo IN ('VCE_001','VCE_002','VCE_003','VCE_004','VCE_005','VCE_006') AND estaActivo = 1) <> 6
         THROW 55091, 'TEST FAILED DB-M01: faltan mensajes VCE_001..VCE_006 (usuario/tecnico).', 1;
