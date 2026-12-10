@@ -121,10 +121,10 @@ BEGIN TRY
     SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_per WHERE estadoResultado = 1) AND EXISTS (SELECT 1 FROM dbo.PeriodoAcademico WHERE id = @idPeriodo) THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_05_PERIODO_CREADO', @ok;
     UPDATE dbo.PeriodoAcademico SET fechaCierreUtc = SYSUTCDATETIME() WHERE id = @idPeriodo;
-    DELETE FROM #p1_per;
-    INSERT #p1_per EXEC dbo.usp_actualizar_periodo_academico @idPeriodo = @idPeriodo, @nombre = N'QA-P1-2099-1B', @fechaInicio = '2099-01-10', @fechaFin = '2099-05-01',
+    DELETE FROM #p1_res;
+    INSERT #p1_res EXEC dbo.usp_actualizar_periodo_academico @idPeriodo = @idPeriodo, @nombre = N'QA-P1-2099-1B', @fechaInicio = '2099-01-10', @fechaFin = '2099-05-01',
         @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
-    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_per WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PER_008|%')
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PER_008|%')
                   AND (SELECT nombre FROM dbo.PeriodoAcademico WHERE id = @idPeriodo) = N'QA-P1-2099-1' THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_05_ACTUALIZAR_CERRADO', @ok;
     DELETE FROM #p1_res;
