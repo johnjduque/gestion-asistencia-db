@@ -27,7 +27,7 @@ AS
     DECLARE @habilitado NVARCHAR(20) = LOWER(TRIM(CAST(dbo.ufn_obtener_parametro('AVISO_FALTA_SESION', 'HABILITADO') AS NVARCHAR(20))));
     DECLARE @lote INT = IIF(@tamanoLote IS NULL, dbo.ufn_obtener_parametro_int(NULL, 'AVISO_FALTA_SESION', 'LOTE'), @tamanoLote);
     DECLARE @horasAtraso INT = dbo.ufn_obtener_parametro_int(NULL, 'AVISO_FALTA_SESION', 'HORAS_MAXIMAS_ATRASO');
-    DECLARE @margenMinutos INT = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'MARGEN_RETARDO_MINUTOS');
+    DECLARE @margenMinutos INT = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'AVISO_CIERRE_MINUTOS') -- E2E P3 decision 3A: parametro propio (antes MARGEN_RETARDO_MINUTOS, que es del margen de registro);
     DECLARE @ahora DATETIME2(7) = SYSUTCDATETIME();
 BEGIN
     SET NOCOUNT ON;

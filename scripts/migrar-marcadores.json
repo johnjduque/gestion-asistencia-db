@@ -715,6 +715,18 @@
       { "objeto": "dbo.usp_consultar_resumen_tomas_sesion_paginado" },
       { "objeto": "dbo.usp_consultar_registros_sesion_paginado" },
       { "objeto": "dbo.usp_validar_consulta_sesion_docente_paginada_interno" }
+    ],
+    "120_e2e_p3_ambito_coordinador_retiro": [
+      { "objeto": "dbo.usp_consultar_audiencias_realtime_grupo", "contiene": "V2B-106, Ola 3 F-07" },
+      { "objeto": "dbo.usp_consultar_destinatarios_retiro_estudiante_grupo", "contiene": "Ola 3 F-08" }
+    ],
+    "121_e2e_p3_indicadores_nombres_aviso": [
+      { "objeto": "dbo.ufn_validar_texto", "contiene": "Ola 2 F-08 / V2B-073" },
+      { "objeto": "dbo.usp_consultar_kpis_institucion", "contiene": "E2E P3 N8" },
+      { "objeto": "dbo.usp_consultar_kpis_decano", "contiene": "E2E P3 N8" },
+      { "objeto": "dbo.usp_consultar_kpis_coordinador", "contiene": "E2E P3 N8" },
+      { "objeto": "dbo.usp_consultar_sesiones_pendientes_aviso_falta", "contiene": "E2E P3 decision 3A" },
+      { "objeto": "dbo.usp_consultar_sesiones_pendientes_aviso_sin_toma", "contiene": "E2E P3 decision 3A" }
     ]
   }
 }
