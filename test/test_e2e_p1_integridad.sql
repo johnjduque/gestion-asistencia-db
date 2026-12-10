@@ -59,9 +59,9 @@ CREATE TABLE #p1_per (idCorrelacion UNIQUEIDENTIFIER, mensajeUsuarioResultado NV
 BEGIN TRANSACTION;
 BEGIN TRY
     -- ---------------------------------------------------------------- P1_01 objetos
-    SET @ok = IIF((SELECT COUNT(*) FROM dbo.CatalogoMensajeUsuario WHERE codigo IN ('PER_013', 'FAC_003', 'FAC_004', 'PROG_009')) = 4
+    SET @ok = CASE WHEN (SELECT COUNT(*) FROM dbo.CatalogoMensajeUsuario WHERE codigo IN ('PER_013', 'FAC_003', 'FAC_004', 'PROG_009')) = 4
               AND (SELECT COUNT(*) FROM dbo.CatalogoMensajeTecnico WHERE codigo IN ('PER_013', 'FAC_003', 'FAC_004', 'PROG_009')) = 4
-              AND (SELECT COUNT(*) FROM dbo.CatalogoParametro WHERE grupo = 'PERIODO' AND clave IN ('ANIO_MINIMO', 'ANIO_MAXIMO')) = 2, 1, 0);
+              AND (SELECT COUNT(*) FROM dbo.CatalogoParametro WHERE grupo = 'PERIODO' AND clave IN ('ANIO_MINIMO', 'ANIO_MAXIMO')) = 2 THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_01_OBJETOS', @ok;
     PRINT 'TEST_PASS:P1_01_OBJETOS';
 
@@ -73,7 +73,7 @@ BEGIN TRY
     BEGIN CATCH
         SET @err = ERROR_MESSAGE();
     END CATCH
-    SET @ok = IIF(@err LIKE N'DBCODE=PAG_001|%', 1, 0);
+    SET @ok = CASE WHEN @err LIKE N'DBCODE=PAG_001|%' THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_02_DESBORDE_VALIDADOR_COMUN', @ok;
     SET @err = NULL;
     BEGIN TRY
@@ -82,7 +82,7 @@ BEGIN TRY
     BEGIN CATCH
         SET @err = ERROR_MESSAGE();
     END CATCH
-    SET @ok = IIF(@err LIKE N'DBCODE=PAG_001|%', 1, 0);
+    SET @ok = CASE WHEN @err LIKE N'DBCODE=PAG_001|%' THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_02_DESBORDE_SP_CON_VALIDACION_PROPIA', @ok;
     PRINT 'TEST_PASS:P1_02_DESBORDE_PAG_001';
 
@@ -94,7 +94,7 @@ BEGIN TRY
     BEGIN CATCH
         SET @err = ERROR_MESSAGE();
     END CATCH
-    SET @ok = IIF(@err LIKE N'DBCODE=GEN_002|%', 1, 0);
+    SET @ok = CASE WHEN @err LIKE N'DBCODE=GEN_002|%' THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_03_ESTADO_INVALIDO', @ok;
     PRINT 'TEST_PASS:P1_03_ESTADO_INVALIDO';
 
@@ -103,14 +103,14 @@ BEGIN TRY
     DELETE FROM #p1_per;
     INSERT #p1_per EXEC dbo.usp_crear_periodo_academico @idPeriodo = @idPeriodo, @nombre = N'QA-P1-9999', @fechaInicio = '9999-12-01', @fechaFin = '9999-12-31',
         @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_per WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PER_013|%')
-                  AND (SELECT COUNT(*) FROM dbo.PeriodoAcademico) = @nPeriodos, 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_per WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PER_013|%')
+                  AND (SELECT COUNT(*) FROM dbo.PeriodoAcademico) = @nPeriodos THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_04_ANIO_9999', @ok;
     DELETE FROM #p1_per;
     INSERT #p1_per EXEC dbo.usp_crear_periodo_academico @idPeriodo = @idPeriodo, @nombre = N'QA-P1-0001', @fechaInicio = '0001-01-10', @fechaFin = '0001-05-01',
         @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_per WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PER_013|%')
-                  AND (SELECT COUNT(*) FROM dbo.PeriodoAcademico) = @nPeriodos, 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_per WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PER_013|%')
+                  AND (SELECT COUNT(*) FROM dbo.PeriodoAcademico) = @nPeriodos THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_04_ANIO_0001', @ok;
     PRINT 'TEST_PASS:P1_04_RANGO_ANIOS_PERIODO';
 
@@ -118,19 +118,19 @@ BEGIN TRY
     DELETE FROM #p1_per;
     INSERT #p1_per EXEC dbo.usp_crear_periodo_academico @idPeriodo = @idPeriodo, @nombre = N'QA-P1-2099-1', @fechaInicio = '2099-01-10', @fechaFin = '2099-05-01',
         @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_per WHERE estadoResultado = 1) AND EXISTS (SELECT 1 FROM dbo.PeriodoAcademico WHERE id = @idPeriodo), 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_per WHERE estadoResultado = 1) AND EXISTS (SELECT 1 FROM dbo.PeriodoAcademico WHERE id = @idPeriodo) THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_05_PERIODO_CREADO', @ok;
     UPDATE dbo.PeriodoAcademico SET fechaCierreUtc = SYSUTCDATETIME() WHERE id = @idPeriodo;
     DELETE FROM #p1_per;
     INSERT #p1_per EXEC dbo.usp_actualizar_periodo_academico @idPeriodo = @idPeriodo, @nombre = N'QA-P1-2099-1B', @fechaInicio = '2099-01-10', @fechaFin = '2099-05-01',
         @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_per WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PER_008|%')
-                  AND (SELECT nombre FROM dbo.PeriodoAcademico WHERE id = @idPeriodo) = N'QA-P1-2099-1', 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_per WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PER_008|%')
+                  AND (SELECT nombre FROM dbo.PeriodoAcademico WHERE id = @idPeriodo) = N'QA-P1-2099-1' THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_05_ACTUALIZAR_CERRADO', @ok;
     DELETE FROM #p1_res;
     INSERT #p1_res EXEC dbo.usp_eliminar_periodo_academico @idPeriodo = @idPeriodo, @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PER_008|%')
-                  AND EXISTS (SELECT 1 FROM dbo.PeriodoAcademico WHERE id = @idPeriodo), 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PER_008|%')
+                  AND EXISTS (SELECT 1 FROM dbo.PeriodoAcademico WHERE id = @idPeriodo) THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_05_ELIMINAR_CERRADO', @ok;
     PRINT 'TEST_PASS:P1_05_PERIODO_CERRADO_INMUTABLE';
 
@@ -139,8 +139,8 @@ BEGIN TRY
     DELETE FROM #p1_res;
     INSERT #p1_res EXEC dbo.usp_crear_facultad @id = NEWID(), @nombre = N'QA P1 Facultad Nueva', @idInstitucion = @inst, @idDecano = @idDecano,
         @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=FAC_002|%')
-                  AND (SELECT COUNT(*) FROM dbo.Facultad) = @nFacultades, 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=FAC_002|%')
+                  AND (SELECT COUNT(*) FROM dbo.Facultad) = @nFacultades THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_06_DECANO_DE_DOS_FACULTADES', @ok;
     PRINT 'TEST_PASS:P1_06_FAC_002_ALTA_FACULTAD';
 
@@ -150,9 +150,9 @@ BEGIN TRY
     INSERT #p1_res EXEC dbo.usp_crear_decano @idDecano = NULL, @numeroIdentificacion = 919400001, @primerNombre = N'Nuevo', @segundoNombre = N'',
         @primerApellido = N'Decano', @segundoApellido = N'P1', @correo = N'decano.nuevo.qa.p1@uco.edu.co', @idFacultad = @facultad, @nombreFacultad = NULL,
         @password = @hash, @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin, @idTipoIdIdentificacion = @tipoCC;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=FAC_003|%')
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=FAC_003|%')
                   AND (SELECT decano FROM dbo.Facultad WHERE id = @facultad) = @idDecano
-                  AND (SELECT COUNT(*) FROM dbo.Usuario) = @nUsuarios, 1, 0);
+                  AND (SELECT COUNT(*) FROM dbo.Usuario) = @nUsuarios THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_07_ALTA_DECANO_EN_FACULTAD_CON_TITULAR', @ok;
     PRINT 'TEST_PASS:P1_07_FAC_003';
 
@@ -163,17 +163,17 @@ BEGIN TRY
     INSERT #p1_res EXEC dbo.usp_crear_coordinador @idCoordinador = NULL, @numeroIdentificacion = 919400002, @primerNombre = N'Nuevo', @segundoNombre = N'',
         @primerApellido = N'Coord', @segundoApellido = N'P1', @correo = N'coord.nuevo.qa.p1@uco.edu.co', @idPrograma = @idPrograma, @idFacultad = @facultad,
         @password = @hash, @idCorrelacion = @corr, @idUsuarioEjecutor = @uDecano, @idTipoIdIdentificacion = @tipoCC;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PROG_009|%')
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PROG_009|%')
                   AND (SELECT coordinador FROM dbo.Programa WHERE id = @idPrograma) = @idCoordActual
-                  AND (SELECT COUNT(*) FROM dbo.Usuario) = @nUsuarios, 1, 0);
+                  AND (SELECT COUNT(*) FROM dbo.Usuario) = @nUsuarios THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_08_ALTA_COORDINADOR_EN_PROGRAMA_CON_COORDINADOR', @ok;
     PRINT 'TEST_PASS:P1_08_PROG_009';
 
     -- ---------------------------------------------------------------- P1_09 no se inactiva una facultad con programas activos
     DELETE FROM #p1_res;
     INSERT #p1_res EXEC dbo.usp_cambiar_estado_facultad @id = @facultad, @estaActiva = 0, @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=FAC_004|%')
-                  AND (SELECT estado FROM dbo.Facultad WHERE id = @facultad) = 1, 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=FAC_004|%')
+                  AND (SELECT estado FROM dbo.Facultad WHERE id = @facultad) = 1 THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_09_INACTIVAR_FACULTAD_CON_PROGRAMAS', @ok;
     PRINT 'TEST_PASS:P1_09_FAC_004';
 
@@ -182,7 +182,7 @@ BEGIN TRY
     DELETE FROM #p1_res;
     INSERT #p1_res EXEC dbo.usp_crear_facultad @id = NEWID(), @nombre = UPPER(@nombreFacultad) COLLATE Latin1_General_100_CI_AI, @idInstitucion = @inst, @idDecano = NULL,
         @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0) AND (SELECT COUNT(*) FROM dbo.Facultad) = @nFacultades, 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0) AND (SELECT COUNT(*) FROM dbo.Facultad) = @nFacultades THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_10_NOMBRE_FACULTAD_SIN_MAYUSCULAS_NI_TILDES', @ok;
     PRINT 'TEST_PASS:P1_10_NOMBRE_FACULTAD_UNICO';
 
@@ -194,19 +194,19 @@ BEGIN TRY
     IF @idPlan IS NULL THROW 59663, 'TEST FAILED: P1 sin plan de estudio con coordinador activo en el seed.', 1;
     DELETE FROM #p1_res;
     INSERT #p1_res EXEC dbo.usp_alternar_estado_plan_estudio @idPlanEstudio = @idPlan, @idCorrelacion = @corr, @idUsuarioEjecutor = @uCoord;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 1) AND (SELECT estado FROM dbo.PlanEstudio WHERE id = @idPlan) <> @estadoPlan, 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 1) AND (SELECT estado FROM dbo.PlanEstudio WHERE id = @idPlan) <> @estadoPlan THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_11_ALTERNAR_CAMBIA', @ok;
     DELETE FROM #p1_res;
     INSERT #p1_res EXEC dbo.usp_alternar_estado_plan_estudio @idPlanEstudio = @idPlan, @idCorrelacion = @corr, @idUsuarioEjecutor = @uCoord;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 1) AND (SELECT estado FROM dbo.PlanEstudio WHERE id = @idPlan) = @estadoPlan, 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 1) AND (SELECT estado FROM dbo.PlanEstudio WHERE id = @idPlan) = @estadoPlan THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_11_ALTERNAR_VUELVE', @ok;
     DELETE FROM #p1_res;
     INSERT #p1_res EXEC dbo.usp_alternar_estado_plan_estudio @idPlanEstudio = NEWID(), @idCorrelacion = @corr, @idUsuarioEjecutor = @uCoord;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PLA_002|%'), 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PLA_002|%') THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_11_ALTERNAR_PLAN_INEXISTENTE', @ok;
     DELETE FROM #p1_res;
     INSERT #p1_res EXEC dbo.usp_alternar_estado_plan_estudio @idPlanEstudio = @idPlan, @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
-    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0) AND (SELECT estado FROM dbo.PlanEstudio WHERE id = @idPlan) = @estadoPlan, 1, 0);
+    SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0) AND (SELECT estado FROM dbo.PlanEstudio WHERE id = @idPlan) = @estadoPlan THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_11_ALTERNAR_SIN_PERMISO', @ok;
     PRINT 'TEST_PASS:P1_11_ALTERNAR_ESTADO_PLAN';
 
