@@ -41,6 +41,7 @@ BEGIN
         EXEC dbo.usp_validar_estudiante_en_programa_interno @idEstudiante = @idEstudiante, @idPrograma = @idPrograma;
         -- PASO 3: Validacion de negocio (PAG_001)
         IF @numeroPagina IS NULL OR @numeroPagina < 1 OR @tamanoPagina IS NULL OR @tamanoPagina < 1 OR @tamanoMaximo IS NULL OR @tamanoPagina > @tamanoMaximo
+            OR (CAST(@numeroPagina AS BIGINT) - 1) * @tamanoPagina > 2147483647
         BEGIN
             SET @msgP1 = CAST(@numeroPagina AS NVARCHAR(500));
             SET @msgP2 = CAST(@tamanoPagina AS NVARCHAR(500));

@@ -998,6 +998,16 @@ try {
 catch {
     $resultFailures += "E2EINP_MIG95_RUNNER $($_.Exception.Message)"
 }
+# E2E P1: migracion 112 (desborde de pagina, FAC_003/FAC_004/PROG_009, rango de anios del periodo, up/down/up) en test/test_e2e_p1_migracion_112.ps1.
+try {
+    $p1Mig112Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_p1_migracion_112.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $p1Mig112Output) { Write-Host $line }
+    if ($p1Mig112Output -contains 'TEST_PASS:P1_MIG112_UP_DOWN_UP') { $clientPassed += 'P1_MIG112_UP_DOWN_UP' }
+    else { $resultFailures += 'P1_MIG112_UP_DOWN_UP not reported by test_e2e_p1_migracion_112.ps1' }
+}
+catch {
+    $resultFailures += "P1_MIG112_RUNNER $($_.Exception.Message)"
+}
 # TD-093: migracion 96 (indices unicos de personas y roles, resolucion de persona en altas de decano y coordinador, up/down/up) en test/test_td093_migracion_96.ps1.
 try {
     $td093Mig96Output = @(& (Join-Path $PSScriptRoot 'test/test_td093_migracion_96.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
@@ -1305,6 +1315,9 @@ $criticalIds = @(
     'TD093_01_OBJETOS_Y_MENSAJES', 'TD093_02_DECANO_MISMO_NUMERO_OTRO_TIPO', 'TD093_03_DECANO_ADS_004', 'TD093_04_DECANO_INACTIVO_DEC_021',
     'TD093_05_COORDINADOR_REPETIDO_COO_004', 'TD093_06_COORDINADOR_INACTIVO_COO_005', 'TD093_07_COORDINADOR_ADS_004',
     'TD093_08_INDICES_RECHAZAN_DUPLICADOS', 'TD093_TRANCOUNT_ZERO', 'TD093_MIG96_UP_DOWN_UP',
+    # E2E P1 (test/test_e2e_p1_integridad.sql, migracion 112 en test/test_e2e_p1_migracion_112.ps1)
+    'P1_01_OBJETOS', 'P1_02_DESBORDE_PAG_001', 'P1_03_ESTADO_INVALIDO', 'P1_04_RANGO_ANIOS_PERIODO', 'P1_05_PERIODO_CERRADO_INMUTABLE',
+    'P1_06_FAC_002_ALTA_FACULTAD', 'P1_07_FAC_003', 'P1_08_PROG_009', 'P1_09_FAC_004', 'P1_10_NOMBRE_FACULTAD_UNICO', 'P1_TRANCOUNT_ZERO', 'P1_MIG112_UP_DOWN_UP',
     # TD-099 (test/test_td099_permisos_runtime.sql)
     'TD099_01_AUDITORIA_SELECT_INSERT_DELETE', 'TD099_02_USUARIO_APLICACION_SOLO_RUNTIME',
     'E2EM_H31_01_INP_FUERA_DE_RANGO_RECHAZADO', 'E2EM_H31_02_INP_VALIDO_ACEPTADO', 'E2EM_H31_03_PARAMETRO_INVALIDO_FAIL_CLOSED', 'E2EM_H30_01_CORREO_CONFIRMADO_EN_LISTA_ADMIN', 'E2EM_TRANCOUNT_ZERO',

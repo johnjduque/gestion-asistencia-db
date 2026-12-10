@@ -19,7 +19,8 @@ GO
 --   @busqueda: sin tildes ni mayusculas sobre el nombre del estudiante.
 --   totalRegistros: filas que cumplen el filtro. Conteos de TODA la toma (sin filtro) en cada fila: totalEstudiantes,
 --   totalPresentes, totalAusentes, totalExcusas, totalSinRegistro y totalMarcadosAlCerrar.
---   Pagina vacia: una sola fila con idEstudiante NULL que trae los conteos (totalRegistros = 0).
+--   Pagina vacia: una sola fila con idEstudiante NULL que trae los conteos y totalRegistros = total filtrado (0 si nada coincide;
+--   mayor que 0 si la pagina pedida queda fuera de rango).
 -- ============================================================================
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_asistencias_toma_filtrada_paginado]
 (
@@ -72,7 +73,8 @@ BEGIN
         -- PASO 3: Validar paginacion (PAG_001)
         IF @estadoResultado = 1
            AND (@numeroPagina IS NULL OR @numeroPagina < 1 OR @tamanoPagina IS NULL OR @tamanoPagina < 1
-                OR @tamanoMaximo IS NULL OR @tamanoPagina > @tamanoMaximo)
+                OR @tamanoMaximo IS NULL OR @tamanoPagina > @tamanoMaximo
+                OR (CAST(@numeroPagina AS BIGINT) - 1) * @tamanoPagina > 2147483647)
         BEGIN
             SELECT @p1 = CONVERT(NVARCHAR(20), @numeroPagina), @p2 = CONVERT(NVARCHAR(20), @tamanoPagina);
             EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'PAG_001', @p_param1 = @p1, @p_param2 = @p2,
@@ -133,26 +135,35 @@ BEGIN
             @totalMarcadosAlCerrar = COUNT(CASE WHEN b.fueMarcadoAlCerrar = 1 THEN 1 END)
         FROM @Base b;
 
-        -- PASO 9: Pagina filtrada (patron con comodines escapados; sin busqueda CONCAT deja '%%', que acepta cualquier nombre)
+        -- PASO 9: Filtro y busqueda (patron con comodines escapados; sin busqueda CONCAT deja '%%', que acepta cualquier nombre). Los conteos del
+        --         PASO 8 ya quedaron calculados sobre toda la toma; aqui @Base se reduce a las filas que cumplen el filtro (el total filtrado
+        --         se lee de @Base aunque la pagina pedida quede vacia: PAG-E2E F2).
         SET @patron = CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%');
+        DELETE b
+        FROM @Base b
+        WHERE NOT EXISTS (
+            SELECT 1 FROM @Base c
+            WHERE c.idEstudiante = b.idEstudiante
+              AND (@filtro IS NULL OR @filtro = 'TODOS'
+                   OR (@filtro = 'SIN' AND c.codigoRazonCausa IS NULL)
+                   OR (@filtro = 'POR_VALIDAR' AND c.esFaltante = 1)
+                   OR (@filtro IN ('AN', 'SJC', 'EX') AND c.codigoRazonCausa = @filtro))
+              AND (UPPER(c.nombreCompletoEstudiante) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\'));
+
         SET @offset = (@numeroPagina - 1) * @tamanoPagina;
         INSERT INTO @Pagina (idEstudiante, nombreCompletoEstudiante, codigoRazonCausa, registradoPorEstudiante, fechaRegistroUtc,
                              esFaltante, fueMarcadoAlCerrar, totalRegistros)
         SELECT b.idEstudiante, b.nombreCompletoEstudiante, b.codigoRazonCausa, b.registradoPorEstudiante, b.fechaRegistroUtc,
                b.esFaltante, b.fueMarcadoAlCerrar, COUNT(1) OVER()
         FROM @Base b
-        WHERE (@filtro IS NULL OR @filtro = 'TODOS'
-               OR (@filtro = 'SIN' AND b.codigoRazonCausa IS NULL)
-               OR (@filtro = 'POR_VALIDAR' AND b.esFaltante = 1)
-               OR (@filtro IN ('AN', 'SJC', 'EX') AND b.codigoRazonCausa = @filtro))
-          AND (UPPER(b.nombreCompletoEstudiante) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\')
         ORDER BY b.nombreCompletoEstudiante ASC, b.idEstudiante ASC
         OFFSET @offset ROWS FETCH NEXT @tamanoPagina ROWS ONLY;
 
-        -- PASO 10: Sin filas en la pagina: una fila sin estudiante que lleva los conteos
+        -- PASO 10: Sin filas en la pagina: una fila sin estudiante que lleva los conteos y el total filtrado (con la pagina fuera de rango
+        --          el total no es 0: PAG-E2E F2)
         IF NOT EXISTS (SELECT 1 FROM @Pagina)
         BEGIN
-            INSERT INTO @Pagina (totalRegistros) VALUES (0);
+            INSERT INTO @Pagina (totalRegistros) SELECT COUNT(1) FROM @Base;
         END
 
         -- PASO 11: Resultado

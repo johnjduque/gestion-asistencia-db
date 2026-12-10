@@ -54,7 +54,8 @@ BEGIN
         -- PASO 3: Validar paginacion (PAG_001)
         IF @estadoResultado = 1
            AND (@numeroPagina IS NULL OR @numeroPagina < 1 OR @tamanoPagina IS NULL OR @tamanoPagina < 1
-                OR @tamanoMaximo IS NULL OR @tamanoPagina > @tamanoMaximo)
+                OR @tamanoMaximo IS NULL OR @tamanoPagina > @tamanoMaximo
+                OR (CAST(@numeroPagina AS BIGINT) - 1) * @tamanoPagina > 2147483647)
         BEGIN
             SELECT @p1 = CONVERT(NVARCHAR(20), @numeroPagina), @p2 = CONVERT(NVARCHAR(20), @tamanoPagina);
             EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'PAG_001', @p_param1 = @p1, @p_param2 = @p2,

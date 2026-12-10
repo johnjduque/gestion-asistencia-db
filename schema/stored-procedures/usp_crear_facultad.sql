@@ -114,7 +114,7 @@ BEGIN
         END
 
         -- 3.2 Validación de Unicidad de Nombre (Consumo de uv_facultad, sin SELECT a tablas físicas)
-        IF @estadoResultado = 1 AND EXISTS (SELECT 1 FROM dbo.uv_facultad WHERE LOWER(nombreFacultad) = LOWER(@nombreDef))
+        IF @estadoResultado = 1 AND EXISTS (SELECT 1 FROM dbo.uv_facultad WHERE nombreFacultad = @nombreDef COLLATE Latin1_General_100_CI_AI)
         BEGIN
             EXEC dbo.usp_obtener_mensaje_catalogo
                 @p_codigo = 'GEN_003',

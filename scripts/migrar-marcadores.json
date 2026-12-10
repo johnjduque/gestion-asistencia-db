@@ -715,6 +715,17 @@
       { "objeto": "dbo.usp_consultar_resumen_tomas_sesion_paginado" },
       { "objeto": "dbo.usp_consultar_registros_sesion_paginado" },
       { "objeto": "dbo.usp_validar_consulta_sesion_docente_paginada_interno" }
+    ],
+    "112_p1_e2e_integridad": [
+      { "objeto": "dbo.usp_validar_consulta_paginada_sin_contexto_interno", "contiene": "2147483647" },
+      { "objeto": "dbo.usp_crear_facultad_interno", "contiene": "FAC_002" },
+      { "objeto": "dbo.usp_crear_decano_interno", "contiene": "FAC_003" },
+      { "objeto": "dbo.usp_cambiar_estado_facultad_interno", "contiene": "FAC_004" },
+      { "objeto": "dbo.usp_crear_coordinador_interno", "contiene": "PROG_009" },
+      { "objeto": "dbo.usp_crear_periodo_academico", "contiene": "PER_013" },
+      { "objeto": "dbo.usp_eliminar_periodo_academico", "contiene": "PER_008" },
+      { "tabla": "dbo.CatalogoMensajeUsuario", "donde": "codigo = 'PER_013'" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'PERIODO' AND clave = 'ANIO_MAXIMO'" }
     ]
   }
 }
