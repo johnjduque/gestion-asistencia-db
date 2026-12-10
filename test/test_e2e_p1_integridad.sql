@@ -51,7 +51,7 @@ IF @uAdmin IS NULL OR @uDecano IS NULL OR @idPrograma IS NULL OR @tipoCC IS NULL
 
 DECLARE @hash NVARCHAR(500) = N'HashBackend_QaE2eP1Integridad1234567890';
 DECLARE @corr UNIQUEIDENTIFIER = NEWID(), @ok BIT, @err NVARCHAR(4000), @n INT, @nUsuarios INT, @nFacultades INT, @nPeriodos INT;
-DECLARE @idPeriodo UNIQUEIDENTIFIER = NEWID();
+DECLARE @idPeriodo UNIQUEIDENTIFIER = NEWID(), @idNuevo UNIQUEIDENTIFIER = NEWID(), @idPlanInexistente UNIQUEIDENTIFIER = NEWID(), @nombreMayusculas NVARCHAR(150);
 
 CREATE TABLE #p1_res (idCorrelacion UNIQUEIDENTIFIER, mensajeUsuarioResultado NVARCHAR(4000), mensajeTecnicoResultado NVARCHAR(4000), estadoResultado BIT);
 CREATE TABLE #p1_per (idCorrelacion UNIQUEIDENTIFIER, mensajeUsuarioResultado NVARCHAR(4000), mensajeTecnicoResultado NVARCHAR(4000), estadoResultado BIT, idPeriodo UNIQUEIDENTIFIER);
@@ -137,7 +137,7 @@ BEGIN TRY
     -- ---------------------------------------------------------------- P1_06 F-01: el decano ya titulariza otra facultad activa
     SELECT @nFacultades = COUNT(*) FROM dbo.Facultad;
     DELETE FROM #p1_res;
-    INSERT #p1_res EXEC dbo.usp_crear_facultad @id = NEWID(), @nombre = N'QA P1 Facultad Nueva', @idInstitucion = @inst, @idDecano = @idDecano,
+    INSERT #p1_res EXEC dbo.usp_crear_facultad @id = @idNuevo, @nombre = N'QA P1 Facultad Nueva', @idInstitucion = @inst, @idDecano = @idDecano,
         @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
     SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=FAC_002|%')
                   AND (SELECT COUNT(*) FROM dbo.Facultad) = @nFacultades THEN 1 ELSE 0 END;
@@ -180,7 +180,8 @@ BEGIN TRY
     -- ---------------------------------------------------------------- P1_10 nombre de facultad sin distinguir mayusculas ni tildes
     SELECT @nFacultades = COUNT(*) FROM dbo.Facultad;
     DELETE FROM #p1_res;
-    INSERT #p1_res EXEC dbo.usp_crear_facultad @id = NEWID(), @nombre = UPPER(@nombreFacultad) COLLATE Latin1_General_100_CI_AI, @idInstitucion = @inst, @idDecano = NULL,
+    SET @nombreMayusculas = UPPER(@nombreFacultad) COLLATE Latin1_General_100_CI_AI;
+    INSERT #p1_res EXEC dbo.usp_crear_facultad @id = @idNuevo, @nombre = @nombreMayusculas, @idInstitucion = @inst, @idDecano = NULL,
         @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
     SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0) AND (SELECT COUNT(*) FROM dbo.Facultad) = @nFacultades THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_10_NOMBRE_FACULTAD_SIN_MAYUSCULAS_NI_TILDES', @ok;
@@ -201,7 +202,7 @@ BEGIN TRY
     SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 1) AND (SELECT estado FROM dbo.PlanEstudio WHERE id = @idPlan) = @estadoPlan THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_11_ALTERNAR_VUELVE', @ok;
     DELETE FROM #p1_res;
-    INSERT #p1_res EXEC dbo.usp_alternar_estado_plan_estudio @idPlanEstudio = NEWID(), @idCorrelacion = @corr, @idUsuarioEjecutor = @uCoord;
+    INSERT #p1_res EXEC dbo.usp_alternar_estado_plan_estudio @idPlanEstudio = @idPlanInexistente, @idCorrelacion = @corr, @idUsuarioEjecutor = @uCoord;
     SET @ok = CASE WHEN EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PLA_002|%') THEN 1 ELSE 0 END;
     EXEC #p1_expect 'P1_11_ALTERNAR_PLAN_INEXISTENTE', @ok;
     DELETE FROM #p1_res;

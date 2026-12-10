@@ -94,6 +94,8 @@ BEGIN TRY
     -- FIX001_DEC_05: nombre exacto con otra capitalizacion
     SET @corr = NEWID();
     DELETE FROM #fix1c;
+    -- E2E F-02: el alta no desplaza al titular activo (FAC_003); se inactiva su rol dentro de la transaccion revertida.
+    UPDATE dbo.Decano SET estado = 0 WHERE id = (SELECT decano FROM dbo.Facultad WHERE id = @facQa);
     INSERT #fix1c EXEC dbo.usp_crear_decano @idDecano = NULL, @numeroIdentificacion = 917000006, @primerNombre = N'Exacto', @segundoNombre = N'', @primerApellido = N'Decano',
         @segundoApellido = N'Fix001', @correo = N'decano.exacto.qa.fix001@uco.edu.co', @idFacultad = NULL, @nombreFacultad = N'QA FIX001 FACULTAD EXACTA',
         @password = @hash, @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
@@ -108,6 +110,8 @@ BEGIN TRY
     SET @decanos = (SELECT COUNT(*) FROM dbo.Decano);
     SET @corr = NEWID();
     DELETE FROM #fix1c;
+    -- E2E F-02: el alta no desplaza al titular activo (FAC_003); se inactiva su rol dentro de la transaccion revertida.
+    UPDATE dbo.Decano SET estado = 0 WHERE id = (SELECT decano FROM dbo.Facultad WHERE id = @facQa);
     INSERT #fix1c EXEC dbo.usp_crear_decano @idDecano = NULL, @numeroIdentificacion = 917000007, @primerNombre = N'PorId', @segundoNombre = N'', @primerApellido = N'Decano',
         @segundoApellido = N'Fix001', @correo = N'decano.porid.qa.fix001@uco.edu.co', @idFacultad = @facQa, @nombreFacultad = NULL,
         @password = @hash, @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
