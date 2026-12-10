@@ -41,6 +41,10 @@ Cualquier modificación o propuesta debe seguir estrictamente este flujo:
 7. **Pruebas Automatizadas Obligatorias:**
    - Todo cambio o nuevo procedimiento debe contar con su correspondiente prueba unitaria/integración en [`test_suite.sql`](test_suite.sql) o dentro de `test/`.
    - Las pruebas se verifican mediante el script oficial [`test_summary.ps1`](test_summary.ps1), que debe terminar en `DB GATE PASS`. Correr solo `test_suite.sql` no basta.
+8. **Decisiones del equipo del 2026-12-10:**
+   - `ISNULL`, `COALESCE` e `IIF` están prohibidos en todo caso, también en agregaciones (tema 10B); ver las skills `procedimientos-externos-condiciones` y `procedimientos-internos-condiciones`. El código existente se está migrando en un paquete aparte.
+   - Zona horaria (tema 1): la BD guarda y expone instantes en UTC; las fechas y horas de sesiones, festivos, plazos y correos se interpretan y se muestran siempre en `America/Bogota`, nunca en la zona del navegador.
+   - Cancelación por inasistencia (tema 5B): una revisión rechazada se puede volver a proponer sin condición; la regla H-19 y `ufn_revision_cancelacion_reabrible` se retiran (el código se ajusta en un paquete aparte).
 
 ---
 

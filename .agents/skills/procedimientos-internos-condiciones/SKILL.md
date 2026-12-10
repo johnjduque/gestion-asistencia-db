@@ -21,7 +21,7 @@ Esta documentación especifica la arquitectura, reglas de negocio, contrato de f
    - `DECLARE` únicamente ubicado entre el `AS` y el primer `BEGIN`.
    - Inicialización de GUIDs mediante `dbo.ufn_obtener_parametro_guid(@variable, 'MODULO/GENERAL', 'NOMBRE_PARAMETRO')`.
    - Limpieza de cadenas mediante `TRIM(@variable)`.
-   - **Prohibido el uso de `ISNULL` o `COALESCE`**.
+   - **Prohibido el uso de `ISNULL`, `COALESCE` e `IIF`**, en todo caso y también en agregaciones (decisión 2026-12-10, tema 10B).
 4. **Respuesta Inicial** (el triplete OUTPUT más `@idCorrelacion` corresponde a la tupla `idCorrelacion, mensajeUsuarioResultado, mensajeTecnicoResultado, estadoResultado` que la fachada pública devuelve; los estados se resuelven contra tablas de catálogo `Estado*`/`Catalogo*`, no con códigos fijos): Limpieza e inicialización desde catálogo con `dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA')` y `@estadoResultado = 1`.
 5. **Catálogo de Mensajes Centralizado**: Respuestas gestionadas a través de `dbo.usp_obtener_mensaje_catalogo` concatenando `' Correlacion: ' + CAST(@idCorrelacionDefecto AS NVARCHAR(50))` en el mensaje técnico.
 6. **Manejo Centralizado de Excepciones**: En el bloque `CATCH`, se invoca `dbo.usp_obtener_mensaje_catalogo` con `'SYS_001'` y se registra la traza mediante `dbo.ufn_obtener_detalle_error(@idCorrelacionDefecto)`.
@@ -39,7 +39,7 @@ Esta documentación especifica la arquitectura, reglas de negocio, contrato de f
    - Se recomienda extraer a un `usp_validar_*_interno` la secuencia ejecutor, RBAC, existencia y titularidad cuando se repite en varios SP públicos.
    - Recibe el `@idUsuarioEjecutor` original (puede ser NULL y entonces responde `GEN_002`) y expone el triplete OUTPUT.
    - Ejemplo: `usp_validar_gestion_asignatura_coordinador_interno` (REC2).
-3. **`ISNULL`/`COALESCE`:** permitidos solo en agregaciones, igual que en `procedimientos-externos-condiciones`.
+3. **`ISNULL`/`COALESCE`/`IIF`:** prohibidos en todo caso, también en agregaciones, igual que en `procedimientos-externos-condiciones` (decisión 2026-12-10, tema 10B). El código existente se está migrando en un paquete aparte.
 4. **Lecturas con bloqueo:** dentro de una transacción, las lecturas con `UPDLOCK`/`HOLDLOCK` pueden ir a la tabla.
 5. **Transacciones:** el control de la transacción (`SET XACT_ABORT ON` siempre, salvo las cuatro excepciones, y la plantilla de ROLLBACK con sus variantes de transacción propia y savepoint) lo lleva la fachada pública; ver `procedimientos-externos-condiciones` y `docs/arquitectura/excepciones-skills-bd.md` (E5, E10).
 6. **Estilo:** `DECLARE` en la cabecera es obligatorio en el código nuevo. El código anterior no se reescribe solo por estilo.

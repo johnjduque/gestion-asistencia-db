@@ -20,7 +20,7 @@ Esta documentación especifica la arquitectura, reglas de negocio, contrato de f
    - Declaraciones con `DECLARE` ubicadas **exclusivamente en la cabecera: después del `AS` y antes del primer `BEGIN`**.
    - Inicialización de GUIDs por defecto utilizando `dbo.ufn_obtener_parametro_guid(@variable, 'GENERAL', 'GUID_DEFECTO_CORRELACION')`.
    - Limpieza de texto únicamente mediante `TRIM(@variable)`.
-   - **PROHIBIDO EL USO DE `ISNULL` O `COALESCE`**.
+   - **PROHIBIDO EL USO DE `ISNULL`, `COALESCE` E `IIF`**, en todo caso y también en agregaciones (decisión del equipo 2026-12-10, tema 10B). Una agregación que puede venir vacía se resuelve con `IF` o con una condición explícita `IS NULL`. El código existente que aún los usa se está migrando en un paquete aparte.
    - Variables locales de respuesta inicializadas internamente:
      ```sql
      DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
@@ -63,9 +63,10 @@ Las reglas anteriores siguen siendo la norma. Estas excepciones están **acotada
 2. **Lecturas con bloqueo.**
    - Dentro de una transacción, las lecturas que necesitan `UPDLOCK`/`HOLDLOCK` (cupo, correlativos, unicidad concurrente) pueden ir **a la tabla**, porque las vistas no garantizan el bloqueo sobre la fila física.
    - El resto de las lecturas sigue la regla de vistas `uv_*`.
-3. **`ISNULL`/`COALESCE`.**
-   - Siguen prohibidos para limpiar o completar parámetros.
-   - Se permiten **solo en agregaciones** (`SUM`/`COUNT`/`AVG` sobre un conjunto que puede venir vacío) y en cálculos derivados de esas agregaciones.
+3. **`ISNULL`/`COALESCE`/`IIF`.**
+   - Prohibidos **en todo caso** (decisión del equipo 2026-12-10, tema 10B): ni para limpiar o completar parámetros, ni en agregaciones (`SUM`/`COUNT`/`AVG` sobre un conjunto que puede venir vacío) ni en cálculos derivados de ellas.
+   - Se resuelve con `IF` o con condiciones explícitas con `IS NULL`.
+   - El código existente que aún los usa (incluidas las agregaciones que antes se permitían) se está migrando en un paquete aparte; el código nuevo no debe usarlos.
 4. **Transacciones: `XACT_ABORT`.**
    - **SP que abre su propia transacción con un patrón simple:** `SET XACT_ABORT ON` es obligatorio, y en el CATCH va `IF XACT_STATE() <> 0 ROLLBACK`. Ejemplos: `usp_ejecutar_cierre_masivo_periodo` y `usp_generar_sesiones_grupo`.
    - **SP con transacción propia o savepoint:** si `@@TRANCOUNT = 0` hace `BEGIN TRAN` y marca `@transaccionPropia = 1`; si no, `SAVE TRANSACTION`, y revisa `XACT_STATE()` en todos los caminos. **También lleva `SET XACT_ABORT ON`** (auditoría BD M-6; ver `docs/arquitectura/excepciones-skills-bd.md` E5). Ejemplos: `usp_sincronizar_usuario` y `usp_registrar_asistencias_sesion`.
