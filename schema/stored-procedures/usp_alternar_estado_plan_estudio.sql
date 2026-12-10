@@ -19,9 +19,12 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_alternar_estado_plan_estudio]
     @idUsuarioEjecutor  UNIQUEIDENTIFIER = NULL
 )
 AS
-    DECLARE @estaActivo        BIT;
-    DECLARE @estadoDeseado     BIT;
-    DECLARE @transaccionPropia BIT = 0;
+    DECLARE @estaActivo                 BIT;
+    DECLARE @estadoDeseado              BIT;
+    DECLARE @conteoTransaccionesInicial INT = 0;
+    DECLARE @transaccionPropia          BIT = 0;
+    DECLARE @savepointCreado            BIT = 0;
+    DECLARE @estadoTransaccionCatch     INT;
     DECLARE @resultado TABLE (
         idCorrelacion           UNIQUEIDENTIFIER,
         mensajeUsuarioResultado NVARCHAR(4000),
@@ -32,10 +35,16 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     BEGIN TRY
-        IF @@TRANCOUNT = 0
+        SET @conteoTransaccionesInicial = @@TRANCOUNT;
+        IF @conteoTransaccionesInicial = 0
         BEGIN
             BEGIN TRANSACTION;
             SET @transaccionPropia = 1;
+        END
+        ELSE
+        BEGIN
+            SAVE TRANSACTION sp_alternar_estado_plan;
+            SET @savepointCreado = 1;
         END
 
         SELECT @estaActivo = pe.estado FROM dbo.PlanEstudio pe WITH (UPDLOCK, HOLDLOCK) WHERE pe.id = @idPlanEstudio;
@@ -59,10 +68,18 @@ BEGIN
         END
     END TRY
     BEGIN CATCH
-        IF @transaccionPropia = 1 AND XACT_STATE() <> 0
+        SET @estadoTransaccionCatch = XACT_STATE();
+        IF @transaccionPropia = 1
         BEGIN
-            ROLLBACK TRANSACTION;
+            IF @estadoTransaccionCatch <> 0
+            BEGIN
+                ROLLBACK TRANSACTION;
+            END
         END
+        ELSE IF @savepointCreado = 1 AND @estadoTransaccionCatch = 1
+        BEGIN
+            ROLLBACK TRANSACTION sp_alternar_estado_plan;
+        END;
         THROW;
     END CATCH
 
