@@ -71,10 +71,10 @@ Esta documentación establece las reglas de arquitectura y custodia jerárquica 
    ```
 3. **Ejemplo de Aprobación/Registro de Estudiante en Grupo (`usp_registrar_estudiante_en_grupo`)**:
    ```sql
-   -- Exige que el ejecutor sea DOCENTE o COORDINADOR, Perfil.codigo 'DO,CD' (excluye explícitamente a ADMINISTRADOR)
+   -- Exige que el ejecutor sea el DOCENTE titular del grupo, Perfil.codigo 'DO' (excluye a COORDINADOR, DECANO y ADMINISTRADOR)
    EXEC dbo.usp_validar_permiso_rbac_usuario_interno
        @idUsuario = @idUsuarioEjecutorDefecto,
-       @codigoPerfilRequerido = 'DO,CD',
+       @codigoPerfilRequerido = 'DO',
        @idCorrelacion = @idCorrelacionDefecto,
        @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
        @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT,
@@ -98,6 +98,9 @@ Estas alternativas **no relajan** la seguridad: siempre exigen el ejecutor (`GEN
    - Si dos o más SP públicos repiten la misma secuencia (ejecutor, RBAC, existencia y titularidad), se extrae a un `usp_validar_*_interno` con el triplete OUTPUT y ambos lo invocan.
    - Ejemplo: `usp_validar_gestion_asignatura_coordinador_interno`, usado por `usp_actualizar_asignatura` y `usp_toggle_estado_asignatura` (REC2).
    - Evita la duplicación que rechaza SonarCloud.
-3. **Ampliar perfiles.**
+3. **Ámbito en grupos mixtos.**
+   - Un grupo puede tener estudiantes de varios programas (electivas y asignaturas compartidas). El coordinador no es el de "el programa" del grupo: su ámbito se resuelve por programa de cada estudiante (`EstudiantePrograma`), según las reglas R6 y R10 del contrato B2 (`DB_DEVELOP_FREEZE_ADDENDUM.md`).
+4. **Excepciones documentadas.** Los SP de sistema sin `@idUsuarioEjecutor` (jobs y flujos por token), el parámetro `@idUsuario` heredado y el acceso del administrador a lecturas transversales y a HU156 están en `docs/arquitectura/excepciones-skills-bd.md` (E1, E2, E4).
+5. **Ampliar perfiles.**
    - Para permitir otro nivel, se usa la lista de perfiles (`'COORDINADOR,DECANO'`) junto con la titularidad del nivel correspondiente (`PROGRAMA` o `FACULTAD`).
    - Nunca se agrega `ADMINISTRADOR` a operaciones de grupo, docente, estudiante o asistencia.
