@@ -45,6 +45,19 @@ IF OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_crear_decano_interno')) NOT LIKE N'%FAC
     THROW 59698, 'TEST FAILED: P1_MIG112 el segundo up no deja los SP y los mensajes.', 1;
 PRINT 'P1_MIG112_UP2_OK';
 GO
+-- Migracion 113 (alternar el estado del plan): up -> down -> up
+:r $(MIGDIR)/113_p1_alternar_estado_plan_down.sql
+GO
+IF OBJECT_ID(N'dbo.usp_alternar_estado_plan_estudio', N'P') IS NOT NULL
+    THROW 59690, 'TEST FAILED: P1_MIG112 el down 113 no retiro usp_alternar_estado_plan_estudio.', 1;
+:r $(MIGDIR)/113_p1_alternar_estado_plan_up.sql
+GO
+IF OBJECT_ID(N'dbo.usp_alternar_estado_plan_estudio', N'P') IS NULL
+   OR NOT EXISTS (SELECT 1 FROM sys.database_permissions dp WHERE dp.major_id = OBJECT_ID(N'dbo.usp_alternar_estado_plan_estudio')
+                  AND dp.permission_name = N'EXECUTE' AND dp.state = N'G' AND USER_NAME(dp.grantee_principal_id) = N'rol_asistencias_runtime')
+    THROW 59689, 'TEST FAILED: P1_MIG112 el up 113 no crea el SP ni concede EXECUTE.', 1;
+PRINT 'P1_MIG113_UP_DOWN_UP_OK';
+GO
 ROLLBACK TRANSACTION;
 GO
 IF @@TRANCOUNT <> 0 THROW 59699, 'TEST FAILED: P1_MIG112 transaccion abierta.', 1;

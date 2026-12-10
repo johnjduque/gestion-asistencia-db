@@ -30,7 +30,7 @@ function Invoke-Sqlcmd-File([string]$file) {
 
 try {
     $r = Invoke-Sqlcmd-File 'test_e2e_p1_migracion_112.sql'
-    $missing = @(@('P1_MIG112_UP1_OK', 'P1_MIG112_DOWN_OK', 'P1_MIG112_UP2_OK', 'P1_MIG112_ROLLBACK_OK') | Where-Object { $r.Text -notmatch "(?m)^$_$" })
+    $missing = @(@('P1_MIG112_UP1_OK', 'P1_MIG112_DOWN_OK', 'P1_MIG112_UP2_OK', 'P1_MIG113_UP_DOWN_UP_OK', 'P1_MIG112_ROLLBACK_OK') | Where-Object { $r.Text -notmatch "(?m)^$_$" })
     if ($missing.Count -eq 0 -and $r.ExitCode -eq 0) { Write-Host 'TEST_PASS:P1_MIG112_UP_DOWN_UP' }
     else { $failures += "P1_MIG112_UP_DOWN_UP missing $($missing -join ',') (exit $($r.ExitCode)): $(($r.Lines | Where-Object { $_ -match 'Msg |P1_MIG112|TEST' }) -join ' / ')" }
 }

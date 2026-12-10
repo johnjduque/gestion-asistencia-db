@@ -17,6 +17,7 @@ GO
 --   P1_07  F-02: el alta de un decano en una facultad con titular activo -> FAC_003 sin escrituras
 --   P1_08  F-03: el alta de un coordinador en un programa con coordinador activo -> PROG_009 sin escrituras
 --   P1_09  una facultad con programas activos no se inactiva (FAC_004)
+--   P1_11  V2B-011: alternar el estado del plan de forma atomica (cambia, vuelve, PLA_002, sin permiso)
 --   P1_10  el nombre de una facultad no se repite aunque cambien mayusculas y tildes
 -- Todo corre en UNA transaccion con ROLLBACK final.
 -- ============================================================================
@@ -184,6 +185,30 @@ BEGIN TRY
     SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0) AND (SELECT COUNT(*) FROM dbo.Facultad) = @nFacultades, 1, 0);
     EXEC #p1_expect 'P1_10_NOMBRE_FACULTAD_SIN_MAYUSCULAS_NI_TILDES', @ok;
     PRINT 'TEST_PASS:P1_10_NOMBRE_FACULTAD_UNICO';
+
+    -- ---------------------------------------------------------------- P1_11 V2B-011: alternar el estado del plan de forma atomica
+    DECLARE @idPlan UNIQUEIDENTIFIER, @uCoord UNIQUEIDENTIFIER, @estadoPlan BIT;
+    SELECT TOP 1 @idPlan = pe.id, @uCoord = c.usuario, @estadoPlan = pe.estado
+    FROM dbo.PlanEstudio pe INNER JOIN dbo.Programa p ON p.id = pe.programa INNER JOIN dbo.Coordinador c ON c.id = p.coordinador
+    WHERE c.estado = 1 AND p.estado = 1 ORDER BY pe.id;
+    IF @idPlan IS NULL THROW 59663, 'TEST FAILED: P1 sin plan de estudio con coordinador activo en el seed.', 1;
+    DELETE FROM #p1_res;
+    INSERT #p1_res EXEC dbo.usp_alternar_estado_plan_estudio @idPlanEstudio = @idPlan, @idCorrelacion = @corr, @idUsuarioEjecutor = @uCoord;
+    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 1) AND (SELECT estado FROM dbo.PlanEstudio WHERE id = @idPlan) <> @estadoPlan, 1, 0);
+    EXEC #p1_expect 'P1_11_ALTERNAR_CAMBIA', @ok;
+    DELETE FROM #p1_res;
+    INSERT #p1_res EXEC dbo.usp_alternar_estado_plan_estudio @idPlanEstudio = @idPlan, @idCorrelacion = @corr, @idUsuarioEjecutor = @uCoord;
+    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 1) AND (SELECT estado FROM dbo.PlanEstudio WHERE id = @idPlan) = @estadoPlan, 1, 0);
+    EXEC #p1_expect 'P1_11_ALTERNAR_VUELVE', @ok;
+    DELETE FROM #p1_res;
+    INSERT #p1_res EXEC dbo.usp_alternar_estado_plan_estudio @idPlanEstudio = NEWID(), @idCorrelacion = @corr, @idUsuarioEjecutor = @uCoord;
+    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PLA_002|%'), 1, 0);
+    EXEC #p1_expect 'P1_11_ALTERNAR_PLAN_INEXISTENTE', @ok;
+    DELETE FROM #p1_res;
+    INSERT #p1_res EXEC dbo.usp_alternar_estado_plan_estudio @idPlanEstudio = @idPlan, @idCorrelacion = @corr, @idUsuarioEjecutor = @uAdmin;
+    SET @ok = IIF(EXISTS (SELECT 1 FROM #p1_res WHERE estadoResultado = 0) AND (SELECT estado FROM dbo.PlanEstudio WHERE id = @idPlan) = @estadoPlan, 1, 0);
+    EXEC #p1_expect 'P1_11_ALTERNAR_SIN_PERMISO', @ok;
+    PRINT 'TEST_PASS:P1_11_ALTERNAR_ESTADO_PLAN';
 
     ROLLBACK TRANSACTION;
 END TRY
