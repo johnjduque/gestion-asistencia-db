@@ -18,7 +18,7 @@ GO
 -- Institucion activa falla con PRM_012 y sin filas (los parametros no tienen institucion).
 -- SESSION_CONTEXT: no se fija (no lee vistas uv_auth_*); asi el SP puede describirse con sp_describe_first_result_set (DEUDA-001 P1, TD-080).
 -- ============================================================================
--- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): PASO en el CATCH e IIF en lugar de ISNULL sobre el parametro.
+-- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): PASO en el CATCH e CASE en lugar de ISNULL sobre el parametro.
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_parametros_paginado]
 (
@@ -36,7 +36,7 @@ AS
     DECLARE @idCorrelacionDefecto    UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @grupoFiltro             VARCHAR(100) = NULLIF(TRIM(@grupo), '');
     DECLARE @textoFiltro             NVARCHAR(200) = NULLIF(TRIM(@texto), '');
-    DECLARE @soloEditablesFiltro     BIT = IIF(@soloEditables IS NULL, 1, @soloEditables);
+    DECLARE @soloEditablesFiltro     BIT = CASE WHEN @soloEditables IS NULL THEN 1 ELSE @soloEditables END;
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @estadoResultado         BIT = 1;

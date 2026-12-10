@@ -29,14 +29,14 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_obtener_mensaje_catalogo]
     @severidadResultado        VARCHAR(20) = NULL OUTPUT,
     @estadoResultado           BIT = NULL OUTPUT
 AS
-    DECLARE @codigoLimpio    VARCHAR(100) = IIF(@p_codigo IS NULL, '', TRIM(@p_codigo));
+    DECLARE @codigoLimpio    VARCHAR(100) = CASE WHEN @p_codigo IS NULL THEN '' ELSE TRIM(@p_codigo) END;
     DECLARE @rawUsuario      NVARCHAR(4000) = NULL;
     DECLARE @rawTecnico      NVARCHAR(4000) = NULL;
     DECLARE @tipoUsr         VARCHAR(50) = NULL;
     DECLARE @sevUsr          VARCHAR(20) = NULL;
     DECLARE @tipoTec         VARCHAR(50) = NULL;
     DECLARE @sevTec          VARCHAR(20) = NULL;
-    DECLARE @codigoResultado VARCHAR(100) = IIF(@codigoLimpio = '', 'DESCONOCIDO', @codigoLimpio);
+    DECLARE @codigoResultado VARCHAR(100) = CASE WHEN @codigoLimpio = '' THEN 'DESCONOCIDO' ELSE @codigoLimpio END;
     DECLARE @detalleTecnico  NVARCHAR(3900) = NULL;
 BEGIN
     SET NOCOUNT ON;

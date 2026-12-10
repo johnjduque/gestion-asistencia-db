@@ -82,7 +82,7 @@ BEGIN
             nombreComponente        = v.nombreComponente,
             codigoCaracter          = CAST(v.codigoCaracter AS NVARCHAR(3)),
             nombreCaracter          = CAST(v.nombreCaracter AS NVARCHAR(50)),
-            cursando                = CAST(IIF(cur.idGrupo IS NULL, 0, 1) AS BIT),
+            cursando                = CAST(CASE WHEN cur.idGrupo IS NULL THEN 0 ELSE 1 END AS BIT),
             idGrupoCursando         = cur.idGrupo,
             nombreGrupoCursando     = cur.nombreGrupo
         FROM dbo.uv_semestre_plan_estudio sp

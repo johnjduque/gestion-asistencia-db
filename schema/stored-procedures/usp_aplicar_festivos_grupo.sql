@@ -35,7 +35,7 @@ AS
     DECLARE @idInstitucionGrupo     UNIQUEIDENTIFIER;
     DECLARE @canceladas             INT = 0;
     DECLARE @conAsistencia          INT = 0;
-    DECLARE @soloFuturasAplicado    BIT = IIF(@soloFuturas IS NULL, 1, @soloFuturas);
+    DECLARE @soloFuturasAplicado    BIT = CASE WHEN @soloFuturas IS NULL THEN 1 ELSE @soloFuturas END;
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
@@ -174,7 +174,7 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        sesionesCanceladas      = IIF(@estadoResultado = 1, @canceladas, NULL),
-        sesionesConAsistencia   = IIF(@estadoResultado = 1, @conAsistencia, NULL);
+        sesionesCanceladas      = CASE WHEN @estadoResultado = 1 THEN @canceladas ELSE NULL END,
+        sesionesConAsistencia   = CASE WHEN @estadoResultado = 1 THEN @conAsistencia ELSE NULL END;
 END;
 GO

@@ -46,16 +46,15 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_corregir_identidad_usuario]
 AS
     DECLARE @idCorrelacionDefecto     UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @idRegistroDefecto        UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idRegistro, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
-    DECLARE @esDecano                 BIT = IIF(@tipoUsuario = 'DECANO', 1, 0);
+    DECLARE @esDecano                 BIT = CASE WHEN @tipoUsuario = 'DECANO' THEN 1 ELSE 0 END;
     -- Perfiles que pueden corregir cada tipo de registro, desde parametros (CULM-001 D.4, OBS-6): lista separada por comas;
     -- NULL => tipo no soportado, lo rechaza el paso 3. El ambito de cada perfil se evalua por datos, sin nombrar perfiles.
     DECLARE @perfilRequerido          VARCHAR(200) = NULLIF(TRIM(CASE @tipoUsuario
                                           WHEN 'ESTUDIANTE' THEN dbo.ufn_obtener_parametro('IDENTIDAD', 'PERFILES_CORRECCION_ESTUDIANTE')
                                           WHEN 'DECANO' THEN dbo.ufn_obtener_parametro('IDENTIDAD', 'PERFILES_CORRECCION_DECANO') END), '');
-    DECLARE @tipoRecurso              VARCHAR(120) = IIF(@esDecano = 1, 'Decano', 'Estudiante');
-    DECLARE @accionAuditoria          VARCHAR(120) = IIF(@esDecano = 1, 'CORREGIR_IDENTIDAD_DECANO', 'CORREGIR_IDENTIDAD_ESTUDIANTE');
-    DECLARE @rutaAuditoria            NVARCHAR(240) = IIF(@esDecano = 1, N'/api/v1/admin/decanos/{id}/identidad',
-                                                         N'/api/v1/coordinador/estudiantes/{idEstudiante}/identidad');
+    DECLARE @tipoRecurso              VARCHAR(120) = CASE WHEN @esDecano = 1 THEN 'Decano' ELSE 'Estudiante' END;
+    DECLARE @accionAuditoria          VARCHAR(120) = CASE WHEN @esDecano = 1 THEN 'CORREGIR_IDENTIDAD_DECANO' ELSE 'CORREGIR_IDENTIDAD_ESTUDIANTE' END;
+    DECLARE @rutaAuditoria            NVARCHAR(240) = CASE WHEN @esDecano = 1 THEN N'/api/v1/admin/decanos/{id}/identidad' ELSE N'/api/v1/coordinador/estudiantes/{idEstudiante}/identidad' END;
     DECLARE @idUsuarioEjecutorDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idUsuarioEjecutor, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @motivoNormalizado        NVARCHAR(MAX) = NULLIF(TRIM(@motivo), N'');
 
@@ -270,7 +269,7 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idUsuario               = IIF(@estadoResultado = 1, @idUsuarioRegistro, NULL),
+        idUsuario               = CASE WHEN @estadoResultado = 1 THEN @idUsuarioRegistro ELSE NULL END,
         correo                  = (SELECT u.correo FROM dbo.uv_usuario u WHERE @estadoResultado = 1 AND u.id = @idUsuarioRegistro),
         numeroIdentificacion    = (SELECT u.numeroIdentificacion FROM dbo.uv_usuario u
                                    WHERE @estadoResultado = 1 AND u.id = @idUsuarioRegistro);

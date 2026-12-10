@@ -117,8 +117,8 @@ BEGIN
             FROM dbo.PlanEstudio pe WITH (UPDLOCK, HOLDLOCK)
             WHERE pe.id = @idPlanEstudioDefecto;
 
-            -- COALESCE sobre agregacion (permitido); el plan ya esta bloqueado, asi que el siguiente numero no cambia
-            SELECT @numeroSiguiente = COALESCE(MAX(sp.numeroSemestre), 0) + 1
+            -- CASE sobre agregacion; el plan ya esta bloqueado, asi que el siguiente numero no cambia
+            SELECT @numeroSiguiente = CASE WHEN MAX(sp.numeroSemestre) IS NULL THEN 0 ELSE MAX(sp.numeroSemestre) END + 1
             FROM dbo.uv_semestre_plan_estudio sp
             WHERE sp.idPlanEstudio = @idPlanEstudioDefecto;
 

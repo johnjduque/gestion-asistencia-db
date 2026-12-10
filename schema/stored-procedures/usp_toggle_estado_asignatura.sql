@@ -21,7 +21,7 @@ GO
 --     UPDATE ocurre en la misma transaccion. usp_crear_grupo toma el mismo bloqueo antes de validar ASI_010 e insertar: una
 --     inactivacion y una creacion de grupo simultaneas sobre la misma asignatura se serializan.
 -- =============================================================================
--- SKILLS-BD lote 6 (2026-11-26): sin COALESCE (IIF equivalente), IF con BEGIN/END y PASO n. La lectura con UPDLOCK,
+-- SKILLS-BD lote 6 (2026-11-26): sin COALESCE: (CASE equivalente), IF con BEGIN/END y PASO n. La lectura con UPDLOCK,
 -- HOLDLOCK sigue en la tabla. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_toggle_estado_asignatura]
 (
@@ -92,7 +92,7 @@ BEGIN
             FROM dbo.Asignatura a WITH (UPDLOCK, HOLDLOCK)
             WHERE a.id = @idAsignaturaDefecto;
 
-            SET @estaActivaNueva = IIF(@estaActivaDeseada IS NULL, IIF(@estaActivaActual = 1, 0, 1), @estaActivaDeseada);
+            SET @estaActivaNueva = CASE WHEN @estaActivaDeseada IS NULL THEN CASE WHEN @estaActivaActual = 1 THEN 0 ELSE 1 END ELSE @estaActivaDeseada END;
 
             IF @estaActivaActual = 1 AND @estaActivaNueva = 0
                AND EXISTS (SELECT 1
@@ -112,7 +112,7 @@ BEGIN
                     WHERE id = @idAsignaturaDefecto;
                 END
 
-                SET @codigoResultado = IIF(@estaActivaNueva = 1, 'ASI_011', 'ASI_012');
+                SET @codigoResultado = CASE WHEN @estaActivaNueva = 1 THEN 'ASI_011' ELSE 'ASI_012' END;
             END
 
             IF @transaccionPropia = 1

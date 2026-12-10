@@ -56,8 +56,7 @@ BEGIN
         END
 
         -- PASO 4: patron de busqueda (comodines escapados)
-        SET @patron = IIF(NULLIF(TRIM(@busqueda), N'') IS NULL, NULL,
-            CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%'));
+        SET @patron = CASE WHEN NULLIF(TRIM(@busqueda), N'') IS NULL THEN NULL ELSE CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%') END;
 
         -- PASO 5: grupos del docente (una fila por grupo, programa alfabeticamente primero), filtrados y paginados
         SELECT  idAsignatura             = g.idAsignatura,

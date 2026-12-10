@@ -15,7 +15,7 @@ GO
 -- Solo matriculas activas (MATRICULA/ESTADO_INSCRITA) con usuario activo y correo. Las tomas sin registro o con AN/EX no generan fila.
 -- Una sesion cancelada o inexistente devuelve 0 filas. Los correos son de uso interno del NotificacionPort; el backend no los expone ni los registra.
 -- ============================================================================
--- SKILLS-BD lote 8 (2026-11-26): DECLARE en la cabecera, PASO n, sin ISNULL (un IIF equivalente) y TRY/CATCH de lectura que relanza. Mismo resultado.
+-- SKILLS-BD lote 8 (2026-11-26): DECLARE en la cabecera, PASO n, sin ISNULL: (un CASE equivalente) y TRY/CATCH de lectura que relanza. Mismo resultado.
 -- SP_SISTEMA (excepcion E1, docs/arquitectura/excepciones-skills-bd.md): job del servidor sin @idUsuarioEjecutor; exige @idCorrelacion.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_faltas_sesion_aviso]
 (
@@ -46,7 +46,7 @@ BEGIN
             fechaPuntoControlUtc = tf.fechaPuntoControlUtc,
             totalTomasSesion    = se.totalTomas,
             totalTomasEnFalta   = COUNT(*) OVER (PARTITION BY tf.idEstudianteGrupo),
-            minutosFalta        = CAST(IIF(sh.minutosFalta IS NULL, 0, sh.minutosFalta) AS INT),
+            minutosFalta        = CAST(CASE WHEN sh.minutosFalta IS NULL THEN 0 ELSE sh.minutosFalta END AS INT),
             fechaLimiteReclamoUtc = dbo.ufn_calcular_fecha_limite_justificacion(se.fechaHoraFin)
         FROM dbo.uv_sesion_estado se
         INNER JOIN dbo.uv_grupo g                    ON g.id = se.idGrupo

@@ -55,13 +55,11 @@ AS
     DECLARE @fechaHoraFin        DATETIME2;
     DECLARE @procedenciaTemporal NVARCHAR(24);
     DECLARE @instanteActualUtc   DATETIME2;
-    DECLARE @toleranciaAplicada  INT = IIF(@toleranciaMinutos IS NULL OR @toleranciaMinutos < 0, 0, @toleranciaMinutos);
-    DECLARE @margenAplicado      INT = IIF(@margenMinutos IS NULL OR @margenMinutos < 0, 0, @margenMinutos);
+    DECLARE @toleranciaAplicada  INT = CASE WHEN @toleranciaMinutos IS NULL OR @toleranciaMinutos < 0 THEN 0 ELSE @toleranciaMinutos END;
+    DECLARE @margenAplicado      INT = CASE WHEN @margenMinutos IS NULL OR @margenMinutos < 0 THEN 0 ELSE @margenMinutos END;
     DECLARE @aperturaUtc         DATETIME2;
     DECLARE @cierreUtc           DATETIME2;
-    DECLARE @detalleVentana      NVARCHAR(200) = IIF(@toleranciaMinutos IS NULL AND @margenMinutos IS NULL,
-                                                     dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA'),
-                                                     CONCAT(' Tolerancia: ', @toleranciaAplicada, ' min; margen: ', @margenAplicado, ' min.'));
+    DECLARE @detalleVentana      NVARCHAR(200) = CASE WHEN @toleranciaMinutos IS NULL AND @margenMinutos IS NULL THEN dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA') ELSE CONCAT(' Tolerancia: ', @toleranciaAplicada, ' min; margen: ', @margenAplicado, ' min.') END;
 BEGIN
     SET NOCOUNT ON;
     -- PASO 0: inicializacion de las salidas desde el catalogo (antes, entre AS y BEGIN)

@@ -24,7 +24,7 @@ GO
 -- fechaCargaUtc es estrictamente creciente por anio (si coincide con la ultima carga se toma el segundo siguiente)
 -- para que uv_carga_dia_festivo.esUltimaCargaAnio sea determinista.
 -- ============================================================================
--- SKILLS-BD lote 9 (2026-11-26): PASO n, IF con BEGIN/END y sin ISNULL sobre variables (IIF equivalentes; quedan los ISNULL sobre agregaciones, permitidos). Los bloqueos y el MERGE siguen en las tablas. Mismo resultado.
+-- SKILLS-BD lote 9 (2026-11-26): PASO n, IF con BEGIN/END y sin ISNULL sobre variables (CASE equivalentes; las agregaciones tambien usan CASE (decision 10B)). Los bloqueos y el MERGE siguen en las tablas. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_cargar_dias_festivos_interno]
 (
     @anio                     INT,
@@ -99,13 +99,13 @@ BEGIN
         BEGIN
             IF @anio IS NULL OR @anioMinimo IS NULL OR @anioMaximo IS NULL OR @anio < @anioMinimo OR @anio > @anioMaximo
             BEGIN
-                SELECT @codigoRechazo = 'FES_001', @detalleRechazo = IIF(@anioTexto IS NULL, N'NULL', @anioTexto);
+                SELECT @codigoRechazo = 'FES_001', @detalleRechazo = CASE WHEN @anioTexto IS NULL THEN N'NULL' ELSE @anioTexto END;
             END
             ELSE IF @fuenteLimpia IS NULL OR @fuenteLimpia = N''
                  OR NOT EXISTS (SELECT 1 FROM STRING_SPLIT(@fuentesValidas, N',') f
                                 WHERE LTRIM(RTRIM(f.value)) COLLATE Latin1_General_BIN2 = @fuenteLimpia COLLATE Latin1_General_BIN2)
             BEGIN
-                SELECT @codigoRechazo = 'FES_004', @detalleRechazo = IIF(@fuenteLimpia IS NULL, N'NULL', @fuenteLimpia);
+                SELECT @codigoRechazo = 'FES_004', @detalleRechazo = CASE WHEN @fuenteLimpia IS NULL THEN N'NULL' ELSE @fuenteLimpia END;
             END
             ELSE IF @diferenciasCalculoLocal IS NULL OR @diferenciasCalculoLocal < 0
             BEGIN
@@ -119,12 +119,12 @@ BEGIN
 
         IF @estadoResultado = 1 AND @codigoRechazo IS NULL
         BEGIN
-            -- PASO 2.1: elementos del JSON (ISNULL sobre agregacion (permitido): COUNT/SUM del OUTER APPLY)
+            -- PASO 2.1: elementos del JSON (CASE sobre agregacion: COUNT/SUM del OUTER APPLY)
             INSERT INTO @items (idx, tipoElemento, claves, clavesExtra, fechaTexto, tipoFecha, nombre, tipoNombre)
             SELECT  TRY_CAST(e.[key] AS INT),
                     e.[type],
-                    ISNULL(k.claves, 0),
-                    ISNULL(k.clavesExtra, 0),
+                    CASE WHEN k.claves IS NULL THEN 0 ELSE k.claves END,
+                    CASE WHEN k.clavesExtra IS NULL THEN 0 ELSE k.clavesExtra END,
                     k.fechaTexto,
                     k.tipoFecha,
                     k.nombre,
@@ -132,17 +132,16 @@ BEGIN
             FROM OPENJSON(@festivosJSON) e
             OUTER APPLY (
                 SELECT  claves = COUNT(1),
-                        clavesExtra = SUM(IIF(c.[key] COLLATE Latin1_General_BIN2 IN (N'fecha', N'nombre'), 0, 1)),
-                        fechaTexto = MAX(IIF(c.[key] COLLATE Latin1_General_BIN2 = N'fecha', c.[value], NULL)),
-                        tipoFecha = MAX(IIF(c.[key] COLLATE Latin1_General_BIN2 = N'fecha', c.[type], NULL)),
-                        nombre = MAX(IIF(c.[key] COLLATE Latin1_General_BIN2 = N'nombre', c.[value], NULL)),
-                        tipoNombre = MAX(IIF(c.[key] COLLATE Latin1_General_BIN2 = N'nombre', c.[type], NULL))
-                FROM OPENJSON(IIF(e.[type] = 5, e.[value], N'{}')) c
+                        clavesExtra = SUM(CASE WHEN c.[key] COLLATE Latin1_General_BIN2 IN (N'fecha', N'nombre') THEN 0 ELSE 1 END),
+                        fechaTexto = MAX(CASE WHEN c.[key] COLLATE Latin1_General_BIN2 = N'fecha' THEN c.[value] ELSE NULL END),
+                        tipoFecha = MAX(CASE WHEN c.[key] COLLATE Latin1_General_BIN2 = N'fecha' THEN c.[type] ELSE NULL END),
+                        nombre = MAX(CASE WHEN c.[key] COLLATE Latin1_General_BIN2 = N'nombre' THEN c.[value] ELSE NULL END),
+                        tipoNombre = MAX(CASE WHEN c.[key] COLLATE Latin1_General_BIN2 = N'nombre' THEN c.[type] ELSE NULL END)
+                FROM OPENJSON(CASE WHEN e.[type] = 5 THEN e.[value] ELSE N'{}' END) c
             ) k;
 
             UPDATE @items
-            SET fecha = IIF(tipoFecha = 1 AND LEN(fechaTexto) = 10 AND fechaTexto LIKE N'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]',
-                            TRY_CONVERT(DATE, fechaTexto, 23), NULL),
+            SET fecha = CASE WHEN tipoFecha = 1 AND LEN(fechaTexto) = 10 AND fechaTexto LIKE N'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' THEN TRY_CONVERT(DATE, fechaTexto, 23) ELSE NULL END,
                 nombre = LTRIM(RTRIM(nombre));
 
             SET @totalFestivos = (SELECT COUNT(1) FROM @items);
@@ -224,11 +223,11 @@ BEGIN
                 UPDATE SET destino.estaActivo = 0
             OUTPUT $action, inserted.estaActivo INTO @acciones (accion, activo);
 
-            -- ISNULL sobre agregacion (permitido): SUM sin filas devuelve NULL
+            -- CASE sobre agregacion: SUM sin filas devuelve NULL
             SELECT
-                @festivosInsertados = ISNULL(SUM(IIF(accion = N'INSERT', 1, 0)), 0),
-                @festivosActualizados = ISNULL(SUM(IIF(accion = N'UPDATE' AND activo = 1, 1, 0)), 0),
-                @festivosDesactivados = ISNULL(SUM(IIF(accion = N'UPDATE' AND activo = 0, 1, 0)), 0)
+                @festivosInsertados = CASE WHEN SUM(CASE WHEN accion = N'INSERT' THEN 1 ELSE 0 END) IS NULL THEN 0 ELSE SUM(CASE WHEN accion = N'INSERT' THEN 1 ELSE 0 END) END,
+                @festivosActualizados = CASE WHEN SUM(CASE WHEN accion = N'UPDATE' AND activo = 1 THEN 1 ELSE 0 END) IS NULL THEN 0 ELSE SUM(CASE WHEN accion = N'UPDATE' AND activo = 1 THEN 1 ELSE 0 END) END,
+                @festivosDesactivados = CASE WHEN SUM(CASE WHEN accion = N'UPDATE' AND activo = 0 THEN 1 ELSE 0 END) IS NULL THEN 0 ELSE SUM(CASE WHEN accion = N'UPDATE' AND activo = 0 THEN 1 ELSE 0 END) END
             FROM @acciones;
 
             INSERT INTO dbo.CargaDiaFestivo (anio, fuente, totalFestivos, festivosInsertados, festivosActualizados, festivosDesactivados,

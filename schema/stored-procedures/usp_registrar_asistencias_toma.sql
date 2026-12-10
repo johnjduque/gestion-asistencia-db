@@ -278,9 +278,9 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idToma                  = IIF(@estadoResultado = 1, @idTomaDefecto, NULL),
-        idSesion                = IIF(@estadoResultado = 1, @idSesion, NULL),
-        idGrupo                 = IIF(@estadoResultado = 1, @idGrupo, NULL),
-        totalRegistros          = IIF(@estadoResultado = 1, @totalEstudiantes, NULL);
+        idToma                  = CASE WHEN @estadoResultado = 1 THEN @idTomaDefecto ELSE NULL END,
+        idSesion                = CASE WHEN @estadoResultado = 1 THEN @idSesion ELSE NULL END,
+        idGrupo                 = CASE WHEN @estadoResultado = 1 THEN @idGrupo ELSE NULL END,
+        totalRegistros          = CASE WHEN @estadoResultado = 1 THEN @totalEstudiantes ELSE NULL END;
 END;
 GO

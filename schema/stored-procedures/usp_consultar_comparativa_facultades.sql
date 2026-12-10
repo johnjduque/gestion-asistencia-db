@@ -36,7 +36,7 @@ BEGIN
         -- PASO 2: Resolver ambito del ejecutor (usp_resolver_periodo_kpi_institucion_interno)
         EXEC dbo.usp_resolver_periodo_kpi_institucion_interno @idInstitucion = @idInstitucion, @idPeriodoSolicitado = @idPeriodoAcademico, @idPeriodo = @idPeriodo OUTPUT;
 
-        -- PASO 3: indicadores por facultad (ISNULL sobre agregacion (permitido): conteos y sumas de los CTE agregados; sin filas valen 0)
+        -- PASO 3: indicadores por facultad (CASE sobre agregacion: conteos y sumas de los CTE agregados; sin filas valen 0)
         WITH persona AS (
             SELECT  p.idFacultad, r.idEstudiante,
                     peor = MAX(CASE r.codigoPermanencia WHEN N'PERDIDA' THEN 3 WHEN N'RIESGO' THEN 2 ELSE 1 END)
@@ -48,9 +48,9 @@ BEGIN
         conteo AS (
             SELECT  idFacultad,
                     total = COUNT(*),
-                    regulares = SUM(IIF(peor = 1, 1, 0)),
-                    riesgo = SUM(IIF(peor = 2, 1, 0)),
-                    perdida = SUM(IIF(peor = 3, 1, 0))
+                    regulares = SUM(CASE WHEN peor = 1 THEN 1 ELSE 0 END),
+                    riesgo = SUM(CASE WHEN peor = 2 THEN 1 ELSE 0 END),
+                    perdida = SUM(CASE WHEN peor = 3 THEN 1 ELSE 0 END)
             FROM    persona
             GROUP BY idFacultad
         ),
@@ -78,16 +78,16 @@ BEGIN
                 idFacultad = f.id,
                 nombreFacultad = f.nombreFacultad,
                 estaActivaFacultad = CAST(f.estaActivaFacultad AS BIT),
-                totalProgramas = ISNULL(pr.total, 0),
-                totalEstudiantes = ISNULL(c.total, 0),
-                estudiantesRiesgo = ISNULL(c.riesgo, 0),
-                estudiantesPerdida = ISNULL(c.perdida, 0),
-                tasaRetencion = CAST(IIF(ISNULL(c.total, 0) = 0, NULL, 100.0 * (c.regulares + c.riesgo) / c.total) AS DECIMAL(5,2)),
-                sesionesEjecutadas = ISNULL(a.sesiones, 0),
-                faltasSinJustaCausa = ISNULL(a.faltas, 0),
-                porcentajeAusentismo = CAST(IIF(ISNULL(a.horasPeriodo, 0) = 0, NULL, ROUND(100.0 * a.horasFalta / a.horasPeriodo, 2)) AS DECIMAL(5,2)),
-                horasDictadas = CAST(ISNULL(a.horasDictadas, 0) AS DECIMAL(12,2)),
-                horasFalta = CAST(ISNULL(a.horasFalta, 0) AS DECIMAL(12,2))
+                totalProgramas = CASE WHEN pr.total IS NULL THEN 0 ELSE pr.total END,
+                totalEstudiantes = CASE WHEN c.total IS NULL THEN 0 ELSE c.total END,
+                estudiantesRiesgo = CASE WHEN c.riesgo IS NULL THEN 0 ELSE c.riesgo END,
+                estudiantesPerdida = CASE WHEN c.perdida IS NULL THEN 0 ELSE c.perdida END,
+                tasaRetencion = CAST(CASE WHEN CASE WHEN c.total IS NULL THEN 0 ELSE c.total END = 0 THEN NULL ELSE 100.0 * (c.regulares + c.riesgo) / c.total END AS DECIMAL(5,2)),
+                sesionesEjecutadas = CASE WHEN a.sesiones IS NULL THEN 0 ELSE a.sesiones END,
+                faltasSinJustaCausa = CASE WHEN a.faltas IS NULL THEN 0 ELSE a.faltas END,
+                porcentajeAusentismo = CAST(CASE WHEN CASE WHEN a.horasPeriodo IS NULL THEN 0 ELSE a.horasPeriodo END = 0 THEN NULL ELSE ROUND(100.0 * a.horasFalta / a.horasPeriodo, 2) END AS DECIMAL(5,2)),
+                horasDictadas = CAST(CASE WHEN a.horasDictadas IS NULL THEN 0 ELSE a.horasDictadas END AS DECIMAL(12,2)),
+                horasFalta = CAST(CASE WHEN a.horasFalta IS NULL THEN 0 ELSE a.horasFalta END AS DECIMAL(12,2))
             FROM dbo.uv_facultad f
             LEFT JOIN programas pr ON pr.idFacultad = f.id
             LEFT JOIN conteo c ON c.idFacultad = f.id
@@ -98,7 +98,7 @@ BEGIN
         SELECT idFacultad, nombreFacultad, estaActivaFacultad, totalProgramas, totalEstudiantes, estudiantesRiesgo, estudiantesPerdida,
                tasaRetencion, sesionesEjecutadas, faltasSinJustaCausa, porcentajeAusentismo, horasDictadas, horasFalta
         FROM resultado
-        ORDER BY IIF(porcentajeAusentismo IS NULL, 1, 0) ASC, porcentajeAusentismo DESC, nombreFacultad ASC, idFacultad ASC;
+        ORDER BY CASE WHEN porcentajeAusentismo IS NULL THEN 1 ELSE 0 END ASC, porcentajeAusentismo DESC, nombreFacultad ASC, idFacultad ASC;
     END TRY
     BEGIN CATCH
         -- PASO 5: consulta de lectura (READ_QUERY_RESULTSET): el error, incluido el rechazo de validacion,

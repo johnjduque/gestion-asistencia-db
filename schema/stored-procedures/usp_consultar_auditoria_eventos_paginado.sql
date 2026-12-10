@@ -23,7 +23,7 @@ GO
 -- Ambito: solo perfil ADMINISTRADOR (la auditoria es de la plataforma; AuditoriaEvento no tiene institucion).
 -- SESSION_CONTEXT: lo fija el interno de validacion; se captura el previo y SIEMPRE se restaura.
 -- ============================================================================
--- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): PASO n enteros (antes 1b), PASO en el CATCH e IIF en lugar de ISNULL sobre los parametros.
+-- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): PASO n enteros (antes 1b), PASO en el CATCH e CASE en lugar de ISNULL sobre los parametros.
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_auditoria_eventos_paginado]
 (
@@ -78,7 +78,7 @@ BEGIN
             @estadoResultado = @estadoResultado OUTPUT;
 
         -- PASO 2 (D.6): filtros excluyentes (AUD_002) y [SUPUESTO-D-16] una sola Institucion activa (AUD_001)
-        IF @estadoResultado = 1 AND IIF(@soloAsistencia IS NULL, 0, @soloAsistencia) = 1 AND IIF(@soloAdministracion IS NULL, 0, @soloAdministracion) = 1
+        IF @estadoResultado = 1 AND CASE WHEN @soloAsistencia IS NULL THEN 0 ELSE @soloAsistencia END = 1 AND CASE WHEN @soloAdministracion IS NULL THEN 0 ELSE @soloAdministracion END = 1
         BEGIN
             EXEC dbo.usp_obtener_mensaje_catalogo
                 @p_codigo = 'AUD_002',
@@ -145,7 +145,7 @@ BEGIN
             a.occurredAt >= @desdeUtc
             AND a.occurredAt < @hastaUtc
             AND (@soloAsistencia = 0 OR a.esAccionAsistencia = 1)
-            AND (IIF(@soloAdministracion IS NULL, 0, @soloAdministracion) = 0 OR (@prefijoAdministracion IS NOT NULL AND LEN(@prefijoAdministracion) > 0
+            AND (CASE WHEN @soloAdministracion IS NULL THEN 0 ELSE @soloAdministracion END = 0 OR (@prefijoAdministracion IS NOT NULL AND LEN(@prefijoAdministracion) > 0
                                                          AND LEFT(a.path, LEN(@prefijoAdministracion)) = @prefijoAdministracion))
             AND (@idCorrelacionEvento IS NULL OR a.correlationId = @idCorrelacionEvento)
             AND (@accionPatron IS NULL OR a.action COLLATE Latin1_General_100_CI_AI LIKE @accionPatron ESCAPE N'\')

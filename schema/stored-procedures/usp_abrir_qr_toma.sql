@@ -58,8 +58,8 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     -- PASO 1: Rotacion (60 s por defecto) y tolerancia del token anterior
-    SET @rotacionSegundos = IIF(@rotacionSegundos IS NULL OR @rotacionSegundos < 1, 60, @rotacionSegundos);
-    SET @toleranciaSegundos = IIF(@toleranciaSegundos IS NULL OR @toleranciaSegundos < 0, 0, @toleranciaSegundos);
+    SET @rotacionSegundos = CASE WHEN @rotacionSegundos IS NULL OR @rotacionSegundos < 1 THEN 60 ELSE @rotacionSegundos END;
+    SET @toleranciaSegundos = CASE WHEN @toleranciaSegundos IS NULL OR @toleranciaSegundos < 0 THEN 0 ELSE @toleranciaSegundos END;
     BEGIN TRY
         -- PASO 2: Validar correlacion
         EXEC dbo.usp_validar_id_correlacion_esta_presente_interno
@@ -157,7 +157,7 @@ BEGIN
             -- PASO 9: Bloquear la toma: debe seguir abierta (AQR_005)
             IF @estadoResultado = 1
             BEGIN
-                SELECT @tomaAbierta = IIF(t.fechaCierreUtc IS NULL, 1, 0)
+                SELECT @tomaAbierta = CASE WHEN t.fechaCierreUtc IS NULL THEN 1 ELSE 0 END
                 FROM dbo.TomaAsistencia t WITH (UPDLOCK, HOLDLOCK)
                 WHERE t.id = @idTomaDefecto;
 
@@ -192,7 +192,7 @@ BEGIN
             -- PASO 11: Cerrar el token previo y emitir el nuevo (AQR_012)
             IF @estadoResultado = 1
             BEGIN
-                SELECT @expiracion = CAST(DATEADD(MINUTE, IIF(@margenMinutos IS NULL OR @margenMinutos < 0, 0, @margenMinutos), s.fechaHoraFin) AS DATETIME2(0))
+                SELECT @expiracion = CAST(DATEADD(MINUTE, CASE WHEN @margenMinutos IS NULL OR @margenMinutos < 0 THEN 0 ELSE @margenMinutos END, s.fechaHoraFin) AS DATETIME2(0))
                 FROM dbo.uv_sesion_registro s WHERE s.id = @idSesion;
                 IF @expiracion <= @ahora
                 BEGIN
@@ -260,12 +260,12 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idTokenAsistencia       = IIF(@estadoResultado = 1, @idToken, NULL),
-        idToma                  = IIF(@estadoResultado = 1, @idTomaDefecto, NULL),
-        idSesion                = IIF(@estadoResultado = 1, @idSesion, NULL),
-        idGrupo                 = IIF(@estadoResultado = 1, @idGrupo, NULL),
-        fechaRotacionUtc        = IIF(@estadoResultado = 1, @ahora, NULL),
-        fechaExpiracionUtc      = IIF(@estadoResultado = 1, @expiracion, NULL),
-        rotacionSegundos        = IIF(@estadoResultado = 1, @rotacionSegundos, NULL);
+        idTokenAsistencia       = CASE WHEN @estadoResultado = 1 THEN @idToken ELSE NULL END,
+        idToma                  = CASE WHEN @estadoResultado = 1 THEN @idTomaDefecto ELSE NULL END,
+        idSesion                = CASE WHEN @estadoResultado = 1 THEN @idSesion ELSE NULL END,
+        idGrupo                 = CASE WHEN @estadoResultado = 1 THEN @idGrupo ELSE NULL END,
+        fechaRotacionUtc        = CASE WHEN @estadoResultado = 1 THEN @ahora ELSE NULL END,
+        fechaExpiracionUtc      = CASE WHEN @estadoResultado = 1 THEN @expiracion ELSE NULL END,
+        rotacionSegundos        = CASE WHEN @estadoResultado = 1 THEN @rotacionSegundos ELSE NULL END;
 END;
 GO

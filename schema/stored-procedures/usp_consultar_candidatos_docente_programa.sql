@@ -34,8 +34,8 @@ AS
     DECLARE @minimoCaracteres INT = dbo.ufn_obtener_parametro_int(NULL, 'DOCENTE', 'BUSQUEDA_MIN_CARACTERES');
     DECLARE @texto NVARCHAR(50) = NULLIF(TRIM(@busqueda), '');
     DECLARE @textoEscapado NVARCHAR(110) = REPLACE(REPLACE(REPLACE(@texto, '\', '\\'), '%', '\%'), '_', '\_');
-    DECLARE @soloDigitos BIT = IIF(@texto IS NOT NULL AND @texto NOT LIKE '%[^0-9]%', 1, 0);
-    DECLARE @patron NVARCHAR(120) = IIF(@texto IS NULL, NULL, IIF(@soloDigitos = 1, CONCAT(@textoEscapado, '%'), CONCAT('%', @textoEscapado, '%')));
+    DECLARE @soloDigitos BIT = CASE WHEN @texto IS NOT NULL AND @texto NOT LIKE '%[^0-9]%' THEN 1 ELSE 0 END;
+    DECLARE @patron NVARCHAR(120) = CASE WHEN @texto IS NULL THEN NULL ELSE CASE WHEN @soloDigitos = 1 THEN CONCAT(@textoEscapado, '%') ELSE CONCAT('%', @textoEscapado, '%') END END;
     DECLARE @idInstitucion UNIQUEIDENTIFIER;
 
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');

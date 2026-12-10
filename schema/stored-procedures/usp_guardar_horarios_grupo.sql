@@ -216,7 +216,7 @@ BEGIN
 
             IF @horasSemanalesMateria IS NOT NULL AND @minutosFranjas <> @horasSemanalesMateria * 60
             BEGIN
-                SET @textoParametro1 = IIF(@minutosFranjas % 60 = 0, CAST(@minutosFranjas / 60 AS NVARCHAR(20)), CAST(CAST(@minutosFranjas / 60.0 AS DECIMAL(6, 2)) AS NVARCHAR(20)));
+                SET @textoParametro1 = CASE WHEN @minutosFranjas % 60 = 0 THEN CAST(@minutosFranjas / 60 AS NVARCHAR(20)) ELSE CAST(CAST(@minutosFranjas / 60.0 AS DECIMAL(6, 2)) AS NVARCHAR(20)) END;
                 EXEC dbo.usp_obtener_mensaje_catalogo
                     @p_codigo = 'HOR_006',
                     @p_param1 = @textoParametro1,

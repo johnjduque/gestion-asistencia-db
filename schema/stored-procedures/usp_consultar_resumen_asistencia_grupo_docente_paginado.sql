@@ -18,7 +18,7 @@ GO
 -- CIERRE-W3M: @busqueda opcional AL FINAL (el resultset NO cambia): subcadena del nombre o del documento (CHARINDEX, como el padron);
 -- NULL o vacio = sin filtro. totalRegistros cuenta con el filtro y el ambito se valida antes de leer filas.
 -- ============================================================================
--- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END, sin ISNULL sobre columnas (IIF equivalentes),
+-- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END, sin ISNULL sobre columnas (CASE equivalentes),
 -- transiciones y revision por uv_transicion_revision_cancelacion/uv_revision_cancelacion_registro (antes, las tablas) y TRY/CATCH de
 -- lectura que relanza. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_resumen_asistencia_grupo_docente_paginado]
@@ -88,16 +88,16 @@ BEGIN
             sesionesConExcusa              = r.sesionesConExcusa,
             nombreCompletoEstudiante       = eg.nombreCompletoEstudiante,
             totalRegistros                 = COUNT(1) OVER(),
-            tieneAdvertenciaVigente        = IIF(m.tieneAdvertenciaVigente IS NULL, CAST(0 AS BIT), m.tieneAdvertenciaVigente),
+            tieneAdvertenciaVigente        = CASE WHEN m.tieneAdvertenciaVigente IS NULL THEN CAST(0 AS BIT) ELSE m.tieneAdvertenciaVigente END,
             fechaAdvertenciaUtc            = m.fechaAdvertenciaUtc,
-            tienePerdidaVigente            = IIF(m.tienePerdidaVigente IS NULL, CAST(0 AS BIT), m.tienePerdidaVigente),
+            tienePerdidaVigente            = CASE WHEN m.tienePerdidaVigente IS NULL THEN CAST(0 AS BIT) ELSE m.tienePerdidaVigente END,
             fechaPerdidaUtc                = m.fechaPerdidaUtc,
             idRevisionCancelacion          = m.idRevisionCancelacion,
             codigoEstadoRevision           = m.codigoEstadoRevision,
             nombreEstadoRevision           = m.nombreEstadoRevision,
-            requiereAccionDocente          = IIF(m.requiereAccionDocente IS NULL, CAST(0 AS BIT), m.requiereAccionDocente),
+            requiereAccionDocente          = CASE WHEN m.requiereAccionDocente IS NULL THEN CAST(0 AS BIT) ELSE m.requiereAccionDocente END,
             codigoPerfilResolutorActual    = m.codigoPerfilResolutorActual,
-            accionesPermitidasRevision     = CASE WHEN m.idRevisionCancelacion IS NOT NULL AND r.codigoEstadoEstudiante = @codigoInscrita THEN ISNULL(acc.acciones, N'') ELSE N'' END, -- ISNULL sobre agregacion (permitido): STRING_AGG
+            accionesPermitidasRevision     = CASE WHEN m.idRevisionCancelacion IS NOT NULL AND r.codigoEstadoEstudiante = @codigoInscrita THEN CASE WHEN acc.acciones IS NULL THEN N'' ELSE acc.acciones END ELSE N'' END, -- CASE sobre agregacion: STRING_AGG
             -- E2E H-16: base del porcentaje de inasistencia (horas del periodo no canceladas); al final: aditiva.
             horasPeriodo                   = r.horasPeriodo
         FROM dbo.uv_resumen_asistencia_estudiante_grupo r

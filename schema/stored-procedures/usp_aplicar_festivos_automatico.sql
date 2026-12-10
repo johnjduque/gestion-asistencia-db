@@ -13,7 +13,7 @@ GO
 -- los grupos con sesiones cuya fecha local (TIEMPO/ZONA_HORARIA_SQLSERVER) cae en el anio. Una transaccion por grupo;
 -- si algun grupo falla el resultado es FES_009. Anio fuera de FESTIVOS/ANIO_MINIMO..ANIO_MAXIMO: FES_001.
 -- ============================================================================
--- SKILLS-BD lote 12 (2026-11-26): PASO n e IIF en lugar de ISNULL. Mismo resultado.
+-- SKILLS-BD lote 12 (2026-11-26): PASO n e CASE en lugar de ISNULL. Mismo resultado.
 -- SP_SISTEMA (excepcion E1, docs/arquitectura/excepciones-skills-bd.md): job del servidor sin @idUsuarioEjecutor; exige @idCorrelacion.
 CREATE OR ALTER PROCEDURE [dbo].[usp_aplicar_festivos_automatico]
 (
@@ -50,7 +50,7 @@ BEGIN
         -- PASO 2: Anio dentro del rango (FES_001)
         IF @estadoResultado = 1 AND (@anio IS NULL OR @anioMinimo IS NULL OR @anioMaximo IS NULL OR @anio < @anioMinimo OR @anio > @anioMaximo)
         BEGIN
-            SET @p1 = IIF(@anio IS NULL, N'NULL', CONVERT(NVARCHAR(20), @anio));
+            SET @p1 = CASE WHEN @anio IS NULL THEN N'NULL' ELSE CONVERT(NVARCHAR(20), @anio) END;
             EXEC dbo.usp_obtener_mensaje_catalogo
                 @p_codigo = 'FES_001', @p_param1 = @p1,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
@@ -143,8 +143,8 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        gruposProcesados        = IIF(@estadoResultado = 1, @gruposProcesados, NULL),
-        sesionesCanceladas      = IIF(@estadoResultado = 1, @canceladas, NULL),
-        sesionesConAsistencia   = IIF(@estadoResultado = 1, @conAsistencia, NULL);
+        gruposProcesados        = CASE WHEN @estadoResultado = 1 THEN @gruposProcesados ELSE NULL END,
+        sesionesCanceladas      = CASE WHEN @estadoResultado = 1 THEN @canceladas ELSE NULL END,
+        sesionesConAsistencia   = CASE WHEN @estadoResultado = 1 THEN @conAsistencia ELSE NULL END;
 END;
 GO

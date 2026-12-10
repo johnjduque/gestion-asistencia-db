@@ -34,7 +34,7 @@ GO
 -- minutosSesion / minutosAsistidos de la sesion por tramos (uv_asistencia_sesion_horas; NULL sin cabecera).
 -- ============================================================================
 -- SKILLS-BD lote 11 (2026-11-26): DECLARE en la cabecera, PASO n, lecturas por vistas uv_* (antes, las tablas), soportes JSON sin
--- ISNULL (OUTER APPLY + IIF equivalentes) y TRY/CATCH de lectura que relanza. Mismo resultado.
+-- ISNULL: (OUTER APPLY + CASE equivalentes) y TRY/CATCH de lectura que relanza. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_detalle_solicitud_revision_docente]
 (
     @idSolicitud        UNIQUEIDENTIFIER,
@@ -125,7 +125,7 @@ BEGIN
             fechaRegistroSoporteUtc       = arc.fechaRegistroUtc,
             codigoCategoria               = cat.codigo,
             nombreCategoria               = cat.nombre,
-            soportesJson                  = IIF(sj.soportes IS NULL, N'[]', sj.soportes),
+            soportesJson                  = CASE WHEN sj.soportes IS NULL THEN N'[]' ELSE sj.soportes END,
             idToma                        = sra.idToma,
             numeroToma                    = pct.numero,
             fechaPuntoControlUtc          = pct.fechaPuntoControlUtc,

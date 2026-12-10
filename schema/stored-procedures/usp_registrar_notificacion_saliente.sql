@@ -11,7 +11,7 @@ GO
 -- Ambito: Fachada publica tecnica de registro de notificaciones salientes.
 -- Salida Canonica: (idCorrelacion, mensajeUsuarioResultado, mensajeTecnicoResultado, estadoResultado)
 -- =============================================================================
--- SKILLS-BD lote 8 (2026-11-26): DECLARE en la cabecera (los de un paso se asignan con SET en ese paso), PASO n, SET XACT_ABORT ON (fachada que muta), sin COALESCE (un IIF equivalente) y estado por uv_estado_notificacion (antes, la tabla). Mismo resultado.
+-- SKILLS-BD lote 8 (2026-11-26): DECLARE en la cabecera (los de un paso se asignan con SET en ese paso), PASO n, SET XACT_ABORT ON (fachada que muta), sin COALESCE: (un CASE equivalente) y estado por uv_estado_notificacion (antes, la tabla). Mismo resultado.
 -- SP_SISTEMA (excepcion E1, docs/arquitectura/excepciones-skills-bd.md): notificaciones y correo: lo invoca el backend sin usuario con perfil; exige @idCorrelacion.
 CREATE OR ALTER PROCEDURE [dbo].[usp_registrar_notificacion_saliente]
 (
@@ -29,7 +29,7 @@ AS
     DECLARE @tipoDef              VARCHAR(60)      = NULL;
     DECLARE @asuntoDef            NVARCHAR(200)    = NULL;
     DECLARE @mensajeDef           NVARCHAR(4000)   = NULL;
-    DECLARE @datosDef             NVARCHAR(MAX)    = IIF(NULLIF(TRIM(@datosJson), N'') IS NULL, N'{}', TRIM(@datosJson));
+    DECLARE @datosDef             NVARCHAR(MAX)    = CASE WHEN NULLIF(TRIM(@datosJson), N'') IS NULL THEN N'{}' ELSE TRIM(@datosJson) END;
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @estadoResultado         BIT = 1;

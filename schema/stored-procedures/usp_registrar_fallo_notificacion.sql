@@ -11,7 +11,7 @@ GO
 -- Ambito: Fachada publica tecnica para registrar fallos y calcular reintentos.
 -- Salida Canonica: (idCorrelacion, mensajeUsuarioResultado, mensajeTecnicoResultado, estadoResultado)
 -- =============================================================================
--- SKILLS-BD lote 8 (2026-11-26): DECLARE en la cabecera (los de un paso se asignan con SET en ese paso), PASO n, SET XACT_ABORT ON (fachada que muta) y lecturas por uv_estado_notificacion/uv_notificacion_saliente (antes, las tablas); sin ISNULL (un IIF equivalente). Mismo resultado.
+-- SKILLS-BD lote 8 (2026-11-26): DECLARE en la cabecera (los de un paso se asignan con SET en ese paso), PASO n, SET XACT_ABORT ON (fachada que muta) y lecturas por uv_estado_notificacion/uv_notificacion_saliente (antes, las tablas); sin ISNULL: (un CASE equivalente). Mismo resultado.
 -- SP_SISTEMA (excepcion E1, docs/arquitectura/excepciones-skills-bd.md): notificaciones y correo: lo invoca el backend sin usuario con perfil; exige @idCorrelacion.
 CREATE OR ALTER PROCEDURE [dbo].[usp_registrar_fallo_notificacion]
 (
@@ -106,7 +106,7 @@ BEGIN
                    @idDefinitiva   = MAX(CASE WHEN codigo = 'FALLIDA_DEFINITIVA' THEN id END)
             FROM dbo.uv_estado_notificacion;
 
-            SET @detalleTruncado = SUBSTRING(IIF(@detalleError IS NULL, N'', @detalleError), 1, 300);
+            SET @detalleTruncado = SUBSTRING(CASE WHEN @detalleError IS NULL THEN N'' ELSE @detalleError END, 1, 300);
 
             EXEC dbo.usp_registrar_fallo_notificacion_interno
                 @id = @id,

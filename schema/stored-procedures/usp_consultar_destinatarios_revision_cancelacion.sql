@@ -51,7 +51,7 @@ BEGIN
         IF @estadoResultado = 1
         BEGIN
             SELECT @idEstudianteGrupo = rv.idEstudianteGrupo, @usuarioProponente = rv.idUsuarioDecisionDocente,
-                   @autorizado = CAST(IIF(rv.idUsuarioDocenteTitular = @idUsuarioDefecto OR rv.idUsuarioResolucion = @idUsuarioDefecto, 1, 0) AS BIT)
+                   @autorizado = CAST(CASE WHEN rv.idUsuarioDocenteTitular = @idUsuarioDefecto OR rv.idUsuarioResolucion = @idUsuarioDefecto THEN 1 ELSE 0 END AS BIT)
             FROM dbo.uv_revision_cancelacion rv WHERE rv.id = @idRevisionDefecto;
             IF @idEstudianteGrupo IS NOT NULL AND @autorizado = 0
                AND EXISTS (SELECT 1 FROM dbo.ufn_revision_cancelacion_resolutores(@idEstudianteGrupo, @usuarioProponente) f WHERE f.idUsuario = @idUsuarioDefecto)

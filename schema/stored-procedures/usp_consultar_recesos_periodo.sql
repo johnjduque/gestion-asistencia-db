@@ -106,7 +106,7 @@ BEGIN
             motivo             = r.motivo,
             sesionesCanceladas = r.sesionesCanceladas,
             estaAplicado       = r.estaAplicado,
-            puedeRetirarse     = CAST(IIF(r.estaAplicado = 0 AND @fechaCierreUtc IS NULL, 1, 0) AS BIT),
+            puedeRetirarse     = CAST(CASE WHEN r.estaAplicado = 0 AND @fechaCierreUtc IS NULL THEN 1 ELSE 0 END AS BIT),
             fechaCreacionUtc   = r.fechaCreacionUtc,
             totalRegistros     = COUNT(1) OVER()
         FROM dbo.uv_periodo_receso_academico r

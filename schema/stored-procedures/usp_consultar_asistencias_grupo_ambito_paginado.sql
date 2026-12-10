@@ -30,9 +30,9 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_asistencias_grupo_ambito_paginado
 )
 AS
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
-    DECLARE @pagina INT = IIF(@numeroPagina IS NULL OR @numeroPagina < 1, 1, @numeroPagina);
-    DECLARE @tamano INT = IIF(@tamanoPagina IS NULL, 2147483647, IIF(@tamanoPagina < 1, 1, IIF(@tamanoPagina > 100, 100, @tamanoPagina)));
-    DECLARE @offset INT = IIF(@tamanoPagina IS NULL, 0, (@pagina - 1) * @tamano);
+    DECLARE @pagina INT = CASE WHEN @numeroPagina IS NULL OR @numeroPagina < 1 THEN 1 ELSE @numeroPagina END;
+    DECLARE @tamano INT = CASE WHEN @tamanoPagina IS NULL THEN 2147483647 ELSE CASE WHEN @tamanoPagina < 1 THEN 1 ELSE CASE WHEN @tamanoPagina > 100 THEN 100 ELSE @tamanoPagina END END END;
+    DECLARE @offset INT = CASE WHEN @tamanoPagina IS NULL THEN 0 ELSE (@pagina - 1) * @tamano END;
     DECLARE @ejecutorActivo BIT = 0;
     DECLARE @verTodos BIT = 0;
     DECLARE @esCoordinador BIT = 0;
@@ -65,9 +65,9 @@ BEGIN
         -- PASO 3: ambito del grupo, antes de leer filas
         IF @estadoResultado = 1
         BEGIN
-            SET @ejecutorActivo = IIF(EXISTS (SELECT 1 FROM dbo.uv_usuario u WHERE u.id = @idUsuarioEjecutor AND u.estaActivoUsuario = 1), 1, 0);
+            SET @ejecutorActivo = CASE WHEN EXISTS (SELECT 1 FROM dbo.uv_usuario u WHERE u.id = @idUsuarioEjecutor AND u.estaActivoUsuario = 1) THEN 1 ELSE 0 END;
 
-            SET @verTodos = IIF(@ejecutorActivo = 1 AND (
+            SET @verTodos = CASE WHEN @ejecutorActivo = 1 AND (
                     EXISTS (SELECT 1 FROM dbo.uv_grupo_registro g INNER JOIN dbo.uv_docente_identidad d ON d.id = g.idDocente
                             WHERE g.id = @idGrupo AND d.idUsuario = @idUsuarioEjecutor)
                  OR EXISTS (SELECT 1 FROM dbo.uv_grupo_registro g
@@ -75,9 +75,9 @@ BEGIN
                             INNER JOIN dbo.uv_programa p ON p.id = gpx.idPrograma
                             INNER JOIN dbo.uv_facultad f ON f.id = p.idFacultad
                             INNER JOIN dbo.uv_administrador ad ON ad.idInstitucion = f.idInstitucion
-                            WHERE g.id = @idGrupo AND ad.idUsuario = @idUsuarioEjecutor)), 1, 0);
+                            WHERE g.id = @idGrupo AND ad.idUsuario = @idUsuarioEjecutor)) THEN 1 ELSE 0 END;
 
-            SET @esCoordinador = IIF(@ejecutorActivo = 1 AND EXISTS (
+            SET @esCoordinador = CASE WHEN @ejecutorActivo = 1 AND EXISTS (
                     -- CULM-001 B2NM (DEC-020): coordinador de algun programa del grupo, o decano de su facultad.
                     SELECT 1 FROM dbo.uv_grupo_registro g
                     INNER JOIN dbo.uv_grupo_programa gpa ON gpa.idGrupo = g.id
@@ -85,7 +85,7 @@ BEGIN
                     LEFT JOIN dbo.uv_coordinador_identidad c ON c.id = p.idCoordinador AND c.idUsuario = @idUsuarioEjecutor AND c.estaActivoRolCoordinador = 1
                     LEFT JOIN dbo.uv_facultad fa ON fa.id = p.idFacultad
                     LEFT JOIN dbo.uv_decano_identidad dc ON dc.id = fa.idDecano AND dc.idUsuario = @idUsuarioEjecutor
-                    WHERE g.id = @idGrupo AND (c.id IS NOT NULL OR dc.id IS NOT NULL)), 1, 0);
+                    WHERE g.id = @idGrupo AND (c.id IS NOT NULL OR dc.id IS NOT NULL)) THEN 1 ELSE 0 END;
 
             IF @verTodos = 0 AND @esCoordinador = 0
             BEGIN

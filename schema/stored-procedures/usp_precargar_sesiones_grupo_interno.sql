@@ -17,7 +17,7 @@ GO
 -- borran ni se recrean (idempotencia por grupo, inicio y fin).
 -- DEC-081: despues de los festivos aplica los dias de receso academico del periodo (usp_cancelar_sesiones_receso_interno). B.2 agrega la condicion NOT EXISTS TomaAsistencia.
 -- SKILLS-BD lote 13 (2026-11-26): la inicializacion de las salidas pasa de la cabecera al cuerpo (PASO 0), PASO n, IF con
--- BEGIN/END, IIF en lugar de COALESCE y lecturas sin bloqueo por vistas uv_* (antes, las tablas). La lectura con UPDLOCK, HOLDLOCK
+-- BEGIN/END, CASE en lugar de COALESCE y lecturas sin bloqueo por vistas uv_* (antes, las tablas). La lectura con UPDLOCK, HOLDLOCK
 -- del correlativo y las escrituras (DELETE de SesionCancelacion y Sesion, INSERT en Sesion) siguen en las tablas. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_precargar_sesiones_grupo_interno]
 (
@@ -102,7 +102,7 @@ BEGIN
             WHERE g.id = @idGrupoDefecto;
 
             SET @fechaHoy = CAST(@ahoraUtc AT TIME ZONE 'UTC' AT TIME ZONE @zonaHorariaSqlServer AS DATE);
-            SET @fechaDesde = IIF(@fechaHoy > @fechaInicio, @fechaHoy, @fechaInicio);
+            SET @fechaDesde = CASE WHEN @fechaHoy > @fechaInicio THEN @fechaHoy ELSE @fechaInicio END;
 
             -- 1900-01-01 fue lunes: el resto de dividir los dias desde esa fecha entre 7 da el dia de la semana sin depender del idioma
             WITH fechas AS (
@@ -189,7 +189,7 @@ BEGIN
                    N'UTC_GENERADOR'
             FROM (
                 SELECT x.fecha, x.inicioUtc, x.finUtc,
-                       numero = IIF(@maxNumeroSesion IS NULL, 0, @maxNumeroSesion) + ROW_NUMBER() OVER (ORDER BY x.inicioUtc)
+                       numero = CASE WHEN @maxNumeroSesion IS NULL THEN 0 ELSE @maxNumeroSesion END + ROW_NUMBER() OVER (ORDER BY x.inicioUtc)
                 FROM @slots x
                 WHERE NOT EXISTS (
                     SELECT 1 FROM dbo.uv_sesion_registro e

@@ -15,7 +15,7 @@ GO
 -- Una transaccion por grupo (usp_aplicar_festivos_grupos_interno): si algun grupo falla el resultado es FES_009.
 -- Lo invoca el backend tras cada recarga del anio ([SUPUESTO-B-21]).
 -- ============================================================================
--- SKILLS-BD lote 9 (2026-11-26): ISNULL de variables por IIF, comentarios PASO y BEGIN/END en todos los IF.
+-- SKILLS-BD lote 9 (2026-11-26): ISNULL de variables por CASE, comentarios PASO y BEGIN/END en todos los IF.
 CREATE OR ALTER PROCEDURE [dbo].[usp_aplicar_festivos_periodo]
 (
     @idPeriodoAcademico UNIQUEIDENTIFIER = NULL,
@@ -169,7 +169,7 @@ BEGIN
                     @p_codigo = 'FES_008', @p_param1 = @p1, @p_param2 = @p2,
                     @mensajeUsuarioResultado = @mensajeUsuarioExito OUTPUT,
                     @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
-                SET @p1 = IIF(@idPeriodoAcademico IS NOT NULL, CONVERT(NVARCHAR(36), @idPeriodoAcademico), CONVERT(NVARCHAR(20), @anio));
+                SET @p1 = CASE WHEN @idPeriodoAcademico IS NOT NULL THEN CONVERT(NVARCHAR(36), @idPeriodoAcademico) ELSE CONVERT(NVARCHAR(20), @anio) END;
                 EXEC dbo.usp_obtener_mensaje_catalogo
                     @p_codigo = 'FES_008', @p_param1 = @p1,
                     @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
@@ -201,8 +201,8 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        gruposProcesados        = IIF(@estadoResultado = 1, @gruposProcesados, NULL),
-        sesionesCanceladas      = IIF(@estadoResultado = 1, @canceladas, NULL),
-        sesionesConAsistencia   = IIF(@estadoResultado = 1, @conAsistencia, NULL);
+        gruposProcesados        = CASE WHEN @estadoResultado = 1 THEN @gruposProcesados ELSE NULL END,
+        sesionesCanceladas      = CASE WHEN @estadoResultado = 1 THEN @canceladas ELSE NULL END,
+        sesionesConAsistencia   = CASE WHEN @estadoResultado = 1 THEN @conAsistencia ELSE NULL END;
 END;
 GO

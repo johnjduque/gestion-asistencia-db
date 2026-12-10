@@ -21,7 +21,7 @@ GO
 -- Ambito: perfil DECANO; solo coordinadores cuya facultad es la que tiene a su cargo. Un decano sin facultad no ve filas.
 -- SESSION_CONTEXT: se captura el previo y SIEMPRE se restaura (exito y error).
 -- ============================================================================
--- SKILLS-BD lote 4 (2026-11-25): busqueda sin ISNULL (CHARINDEX sobre NULL no coincide, igual que sobre cadena vacia),
+-- SKILLS-BD lote 4 (2026-11-25): busqueda sin ISNULL: (CHARINDEX sobre NULL no coincide, igual que sobre cadena vacia),
 -- PASO n y comentario del CATCH de lectura; mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_coordinadores_facultad_paginado]
 (

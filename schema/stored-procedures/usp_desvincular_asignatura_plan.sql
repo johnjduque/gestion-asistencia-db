@@ -12,7 +12,7 @@ GO
 -- ASI_005 si hay grupos de la asignatura en un periodo vigente o futuro cuyo UNICO programa vigente es el de este plan,
 -- o matriculas activas de esos grupos cuyo unico programa comun con el grupo es este. Si pasa: estaActivo = 0 y
 -- fechaDesvinculacionUtc = ahora (los grupos pasados conservan el programa por la regla S1).
--- SKILLS-BD lote 2 (2026-11-25): PASO n, IF con BEGIN/END, sin COALESCE (zona horaria por ufn_obtener_parametro), lecturas por
+-- SKILLS-BD lote 2 (2026-11-25): PASO n, IF con BEGIN/END, sin COALESCE: (zona horaria por ufn_obtener_parametro), lecturas por
 -- vistas (uv_plan_estudio, uv_semestre_plan_estudio, uv_grupo, uv_estudiante_grupo, uv_estudiante_programa), @@TRANCOUNT en el
 -- CATCH. El vinculo activo se comprueba en la tabla con UPDLOCK/HOLDLOCK (excepcion de lecturas con bloqueo).
 -- =============================================================================

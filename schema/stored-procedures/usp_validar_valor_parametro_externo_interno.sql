@@ -65,8 +65,8 @@ BEGIN
         END
         ELSE IF @codigoRechazo = 'PRM_005'
         BEGIN
-            SET @param1 = IIF(@valorMinimo IS NULL, N'-', IIF(@valorMinimo = FLOOR(@valorMinimo), CONVERT(NVARCHAR(40), CONVERT(BIGINT, @valorMinimo)), CONVERT(NVARCHAR(40), @valorMinimo)));
-            SET @param2 = IIF(@valorMaximo IS NULL, N'-', IIF(@valorMaximo = FLOOR(@valorMaximo), CONVERT(NVARCHAR(40), CONVERT(BIGINT, @valorMaximo)), CONVERT(NVARCHAR(40), @valorMaximo)));
+            SET @param1 = CASE WHEN @valorMinimo IS NULL THEN N'-' ELSE CASE WHEN @valorMinimo = FLOOR(@valorMinimo) THEN CONVERT(NVARCHAR(40), CONVERT(BIGINT, @valorMinimo)) ELSE CONVERT(NVARCHAR(40), @valorMinimo) END END;
+            SET @param2 = CASE WHEN @valorMaximo IS NULL THEN N'-' ELSE CASE WHEN @valorMaximo = FLOOR(@valorMaximo) THEN CONVERT(NVARCHAR(40), CONVERT(BIGINT, @valorMaximo)) ELSE CONVERT(NVARCHAR(40), @valorMaximo) END END;
         END
         ELSE IF @codigoRechazo = 'PRM_006'
         BEGIN

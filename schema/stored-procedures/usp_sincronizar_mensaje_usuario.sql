@@ -100,7 +100,7 @@ BEGIN
             FROM dbo.CatalogoMensajeUsuario m WITH (UPDLOCK, HOLDLOCK)
             WHERE m.codigo = @codigoLimpio;
 
-            SET @existeMensaje = IIF(@idMensaje IS NULL, 0, 1);
+            SET @existeMensaje = CASE WHEN @idMensaje IS NULL THEN 0 ELSE 1 END;
 
             IF @idMensaje IS NULL
             BEGIN
@@ -184,9 +184,9 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        codigo                  = IIF(@estadoResultado = 1, @codigoLimpio, NULL),
-        huboCambio              = IIF(@estadoResultado = 1, @huboCambio, NULL),
-        fechaModificacion       = IIF(@estadoResultado = 1, @fechaNueva, NULL),
+        codigo                  = CASE WHEN @estadoResultado = 1 THEN @codigoLimpio ELSE NULL END,
+        huboCambio              = CASE WHEN @estadoResultado = 1 THEN @huboCambio ELSE NULL END,
+        fechaModificacion       = CASE WHEN @estadoResultado = 1 THEN @fechaNueva ELSE NULL END,
         existeMensaje           = @existeMensaje;
 END;
 GO

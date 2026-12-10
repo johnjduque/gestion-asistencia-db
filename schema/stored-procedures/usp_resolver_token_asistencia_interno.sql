@@ -48,7 +48,7 @@ BEGIN
 
     BEGIN TRY
         -- PASO 2: tolerancia (negativa o ausente => 0) y exactamente uno de hash o PIN
-        SET @toleranciaSegundos = IIF(@toleranciaSegundos IS NULL OR @toleranciaSegundos < 0, 0, @toleranciaSegundos);
+        SET @toleranciaSegundos = CASE WHEN @toleranciaSegundos IS NULL OR @toleranciaSegundos < 0 THEN 0 ELSE @toleranciaSegundos END;
 
         IF (@tokenHash IS NULL AND @pin IS NULL) OR (@tokenHash IS NOT NULL AND @pin IS NOT NULL)
         BEGIN
@@ -64,7 +64,7 @@ BEGIN
               AND @ahora < tk.fechaExpiracionUtc
               AND (tk.tokenHash = @tokenHash
                    OR (tk.tokenHashAnterior = @tokenHash AND @ahora < DATEADD(SECOND, @toleranciaSegundos, tk.fechaRotacionUtc)))
-            ORDER BY IIF(tk.tokenHash = @tokenHash, 0, 1);
+            ORDER BY CASE WHEN tk.tokenHash = @tokenHash THEN 0 ELSE 1 END;
         END
         ELSE IF @codigoRechazo IS NULL
         BEGIN
@@ -74,7 +74,7 @@ BEGIN
               AND @ahora < tk.fechaExpiracionUtc
               AND (tk.pin = @pin
                    OR (tk.pinAnterior = @pin AND @ahora < DATEADD(SECOND, @toleranciaSegundos, tk.fechaRotacionUtc)))
-            ORDER BY IIF(tk.pin = @pin, 0, 1);
+            ORDER BY CASE WHEN tk.pin = @pin THEN 0 ELSE 1 END;
         END
 
         IF @codigoRechazo IS NULL AND @idTokenAsistencia IS NULL

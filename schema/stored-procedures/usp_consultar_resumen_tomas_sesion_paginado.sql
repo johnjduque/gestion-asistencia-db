@@ -77,7 +77,7 @@ BEGIN
                 FOR JSON PATH, INCLUDE_NULL_VALUES),
             totalRegistros               = COUNT(1) OVER()
         FROM dbo.uv_sesion s
-        CROSS APPLY (SELECT minutosSesion = IIF(s.fechaHoraFin > s.fechaHoraInicio, DATEDIFF(MINUTE, s.fechaHoraInicio, s.fechaHoraFin), 0)) ms
+        CROSS APPLY (SELECT minutosSesion = CASE WHEN s.fechaHoraFin > s.fechaHoraInicio THEN DATEDIFF(MINUTE, s.fechaHoraInicio, s.fechaHoraFin) ELSE 0 END) ms
         INNER JOIN dbo.uv_estudiante_grupo eg ON eg.idGrupo = s.idGrupo AND eg.codigoEstadoEstudiante = @codigoActiva
         -- Minutos del estudiante: su fila de uv_asistencia_sesion_horas o, si aun no tiene asistencia en la sesion, los valores de
         -- partida (0 minutos clasificados, toda la sesion sin registro, NO_DISPONIBLE); asi ninguna columna llega en NULL.

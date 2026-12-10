@@ -166,7 +166,7 @@ BEGIN
                 END
                 ELSE
                 BEGIN
-                    SET @valorObjetivo = IIF(@operacionLimpia = 'DELETE', @valorDefecto, @valorLimpio);
+                    SET @valorObjetivo = CASE WHEN @operacionLimpia = 'DELETE' THEN @valorDefecto ELSE @valorLimpio END;
 
                     IF @operacionLimpia = 'UPSERT'
                     BEGIN
@@ -210,7 +210,7 @@ BEGIN
                 VALUES
                     (NEWID(), @idEventoLimpio, @idParametro, @grupoLimpio, @claveLimpia, @operacionLimpia, @resultado,
                      LEFT(CONVERT(NVARCHAR(MAX), @valorActual), 4000),
-                     IIF(@resultado IN ('APLICADO', 'SIN_CAMBIOS'), LEFT(CONVERT(NVARCHAR(MAX), @valorObjetivo), 4000), NULL),
+                     CASE WHEN @resultado IN ('APLICADO', 'SIN_CAMBIOS') THEN LEFT(CONVERT(NVARCHAR(MAX), @valorObjetivo), 4000) ELSE NULL END,
                      @ocurridoEnUtc, @idCorrelacionDefecto, SYSUTCDATETIME());
             END
 
@@ -275,9 +275,9 @@ BEGIN
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
         resultado               = @resultado,
-        grupo                   = IIF(@resultado IS NOT NULL, @grupoLimpio, NULL),
-        clave                   = IIF(@resultado IS NOT NULL, @claveLimpia, NULL),
-        huboCambio              = IIF(@resultado IS NOT NULL, @huboCambio, NULL),
-        fechaModificacion       = IIF(@resultado IS NOT NULL, @fechaNueva, NULL);
+        grupo                   = CASE WHEN @resultado IS NOT NULL THEN @grupoLimpio ELSE NULL END,
+        clave                   = CASE WHEN @resultado IS NOT NULL THEN @claveLimpia ELSE NULL END,
+        huboCambio              = CASE WHEN @resultado IS NOT NULL THEN @huboCambio ELSE NULL END,
+        fechaModificacion       = CASE WHEN @resultado IS NOT NULL THEN @fechaNueva ELSE NULL END;
 END;
 GO

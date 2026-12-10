@@ -108,9 +108,7 @@ BEGIN
             nombreCompleto             = CAST(CONCAT(LTRIM(RTRIM(CONCAT(u.primerNombre, N' ', u.segundoNombre))), N' ',
                                              LTRIM(RTRIM(CONCAT(u.primerApellido, N' ', u.segundoApellido)))) AS NVARCHAR(400)),
             numeroIdentificacion       = u.numeroIdentificacion,
-            correoEnmascarado          = CAST(IIF(CHARINDEX(N'@', u.correo) > 1,
-                                             CONCAT(LEFT(u.correo, 1), N'***', SUBSTRING(u.correo, CHARINDEX(N'@', u.correo), LEN(u.correo))),
-                                             CONCAT(LEFT(u.correo, 1), N'***')) AS NVARCHAR(120)),
+            correoEnmascarado          = CAST(CASE WHEN CHARINDEX(N'@', u.correo) > 1 THEN CONCAT(LEFT(u.correo, 1), N'***', SUBSTRING(u.correo, CHARINDEX(N'@', u.correo), LEN(u.correo))) ELSE CONCAT(LEFT(u.correo, 1), N'***') END AS NVARCHAR(120)),
             codigoEstadoMatriculaGrupo = (SELECT TOP 1 eg.codigoEstadoEstudiante FROM dbo.uv_estudiante_grupo eg
                                           WHERE eg.idEstudiante = e.id AND eg.idGrupo = @idGrupo
                                           ORDER BY eg.id)

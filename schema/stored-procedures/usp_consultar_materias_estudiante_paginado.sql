@@ -54,8 +54,7 @@ BEGIN
         END
 
         -- PASO 4: patron de busqueda (comodines escapados)
-        SET @patron = IIF(NULLIF(TRIM(@busqueda), N'') IS NULL, NULL,
-            CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%'));
+        SET @patron = CASE WHEN NULLIF(TRIM(@busqueda), N'') IS NULL THEN NULL ELSE CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%') END;
 
         -- PASO 5: materias del estudiante (mismas reglas que usp_consultar_materias_estudiante), filtradas y paginadas
         WITH materias AS (
@@ -67,7 +66,7 @@ BEGIN
                 creditos              = m.creditos,
                 codigoEstadoMatricula = CAST(m.codigoEstadoEstudiante AS VARCHAR(5)),
                 nombreEstadoMatricula = CAST(e.nombre AS NVARCHAR(100)),
-                esMatriculaActiva     = CAST(IIF(m.codigoEstadoEstudiante = @codigoInscrita, 1, 0) AS BIT),
+                esMatriculaActiva     = CAST(CASE WHEN m.codigoEstadoEstudiante = @codigoInscrita THEN 1 ELSE 0 END AS BIT),
                 codigoAsignatura      = a.codigo,
                 nombreDocente         = di.nombreCompleto
             FROM dbo.uv_materia_estudiante m

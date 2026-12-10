@@ -103,10 +103,10 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        anio                    = IIF(@estadoResultado = 1, @anio, NULL),
-        totalFestivos           = IIF(@estadoResultado = 1, @insertados + @actualizados, NULL),
-        festivosInsertados      = IIF(@estadoResultado = 1, @insertados, NULL),
-        festivosActualizados    = IIF(@estadoResultado = 1, @actualizados, NULL),
-        festivosDesactivados    = IIF(@estadoResultado = 1, @desactivados, NULL);
+        anio                    = CASE WHEN @estadoResultado = 1 THEN @anio ELSE NULL END,
+        totalFestivos           = CASE WHEN @estadoResultado = 1 THEN @insertados + @actualizados ELSE NULL END,
+        festivosInsertados      = CASE WHEN @estadoResultado = 1 THEN @insertados ELSE NULL END,
+        festivosActualizados    = CASE WHEN @estadoResultado = 1 THEN @actualizados ELSE NULL END,
+        festivosDesactivados    = CASE WHEN @estadoResultado = 1 THEN @desactivados ELSE NULL END;
 END;
 GO

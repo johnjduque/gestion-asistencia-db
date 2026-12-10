@@ -35,7 +35,7 @@ AS
     DECLARE @contextoPrevio  SQL_VARIANT = SESSION_CONTEXT(N'idUsuarioEjecutor');
     DECLARE @offsetIgnorado  INT;
     DECLARE @zonaTexto       NVARCHAR(128) = CAST(dbo.ufn_obtener_parametro_texto(NULL, 'TIEMPO', 'ZONA_HORARIA_SQLSERVER') AS NVARCHAR(128));
-    DECLARE @zona            NVARCHAR(128) = IIF(@zonaTexto IS NULL OR @zonaTexto = N'', N'SA Pacific Standard Time', @zonaTexto);
+    DECLARE @zona            NVARCHAR(128) = CASE WHEN @zonaTexto IS NULL OR @zonaTexto = N'' THEN N'SA Pacific Standard Time' ELSE @zonaTexto END;
     DECLARE @p1              NVARCHAR(500);
     DECLARE @p2              NVARCHAR(500);
     DECLARE @p3              NVARCHAR(500);

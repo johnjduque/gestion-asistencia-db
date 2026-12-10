@@ -72,7 +72,7 @@ BEGIN
         INNER JOIN dbo.uv_usuario u             ON u.id = ei.idUsuario
         WHERE se.idSesion = @idSesionDefecto
           AND se.estaCancelada = @estaCancelada
-          AND (@estaCancelada = 1 OR ISNULL(se.pendienteAprobacion, 0) = 0)
+          AND (@estaCancelada = 1 OR CASE WHEN se.pendienteAprobacion IS NULL THEN 0 ELSE se.pendienteAprobacion END = 0)
         ORDER BY ei.nombreCompleto, eg.idEstudiante;
     END TRY
     BEGIN CATCH

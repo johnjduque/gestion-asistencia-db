@@ -72,7 +72,7 @@ BEGIN
             -- E2E H-18: estado de la matricula (columnas al final)
             codigoEstadoMatricula = CAST(m.codigoEstadoEstudiante AS VARCHAR(5)),
             nombreEstadoMatricula = CAST(e.nombre AS NVARCHAR(100)),
-            esMatriculaActiva     = CAST(IIF(m.codigoEstadoEstudiante = @codigoInscrita, 1, 0) AS BIT)
+            esMatriculaActiva     = CAST(CASE WHEN m.codigoEstadoEstudiante = @codigoInscrita THEN 1 ELSE 0 END AS BIT)
         FROM dbo.uv_materia_estudiante m
         INNER JOIN dbo.uv_estado_estudiante_grupo e ON e.codigo = m.codigoEstadoEstudiante
         INNER JOIN dbo.uv_grupo g ON g.id = m.idGrupo

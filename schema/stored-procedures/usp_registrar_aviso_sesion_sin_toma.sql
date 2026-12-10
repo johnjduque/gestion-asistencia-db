@@ -48,7 +48,7 @@ BEGIN
         -- PASO 2: Validar parametros obligatorios (GEN_002)
         IF @estadoResultado = 1 AND (@idSesion IS NULL OR @totalCoordinadoresAvisados IS NULL OR @totalCoordinadoresAvisados < 0)
         BEGIN
-            SET @parametro = IIF(@idSesion IS NULL, N'idSesion', N'totalCoordinadoresAvisados');
+            SET @parametro = CASE WHEN @idSesion IS NULL THEN N'idSesion' ELSE N'totalCoordinadoresAvisados' END;
             EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'GEN_002', @p_param1 = @parametro,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
             SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);

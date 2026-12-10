@@ -29,7 +29,7 @@ AS
     DECLARE @estadoBorrador          VARCHAR(10) = CAST(dbo.ufn_obtener_parametro('ARCHIVO', 'ESTADO_BORRADOR') AS VARCHAR(10));
     DECLARE @estadoHuerfano          VARCHAR(10) = CAST(dbo.ufn_obtener_parametro('ARCHIVO', 'ESTADO_HUERFANO') AS VARCHAR(10));
     DECLARE @diasDepuracion          INT = TRY_CAST(dbo.ufn_obtener_parametro('ARCHIVO', 'DIAS_DEPURACION_BORRADOR') AS INT);
-    DECLARE @referenciaUtc           DATETIME2(7) = IIF(@fechaReferenciaUtc IS NULL, SYSUTCDATETIME(), @fechaReferenciaUtc);
+    DECLARE @referenciaUtc           DATETIME2(7) = CASE WHEN @fechaReferenciaUtc IS NULL THEN SYSUTCDATETIME() ELSE @fechaReferenciaUtc END;
     DECLARE @estadoActual            VARCHAR(10);
     DECLARE @fechaRegistroUtc        DATETIME2(7);
     DECLARE @idSolicitud             UNIQUEIDENTIFIER;

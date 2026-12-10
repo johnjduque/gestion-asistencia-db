@@ -139,7 +139,7 @@ BEGIN
             BEGIN
                 SET @codigoRechazo = 'SES_011';
             END
-            ELSE IF ISNULL(dbo.ufn_sesion_inicio_ya_paso(@fechaHoraInicio, @procedenciaTemporal), 1) = 1
+            ELSE IF CASE WHEN dbo.ufn_sesion_inicio_ya_paso(@fechaHoraInicio, @procedenciaTemporal) IS NULL THEN 1 ELSE dbo.ufn_sesion_inicio_ya_paso(@fechaHoraInicio, @procedenciaTemporal) END = 1
             BEGIN
                 SET @codigoRechazo = 'SES_031';
             END
@@ -222,9 +222,9 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idSesion                = IIF(@estadoResultado = 1, @idSesionDefecto, NULL),
-        idGrupo                 = IIF(@estadoResultado = 1, @idGrupo, NULL),
-        fechaHoraInicio         = IIF(@estadoResultado = 1, @fechaHoraInicio, NULL),
-        totalEstudiantesActivos = IIF(@estadoResultado = 1, @totalActivos, NULL);
+        idSesion                = CASE WHEN @estadoResultado = 1 THEN @idSesionDefecto ELSE NULL END,
+        idGrupo                 = CASE WHEN @estadoResultado = 1 THEN @idGrupo ELSE NULL END,
+        fechaHoraInicio         = CASE WHEN @estadoResultado = 1 THEN @fechaHoraInicio ELSE NULL END,
+        totalEstudiantesActivos = CASE WHEN @estadoResultado = 1 THEN @totalActivos ELSE NULL END;
 END;
 GO

@@ -20,7 +20,7 @@ GO
 --     cualquier falla posterior a la escritura.
 -- SKILLS-BD lote 2 (2026-11-25): antes usp_internal_matricular_por_token (renombrado, D3); llama a los nucleos renombrados
 -- con el triplete OUTPUT. El cuerpo se corrige en su lote de dominio.
--- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE del cuerpo a la cabecera, PASO n, IF con BEGIN/END, IIF en lugar de COALESCE y lecturas sin
+-- SKILLS-BD lote 14 (2026-11-26, objeto congelado, decision D5): DECLARE del cuerpo a la cabecera, PASO n, IF con BEGIN/END, CASE en lugar de COALESCE y lecturas sin
 -- bloqueo de estudiante, usuario, matricula, programas y ventana por vistas uv_* (antes, las tablas); el token se resuelve en el
 -- nucleo (E7) y el UPDATE del contador sigue en la tabla.
 -- Misma firma, mismo resultset y mismos codigos; el hash del manifiesto se actualiza en el mismo commit.
@@ -187,7 +187,7 @@ BEGIN
 
         -- PASO 3.2 (DEC-078): el programa de la ventana (si el docente lo fijo) o el que eligio el estudiante.
         SET @programaVentana = (SELECT t.idProgramaPorDefecto FROM dbo.uv_token_matricula_grupo_registro t WHERE t.id = @idVentana);
-        SET @programaVentana = IIF(@programaVentana IS NULL, @idProgramaElegido, @programaVentana);
+        SET @programaVentana = CASE WHEN @programaVentana IS NULL THEN @idProgramaElegido ELSE @programaVentana END;
         -- DEC-078: un programa elegido que no es del grupo se rechaza antes de crear usuario o matricula (EST_006).
         IF @estadoResultado = 1 AND @codigoRechazo IS NULL AND @programaVentana IS NOT NULL
            AND NOT EXISTS (SELECT 1 FROM dbo.ufn_programas_grupo(@idGrupo) pg WHERE pg.idPrograma = @programaVentana)
@@ -384,7 +384,7 @@ BEGIN
 
     IF @estadoResultado = 1
     BEGIN
-        SELECT @idEstudianteResultado = @idEstudianteTarget, @idUsuarioResultado = IIF(@idUsuarioTarget IS NULL, @idUsuarioExistente, @idUsuarioTarget), @idGrupoResultado = @idGrupo;
+        SELECT @idEstudianteResultado = @idEstudianteTarget, @idUsuarioResultado = CASE WHEN @idUsuarioTarget IS NULL THEN @idUsuarioExistente ELSE @idUsuarioTarget END, @idGrupoResultado = @idGrupo;
     END
 END;
 GO

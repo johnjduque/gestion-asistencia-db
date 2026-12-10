@@ -64,7 +64,7 @@ BEGIN
         -- PASO 2: Consulta y retorno de resultados
         WITH totalesPlan AS (
             SELECT  sp.idPlanEstudio,
-                    totalSemestres = ISNULL(MAX(sp.numeroSemestre), 0),   -- ISNULL sobre agregacion (permitido)
+                    totalSemestres = CASE WHEN MAX(sp.numeroSemestre) IS NULL THEN 0 ELSE MAX(sp.numeroSemestre) END,   -- CASE sobre agregacion
                     totalAsignaturas = COUNT(ape.idAsignatura),
                     totalCreditos = SUM(ape.credito)
             FROM    dbo.uv_semestre_plan_estudio sp
@@ -82,10 +82,10 @@ BEGIN
             idPlanEstudio         = pe.id,
             inpPlanEstudio        = pe.inp,
             estaActivoPlanEstudio = pe.estaActivoPlanEstudio,
-            -- ISNULL permitido solo sobre agregaciones (REC4 #3): un plan o programa sin filas suma 0.
-            totalSemestres        = ISNULL(tp.totalSemestres, 0),
-            totalAsignaturas      = ISNULL(tp.totalAsignaturas, 0),
-            totalCreditos         = ISNULL(tp.totalCreditos, 0),
+            -- CASE sobre agregaciones (decision 10B): un plan o programa sin filas suma 0.
+            totalSemestres        = CASE WHEN tp.totalSemestres IS NULL THEN 0 ELSE tp.totalSemestres END,
+            totalAsignaturas      = CASE WHEN tp.totalAsignaturas IS NULL THEN 0 ELSE tp.totalAsignaturas END,
+            totalCreditos         = CASE WHEN tp.totalCreditos IS NULL THEN 0 ELSE tp.totalCreditos END,
             totalRegistros        = COUNT(*) OVER()
         FROM dbo.uv_auth_programa p
         LEFT JOIN dbo.uv_plan_estudio pe ON pe.idPrograma = p.id

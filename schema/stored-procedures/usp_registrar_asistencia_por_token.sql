@@ -150,7 +150,7 @@ BEGIN
             -- PASO 6: Toma abierta (AQR_005)
             IF @estadoResultado = 1
             BEGIN
-                SELECT @tomaAbierta = IIF(t.fechaCierreUtc IS NULL, 1, 0), @numeroToma = t.numero
+                SELECT @tomaAbierta = CASE WHEN t.fechaCierreUtc IS NULL THEN 1 ELSE 0 END, @numeroToma = t.numero
                 FROM dbo.uv_toma_asistencia_registro t WHERE t.id = @idToma;
                 IF @tomaAbierta = 0
                 BEGIN
@@ -196,7 +196,7 @@ BEGIN
 
                 IF @estadoResultado = 1
                 BEGIN
-                    SET @yaRegistrado = IIF(@detalleCreado = 1, 0, 1);
+                    SET @yaRegistrado = CASE WHEN @detalleCreado = 1 THEN 0 ELSE 1 END;
                     -- Dos busquedas forzadas por las claves unicas de la fila propia: un join por toma o un recorrido de la PK de
                     -- DetalleAsistencia (plan que el optimizador elige con pocas filas) espera las filas aun sin confirmar de los
                     -- demas estudiantes y encadena bloqueos con N registros concurrentes. SKILLS-BD lote 12: estas dos lecturas siguen en
@@ -213,7 +213,7 @@ BEGIN
 
                     SET @p1 = CONVERT(NVARCHAR(36), @idEstudiante);
                     SET @p2 = CONVERT(NVARCHAR(36), @idToma);
-                    SET @codigoMensaje = IIF(@yaRegistrado = 1, 'AQR_008', 'AQR_009');
+                    SET @codigoMensaje = CASE WHEN @yaRegistrado = 1 THEN 'AQR_008' ELSE 'AQR_009' END;
                     EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = @codigoMensaje, @p_param1 = @p1, @p_param2 = @p2,
                         @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
                     SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
@@ -275,14 +275,14 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idToma                  = IIF(@estadoResultado = 1, @idToma, NULL),
-        idSesion                = IIF(@estadoResultado = 1, @idSesion, NULL),
-        idGrupo                 = IIF(@estadoResultado = 1, @idGrupo, NULL),
-        nombreAsignatura        = IIF(@estadoResultado = 1, @nombreAsignatura, NULL),
-        nombreGrupo             = IIF(@estadoResultado = 1, @nombreGrupo, NULL),
-        numeroSesion            = IIF(@estadoResultado = 1, @numeroSesion, NULL),
-        numeroToma              = IIF(@estadoResultado = 1, @numeroToma, NULL),
-        yaRegistrado            = IIF(@estadoResultado = 1, @yaRegistrado, NULL),
-        fechaRegistroUtc        = IIF(@estadoResultado = 1, @fechaRegistro, NULL);
+        idToma                  = CASE WHEN @estadoResultado = 1 THEN @idToma ELSE NULL END,
+        idSesion                = CASE WHEN @estadoResultado = 1 THEN @idSesion ELSE NULL END,
+        idGrupo                 = CASE WHEN @estadoResultado = 1 THEN @idGrupo ELSE NULL END,
+        nombreAsignatura        = CASE WHEN @estadoResultado = 1 THEN @nombreAsignatura ELSE NULL END,
+        nombreGrupo             = CASE WHEN @estadoResultado = 1 THEN @nombreGrupo ELSE NULL END,
+        numeroSesion            = CASE WHEN @estadoResultado = 1 THEN @numeroSesion ELSE NULL END,
+        numeroToma              = CASE WHEN @estadoResultado = 1 THEN @numeroToma ELSE NULL END,
+        yaRegistrado            = CASE WHEN @estadoResultado = 1 THEN @yaRegistrado ELSE NULL END,
+        fechaRegistroUtc        = CASE WHEN @estadoResultado = 1 THEN @fechaRegistro ELSE NULL END;
 END;
 GO

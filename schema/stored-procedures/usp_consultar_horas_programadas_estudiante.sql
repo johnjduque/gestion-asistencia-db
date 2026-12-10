@@ -64,8 +64,8 @@ BEGIN
         SELECT
             idEstudianteGrupo   = eg.id,
             idGrupo             = eg.idGrupo,
-            sesionesProgramadas = ISNULL(pr.sesionesProgramadas, 0),                          -- ISNULL sobre agregacion (permitido)
-            horasProgramadas    = CAST(ISNULL(pr.horasProgramadas, 0) AS DECIMAL(12,6))   -- ISNULL sobre agregacion (permitido)
+            sesionesProgramadas = CASE WHEN pr.sesionesProgramadas IS NULL THEN 0 ELSE pr.sesionesProgramadas END,                          -- CASE sobre agregacion
+            horasProgramadas    = CAST(CASE WHEN pr.horasProgramadas IS NULL THEN 0 ELSE pr.horasProgramadas END AS DECIMAL(12,6))   -- CASE sobre agregacion
         FROM dbo.uv_estudiante_identidad e
         INNER JOIN dbo.uv_estudiante_grupo eg ON eg.idEstudiante = e.id
         LEFT JOIN (

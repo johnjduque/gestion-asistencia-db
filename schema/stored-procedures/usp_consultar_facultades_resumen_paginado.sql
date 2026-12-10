@@ -50,8 +50,7 @@ BEGIN
         END
 
         -- PASO 3: patron de busqueda (comodines escapados)
-        SET @patron = IIF(NULLIF(TRIM(@busqueda), N'') IS NULL, NULL,
-            CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%'));
+        SET @patron = CASE WHEN NULLIF(TRIM(@busqueda), N'') IS NULL THEN NULL ELSE CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%') END;
 
         -- PASO 4: filas filtradas y paginadas
         SELECT  id                      = f.id,
