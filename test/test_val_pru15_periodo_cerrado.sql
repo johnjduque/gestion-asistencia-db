@@ -220,13 +220,15 @@ BEGIN TRY
 
     -- ---------------------------------------------------------------- 09: segundo cierre del mismo periodo
     TRUNCATE TABLE #p15r;
-    SELECT @audAntes = COUNT(*) FROM dbo.AuditoriaEvento WHERE action = 'CIERRE_MASIVO_PERIODO' AND resourceId = CAST(@per AS NVARCHAR(50));
+    SELECT @audAntes = COUNT(*) FROM dbo.AuditoriaEvento WHERE action = 'CIERRE_MASIVO_PERIODO' AND resourceId = CAST(@per AS NVARCHAR(50)) AND result = 'SUCCESS';
     SET @corr = NEWID();
     INSERT INTO #p15r EXEC dbo.usp_ejecutar_cierre_masivo_periodo @codigoPeriodo = @nombrePer, @idActor = N'QA_PRU15', @idCorrelacion = @corr, @idUsuarioEjecutor = @adminUser;
     SET @ok = IIF((SELECT COUNT(*) FROM #p15r) = 1
                   AND EXISTS (SELECT 1 FROM #p15r WHERE estado = 0 AND mt LIKE N'DBCODE=PER[_]009|%'
                               AND mu LIKE N'%' + CONVERT(NVARCHAR(10), CAST((@fechaCierre AT TIME ZONE 'UTC') AT TIME ZONE @zona AS DATE), 103) + N'%')
-                  AND (SELECT COUNT(*) FROM dbo.AuditoriaEvento WHERE action = 'CIERRE_MASIVO_PERIODO' AND resourceId = CAST(@per AS NVARCHAR(50))) = @audAntes
+                  -- A1 (decision 8): el segundo cierre no vuelve a cerrar (mismos SUCCESS) y deja su rechazo auditado como FAILURE
+                  AND (SELECT COUNT(*) FROM dbo.AuditoriaEvento WHERE action = 'CIERRE_MASIVO_PERIODO' AND resourceId = CAST(@per AS NVARCHAR(50)) AND result = 'SUCCESS') = @audAntes
+                  AND EXISTS (SELECT 1 FROM dbo.AuditoriaEvento WHERE action = 'CIERRE_MASIVO_PERIODO' AND correlationId = @corr AND result = 'FAILURE')
                   AND EXISTS (SELECT 1 FROM dbo.EstudianteGrupo WHERE id = @eg AND estado = @estadoA)
                   AND @@TRANCOUNT = 1, 1, 0);
     EXEC #pru15_expect '09_DOBLE_CIERRE', @ok;
