@@ -388,7 +388,7 @@ BEGIN
     -- PASO 6B (A1, migracion 134): un intento rechazado (validacion, periodo vigente o ya cerrado, revisiones pendientes o error) tambien se audita,
     -- con result FAILURE (solo el cierre ejecutado quedaba auditado). El historial de cierres y el correo solo cuentan los SUCCESS. Se escribe
     -- fuera de la transaccion propia (ya liberada); con una transaccion externa condenada no se puede escribir y se omite.
-    IF @estadoResultado = 0 AND @idUsuarioEjecutor IS NOT NULL AND (@transaccionPropia = 0 OR @falloInesperado = 1) AND XACT_STATE() <> -1
+    IF @estadoResultado = 0 AND (@transaccionPropia = 0 OR @falloInesperado = 1) AND XACT_STATE() <> -1
     BEGIN
         INSERT INTO dbo.AuditoriaEvento (
             id, occurredAt, actorId, actorType, action,

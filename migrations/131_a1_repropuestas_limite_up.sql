@@ -1,6 +1,6 @@
 -- ============================================================================
 -- MIGRACION UP 131: 5B: limite de repropuestas de una cancelacion rechazada (A1)
---   usp_decidir_revision_cancelacion rechaza con RCN_017 una nueva propuesta cuando ya se volvio a proponer REVISION_CANCELACION/MAX_REPROPUESTAS veces
+--   usp_decidir_revision_cancelacion rechaza con RCN_017 una nueva propuesta cuando ya se volvio a proponer CANCELACION/MAX_REPROPUESTAS veces
 --   (0 = sin limite) y queda sin IIF. Requiere la 130 (parametro y mensaje). Down: 131_a1_repropuestas_limite_down.sql. Idempotente.
 -- ============================================================================
 :on error exit
@@ -33,7 +33,7 @@ GO
 -- ============================================================================
 -- SKILLS-BD lote 11 (2026-11-26): PASO n, IF con BEGIN/END, IIF en lugar de ISNULL y lecturas sin bloqueo por vistas uv_* (antes,
 -- las tablas). La lectura con UPDLOCK, HOLDLOCK de dbo.RevisionCancelacion y las escrituras siguen en las tablas. Mismo resultado.
--- A1 5B (migracion 131): REVISION_CANCELACION/MAX_REPROPUESTAS limita las veces que se vuelve a proponer una cancelacion rechazada (RCN_017); 0 o sin
+-- A1 5B (migracion 131): CANCELACION/MAX_REPROPUESTAS limita las veces que se vuelve a proponer una cancelacion rechazada (RCN_017); 0 o sin
 -- parametro = sin limite. 10B: sin IIF.
 -- E2E P3 N10: sin INSERT en AuditoriaEvento; la auditoria de la decision la registra el controlador (@AuditableOperation DECIDIR_REVISION_CANCELACION), como las demas operaciones; antes quedaba doble.
 CREATE OR ALTER PROCEDURE [dbo].[usp_decidir_revision_cancelacion]
@@ -72,7 +72,7 @@ AS
     DECLARE @porcentaje DECIMAL(5,2), @umbral DECIMAL(5,2);
     DECLARE @perfilResolutor NVARCHAR(20) = NULL, @huella VARBINARY(32) = NULL;
     DECLARE @sinCambios BIT = 0;
-    DECLARE @maxRepropuestas INT = dbo.ufn_obtener_parametro_int(NULL, 'REVISION_CANCELACION', 'MAX_REPROPUESTAS');
+    DECLARE @maxRepropuestas INT = dbo.ufn_obtener_parametro_int(NULL, 'CANCELACION', 'MAX_REPROPUESTAS');
     DECLARE @repropuestasPrevias INT = 0;
     DECLARE @ahora DATETIME2(3);
     DECLARE @codigoEstadoAnteriorOut NVARCHAR(20), @codigoEstadoNuevoOut NVARCHAR(20);

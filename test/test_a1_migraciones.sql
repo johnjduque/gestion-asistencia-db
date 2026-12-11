@@ -24,7 +24,7 @@ GO
 :r $(MIGDIR)/130_a1_tipo_cancelacion_coordinador_down.sql
 GO
 IF EXISTS (SELECT 1 FROM dbo.TipoCancelacionSesion WHERE codigo = N'COORDINADOR')
-   OR EXISTS (SELECT 1 FROM dbo.CatalogoParametro WHERE (grupo = 'SESION' AND clave IN ('CODIGO_TIPO_CANCELACION_DOCENTE', 'CODIGO_TIPO_CANCELACION_COORDINADOR')) OR (grupo = 'REVISION_CANCELACION' AND clave = 'MAX_REPROPUESTAS'))
+   OR EXISTS (SELECT 1 FROM dbo.CatalogoParametro WHERE (grupo = 'SESION' AND clave IN ('CODIGO_TIPO_CANCELACION_DOCENTE', 'CODIGO_TIPO_CANCELACION_COORDINADOR')) OR (grupo = 'CANCELACION' AND clave = 'MAX_REPROPUESTAS'))
    OR EXISTS (SELECT 1 FROM dbo.CatalogoMensajeUsuario WHERE codigo IN ('RCN_017', 'ERR_CUPO_GRUPO_INVALIDO'))
    OR EXISTS (SELECT 1 FROM dbo.CatalogoMensajeTecnico WHERE codigo IN ('RCN_017', 'ERR_CUPO_GRUPO_INVALIDO'))
    OR OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_cancelar_sesion_coordinador')) LIKE N'%CODIGO_TIPO_CANCELACION_COORDINADOR%'
@@ -48,7 +48,7 @@ GO
 :r $(MIGDIR)/134_a1_cierre_masivo_auditoria_rechazos_up.sql
 GO
 IF NOT EXISTS (SELECT 1 FROM dbo.TipoCancelacionSesion WHERE id = '7C1E0B10-5E51-4C0A-9A01-000000000004' AND codigo = N'COORDINADOR' AND esAutomatica = 0)
-   OR (SELECT COUNT(*) FROM dbo.CatalogoParametro WHERE (grupo = 'SESION' AND clave IN ('CODIGO_TIPO_CANCELACION_DOCENTE', 'CODIGO_TIPO_CANCELACION_COORDINADOR')) OR (grupo = 'REVISION_CANCELACION' AND clave = 'MAX_REPROPUESTAS')) <> 3
+   OR (SELECT COUNT(*) FROM dbo.CatalogoParametro WHERE (grupo = 'SESION' AND clave IN ('CODIGO_TIPO_CANCELACION_DOCENTE', 'CODIGO_TIPO_CANCELACION_COORDINADOR')) OR (grupo = 'CANCELACION' AND clave = 'MAX_REPROPUESTAS')) <> 3
    OR (SELECT COUNT(*) FROM dbo.CatalogoMensajeUsuario WHERE codigo IN ('RCN_017', 'ERR_CUPO_GRUPO_INVALIDO')) <> 2
    OR (SELECT COUNT(*) FROM dbo.CatalogoMensajeTecnico WHERE codigo IN ('RCN_017', 'ERR_CUPO_GRUPO_INVALIDO')) <> 2
    OR OBJECT_DEFINITION(OBJECT_ID(N'dbo.usp_cancelar_sesion_coordinador')) NOT LIKE N'%CODIGO_TIPO_CANCELACION_COORDINADOR%'
@@ -72,7 +72,7 @@ GO
 :r $(MIGDIR)/134_a1_cierre_masivo_auditoria_rechazos_up.sql
 GO
 IF (SELECT COUNT(*) FROM dbo.TipoCancelacionSesion WHERE codigo = N'COORDINADOR') <> 1
-   OR (SELECT COUNT(*) FROM dbo.CatalogoParametro WHERE (grupo = 'SESION' AND clave IN ('CODIGO_TIPO_CANCELACION_DOCENTE', 'CODIGO_TIPO_CANCELACION_COORDINADOR')) OR (grupo = 'REVISION_CANCELACION' AND clave = 'MAX_REPROPUESTAS')) <> 3
+   OR (SELECT COUNT(*) FROM dbo.CatalogoParametro WHERE (grupo = 'SESION' AND clave IN ('CODIGO_TIPO_CANCELACION_DOCENTE', 'CODIGO_TIPO_CANCELACION_COORDINADOR')) OR (grupo = 'CANCELACION' AND clave = 'MAX_REPROPUESTAS')) <> 3
    OR (SELECT COUNT(*) FROM dbo.CatalogoMensajeUsuario WHERE codigo IN ('RCN_017', 'ERR_CUPO_GRUPO_INVALIDO')) <> 2
     THROW 59983, 'TEST FAILED: A1_MIG el segundo up (idempotente) cambio el resultado.', 1;
 PRINT 'A1_MIG_UP2_OK';

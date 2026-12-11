@@ -79,7 +79,7 @@ BEGIN TRY
         THROW 58601, 'TEST FAILED: A1_01 el catalogo debe tener los tipos manuales DOCENTE y COORDINADOR.', 1;
     IF CAST(dbo.ufn_obtener_parametro('SESION', 'CODIGO_TIPO_CANCELACION_DOCENTE') AS NVARCHAR(20)) <> N'DOCENTE'
        OR CAST(dbo.ufn_obtener_parametro('SESION', 'CODIGO_TIPO_CANCELACION_COORDINADOR') AS NVARCHAR(20)) <> N'COORDINADOR'
-       OR dbo.ufn_obtener_parametro_int(NULL, 'REVISION_CANCELACION', 'MAX_REPROPUESTAS') <> 0
+       OR dbo.ufn_obtener_parametro_int(NULL, 'CANCELACION', 'MAX_REPROPUESTAS') <> 0
         THROW 58602, 'TEST FAILED: A1_01 parametros del tipo de cancelacion y MAX_REPROPUESTAS = 0 (sin limite) por defecto.', 1;
     IF dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'TOLERANCIA_MINUTOS') <> 15
        OR dbo.ufn_obtener_parametro_int(NULL, 'TOMA_ASISTENCIA', 'SEGUNDOS_MINIMOS_ENTRE_TOMAS') <> 5
@@ -97,7 +97,7 @@ BEGIN TRY
     SELECT @revEA = id FROM dbo.RevisionCancelacion WHERE estudianteGrupo = @egEA;
     IF @revEA IS NULL OR (SELECT revisionesCreadas FROM #a1ev) <> 1
         THROW 58605, 'TEST FAILED: A1_5B fixture: la perdida de EA debe crear su revision.', 1;
-    UPDATE dbo.CatalogoParametro SET valor = N'1' WHERE grupo = 'REVISION_CANCELACION' AND clave = 'MAX_REPROPUESTAS';
+    UPDATE dbo.CatalogoParametro SET valor = N'1' WHERE grupo = 'CANCELACION' AND clave = 'MAX_REPROPUESTAS';
     EXEC #a1_decidir @revEA, N'PROPONER', @uT, @c;
     IF (SELECT estadoResultado FROM #a1d) <> 1 OR (SELECT codigoEstadoNuevo FROM #a1d) <> N'PROPUESTA'
         THROW 58606, 'TEST FAILED: A1_5B la primera propuesta no cuenta como repropuesta.', 1;
@@ -116,7 +116,7 @@ BEGIN TRY
        OR NOT EXISTS (SELECT 1 FROM dbo.RevisionCancelacion WHERE id = @revEA AND estado = @idRechazada)
         THROW 58610, 'TEST FAILED: A1_5B_01 la segunda repropuesta (limite 1) debe responder RCN_017 y dejar la revision rechazada.', 1;
     PRINT 'TEST_PASS:A1_5B_01_LIMITE_REPROPUESTAS';
-    UPDATE dbo.CatalogoParametro SET valor = N'0' WHERE grupo = 'REVISION_CANCELACION' AND clave = 'MAX_REPROPUESTAS';
+    UPDATE dbo.CatalogoParametro SET valor = N'0' WHERE grupo = 'CANCELACION' AND clave = 'MAX_REPROPUESTAS';
     EXEC #a1_decidir @revEA, N'PROPONER', @uT, @c;
     IF (SELECT estadoResultado FROM #a1d) <> 1 OR (SELECT codigoEstadoNuevo FROM #a1d) <> N'PROPUESTA'
         THROW 58611, 'TEST FAILED: A1_5B_02 con MAX_REPROPUESTAS = 0 no hay limite.', 1;

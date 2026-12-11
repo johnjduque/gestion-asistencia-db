@@ -601,7 +601,7 @@ Total de códigos: **591**.
 | `RCN_014` | BUSINESS_ERROR | MEDIO | No puedes resolver una propuesta de cancelación que hiciste como docente. | Ejecutor [{}] = proponente de [{}]. | `40_culm001_c_mensajes.sql` |
 | `RCN_015` | SUCCESS | BAJO | Mensaje en desuso (DEC-065): la propuesta ya no se envía a la decanatura; la decisión final es del coordinador. | En desuso (DEC-065): ya no se escala la revisión [{}] a DECANO. | `40_culm001_c_mensajes.sql` |
 | `RCN_016` | BUSINESS_ERROR | MEDIO | La resolución de la revisión corresponde al coordinador del programa. | Regla DEC-065: el ejecutor [{}] es decano y no resuelve la revisión [{}]; solo el coordinador del programa; sin escrituras. | `40_culm001_c_mensajes.sql` |
-| `RCN_017` | BUSINESS_ERROR | MEDIO | Esta propuesta de cancelación ya se volvió a presentar {} veces después de ser rechazada; no se admite una nueva propuesta. | Regla 5B: la propuesta ya se volvio a presentar {} veces tras un rechazo y REVISION_CANCELACION/MAX_REPROPUESTAS es {} (revision [{}]); sin escrituras. | `93_a1_reglas_cierre.sql` |
+| `RCN_017` | BUSINESS_ERROR | MEDIO | Esta propuesta de cancelación ya se volvió a presentar {} veces después de ser rechazada; no se admite una nueva propuesta. | Regla 5B: la propuesta ya se volvio a presentar {} veces tras un rechazo y CANCELACION/MAX_REPROPUESTAS es {} (revision [{}]); sin escrituras. | `93_a1_reglas_cierre.sql` |
 
 ## REC
 

@@ -962,7 +962,7 @@
     "130_a1_tipo_cancelacion_coordinador": [
       { "tabla": "dbo.TipoCancelacionSesion", "donde": "codigo = 'COORDINADOR'" },
       { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'SESION' AND clave = 'CODIGO_TIPO_CANCELACION_COORDINADOR'" },
-      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'REVISION_CANCELACION' AND clave = 'MAX_REPROPUESTAS'" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'CANCELACION' AND clave = 'MAX_REPROPUESTAS'" },
       { "objeto": "dbo.usp_cancelar_sesion", "contiene": "'SESION', 'CODIGO_TIPO_CANCELACION_DOCENTE'" },
       { "objeto": "dbo.usp_cancelar_sesion_coordinador", "contiene": "'SESION', 'CODIGO_TIPO_CANCELACION_COORDINADOR'" },
       { "objeto": "dbo.usp_rechazar_solicitud_sesion", "contiene": "'SESION', 'CODIGO_TIPO_CANCELACION_COORDINADOR'" }
