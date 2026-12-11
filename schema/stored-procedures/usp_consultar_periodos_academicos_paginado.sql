@@ -95,7 +95,7 @@ BEGIN
             fechaInicio       = pa.fechaInicio,
             fechaFin          = pa.fechaFin,
             anio              = pa.anio,
-            esVigente         = CAST(IIF(pa.fechaInicio <= @hoy AND pa.fechaFin >= @hoy, 1, 0) AS BIT),
+            esVigente         = CAST(CASE WHEN pa.fechaInicio <= @hoy AND pa.fechaFin >= @hoy THEN 1 ELSE 0 END AS BIT),
             totalRegistros    = COUNT(1) OVER()
         FROM dbo.uv_periodo_academico pa
         WHERE pa.idInstitucion = @idInstitucion

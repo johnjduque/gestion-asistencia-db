@@ -112,8 +112,8 @@ BEGIN
             fechaHoraInicio             = pag.fechaHoraInicio,
             fechaHoraFin                = pag.fechaHoraFin,
             fechaLimiteJustificacionUtc = lim.fechaLimiteUtc,
-            plazoJustificacionVigente   = CAST(IIF(pag.estaCancelada = 0 AND lim.fechaLimiteUtc IS NOT NULL
-                                                   AND SYSUTCDATETIME() <= lim.fechaLimiteUtc, 1, 0) AS BIT),
+            plazoJustificacionVigente   = CAST(CASE WHEN pag.estaCancelada = 0 AND lim.fechaLimiteUtc IS NOT NULL
+                                                   AND SYSUTCDATETIME() <= lim.fechaLimiteUtc THEN 1 ELSE 0 END AS BIT),
             totalRegistros              = pag.totalRegistros
         FROM (
             SELECT  r.idSesion, r.nombre, r.numero, r.codigo, r.numeroSemana, r.idGrupo, r.codigoGrupo, r.nombreGrupo,

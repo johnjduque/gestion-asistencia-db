@@ -127,7 +127,7 @@ BEGIN
 
             IF @idModo IS NULL
             BEGIN
-                SET @p1 = IIF(@codigoModo IS NULL, N'NULL', @codigoModo);
+                SET @p1 = CASE WHEN @codigoModo IS NULL THEN N'NULL' ELSE @codigoModo END;
                 EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = 'TOM_002', @p_param1 = @p1,
                     @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT, @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
                 SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
@@ -162,8 +162,8 @@ BEGIN
 
             IF @estadoResultado = 1
             BEGIN
-                SELECT @totalTomas = COUNT(1), @numero = ISNULL(MAX(t.numero), 0) + 1, -- ISNULL sobre agregacion (permitido): MAX
-                       @idTomaAbierta = CAST(MAX(IIF(t.fechaCierreUtc IS NULL, CAST(t.id AS NVARCHAR(36)), NULL)) AS UNIQUEIDENTIFIER)
+                SELECT @totalTomas = COUNT(1), @numero = CASE WHEN MAX(t.numero) IS NULL THEN 0 ELSE MAX(t.numero) END + 1, -- CASE sobre agregacion (decision 10B): MAX
+                       @idTomaAbierta = CAST(MAX(CASE WHEN t.fechaCierreUtc IS NULL THEN CAST(t.id AS NVARCHAR(36)) ELSE NULL END) AS UNIQUEIDENTIFIER)
                 FROM dbo.TomaAsistencia t WITH (UPDLOCK, HOLDLOCK)
                 WHERE t.sesion = @idSesionDefecto;
 
@@ -224,7 +224,7 @@ BEGIN
                     VALUES (@idToma, @idSesionDefecto, @numero, @idModo, @idEstadoAbierta, 0, @idDocente, @fechaApertura, NULL, 0,
                             @idCorrelacionDefecto, NULL);
 
-                    SELECT @ventanaCierre = CAST(DATEADD(MINUTE, IIF(@margenMinutos IS NULL OR @margenMinutos < 0, 0, @margenMinutos), s.fechaHoraFin) AS DATETIME2(0))
+                    SELECT @ventanaCierre = CAST(DATEADD(MINUTE, CASE WHEN @margenMinutos IS NULL OR @margenMinutos < 0 THEN 0 ELSE @margenMinutos END, s.fechaHoraFin) AS DATETIME2(0))
                     FROM dbo.uv_sesion_registro s WHERE s.id = @idSesionDefecto;
                     SET @totalTomas = @totalTomas + 1;
                     SET @horasToma = dbo.ufn_horas_toma(@idSesionDefecto);
@@ -286,16 +286,16 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idToma                  = IIF(@estadoResultado = 1, @idToma, NULL),
-        numero                  = IIF(@estadoResultado = 1, @numero, NULL),
-        codigoModo              = IIF(@estadoResultado = 1, @codigoModoResuelto, NULL),
-        usaCodigoQr             = IIF(@estadoResultado = 1, @usaCodigoQr, NULL),
-        fechaAperturaUtc        = IIF(@estadoResultado = 1, @fechaApertura, NULL),
-        ventanaCierreUtc        = IIF(@estadoResultado = 1, @ventanaCierre, NULL),
-        totalTomasSesion        = IIF(@estadoResultado = 1, @totalTomas, NULL),
-        horasToma               = IIF(@estadoResultado = 1, @horasToma, NULL),
-        idTomaCerradaAnterior       = IIF(@estadoResultado = 1, @idTomaAbierta, NULL),
-        numeroTomaCerradaAnterior   = IIF(@estadoResultado = 1, @numeroAnterior, NULL),
-        totalAusentesMarcadosAnterior = IIF(@estadoResultado = 1, @marcadosAnterior, NULL);
+        idToma                  = CASE WHEN @estadoResultado = 1 THEN @idToma ELSE NULL END,
+        numero                  = CASE WHEN @estadoResultado = 1 THEN @numero ELSE NULL END,
+        codigoModo              = CASE WHEN @estadoResultado = 1 THEN @codigoModoResuelto ELSE NULL END,
+        usaCodigoQr             = CASE WHEN @estadoResultado = 1 THEN @usaCodigoQr ELSE NULL END,
+        fechaAperturaUtc        = CASE WHEN @estadoResultado = 1 THEN @fechaApertura ELSE NULL END,
+        ventanaCierreUtc        = CASE WHEN @estadoResultado = 1 THEN @ventanaCierre ELSE NULL END,
+        totalTomasSesion        = CASE WHEN @estadoResultado = 1 THEN @totalTomas ELSE NULL END,
+        horasToma               = CASE WHEN @estadoResultado = 1 THEN @horasToma ELSE NULL END,
+        idTomaCerradaAnterior       = CASE WHEN @estadoResultado = 1 THEN @idTomaAbierta ELSE NULL END,
+        numeroTomaCerradaAnterior   = CASE WHEN @estadoResultado = 1 THEN @numeroAnterior ELSE NULL END,
+        totalAusentesMarcadosAnterior = CASE WHEN @estadoResultado = 1 THEN @marcadosAnterior ELSE NULL END;
 END;
 GO

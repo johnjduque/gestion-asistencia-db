@@ -11,7 +11,7 @@ GO
 -- @soloHabilitados = 1 (defecto) lista solo grupos habilitados en su periodo. Orden: aforo descendente (NULL al final).
 -- ============================================================================
 -- SKILLS-BD lote 10 (2026-11-26): DECLARE en la cabecera (los posteriores se asignan con SET en su paso), IF con BEGIN/END,
--- sin ISNULL (condiciones IS NULL equivalentes) y TRY/CATCH de lectura que relanza. Mismo resultado.
+-- sin ISNULL, con condiciones IS NULL equivalentes y TRY/CATCH de lectura que relanza. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_aforo_grupos_facultad]
 (
     @idUsuarioEjecutor  UNIQUEIDENTIFIER,
@@ -71,7 +71,7 @@ BEGIN
             cupoMaximo = g.capacidadMaximaPermitida,
             matriculadosActivos = g.estudiantesActivos,
             cuposDisponibles = g.cuposDisponibles,
-            tasaAforo = CAST(IIF(g.capacidadMaximaPermitida IS NULL OR g.capacidadMaximaPermitida = 0, NULL, 100.0 * g.estudiantesActivos / g.capacidadMaximaPermitida) AS DECIMAL(7,2)),
+            tasaAforo = CAST(CASE WHEN g.capacidadMaximaPermitida IS NULL OR g.capacidadMaximaPermitida = 0 THEN NULL ELSE 100.0 * g.estudiantesActivos / g.capacidadMaximaPermitida END AS DECIMAL(7,2)),
             grupoEstaHabilitado = CAST(g.grupoEstaHablitado AS BIT),
             totalRegistros = COUNT(*) OVER()
         -- CULM-001 B2NM (R5): 1 fila por grupo; idPrograma/nombrePrograma = primer programa del ambito, nombrePrograma lista todos.
@@ -87,7 +87,7 @@ BEGIN
                      ORDER BY x.nombrePrograma, x.id) p
         WHERE g.idPeriodoAcademico = @idPeriodo
           AND (@soloHabilitados = 0 OR g.grupoEstaHablitado = 1)
-        ORDER BY IIF(g.capacidadMaximaPermitida IS NULL OR g.capacidadMaximaPermitida = 0, 1, 0) ASC,
+        ORDER BY CASE WHEN g.capacidadMaximaPermitida IS NULL OR g.capacidadMaximaPermitida = 0 THEN 1 ELSE 0 END ASC,
                  100.0 * g.estudiantesActivos / NULLIF(g.capacidadMaximaPermitida, 0) DESC,
                  g.codigo ASC, g.id ASC
         OFFSET @offset ROWS FETCH NEXT @tamanoPagina ROWS ONLY;

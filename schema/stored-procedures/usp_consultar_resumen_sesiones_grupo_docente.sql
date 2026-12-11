@@ -79,15 +79,15 @@ BEGIN
                  WHEN s.fechaHoraInicio <= @ahora THEN N'EN_CURSO'
                  ELSE N'PROGRAMADA' END,
             s.estadoSolicitud, s.pendienteAprobacion,
-            IIF(c.presentes IS NULL, 0, c.presentes), IIF(c.parciales IS NULL, 0, c.parciales),
+            CASE WHEN c.presentes IS NULL THEN 0 ELSE c.presentes END, CASE WHEN c.parciales IS NULL THEN 0 ELSE c.parciales END,
             CASE WHEN c.justificadas IS NULL THEN 0 ELSE c.justificadas END, CASE WHEN c.ausentes IS NULL THEN 0 ELSE c.ausentes END,
             CASE WHEN s.idDiaFestivo IS NULL THEN CAST(0 AS BIT) ELSE CAST(1 AS BIT) END
         FROM dbo.uv_sesion_estado s
         OUTER APPLY (
-            SELECT presentes    = SUM(IIF(h.codigoEstadoSesionEstudiante = N'PRESENTE', 1, 0)),
-                   parciales    = SUM(IIF(h.codigoEstadoSesionEstudiante = N'PARCIAL', 1, 0)),
-                   justificadas = SUM(IIF(h.codigoEstadoSesionEstudiante = N'JUSTIFICADA', 1, 0)),
-                   ausentes     = SUM(IIF(h.codigoEstadoSesionEstudiante = N'AUSENTE', 1, 0))
+            SELECT presentes    = SUM(CASE WHEN h.codigoEstadoSesionEstudiante = N'PRESENTE' THEN 1 ELSE 0 END),
+                   parciales    = SUM(CASE WHEN h.codigoEstadoSesionEstudiante = N'PARCIAL' THEN 1 ELSE 0 END),
+                   justificadas = SUM(CASE WHEN h.codigoEstadoSesionEstudiante = N'JUSTIFICADA' THEN 1 ELSE 0 END),
+                   ausentes     = SUM(CASE WHEN h.codigoEstadoSesionEstudiante = N'AUSENTE' THEN 1 ELSE 0 END)
             FROM dbo.uv_asistencia_sesion_horas h
             INNER JOIN dbo.uv_estudiante_grupo eg ON eg.id = h.idEstudianteGrupo AND eg.codigoEstadoEstudiante = @codigoInscrita
             WHERE h.idGrupo = @idGrupoDefecto AND h.idSesion = s.idSesion
@@ -112,28 +112,26 @@ BEGIN
             justificadas        = s.justificadas,
             ausentes            = s.ausentes,
             sinRegistro         = CASE WHEN s.estadoSesion = N'CANCELADA' THEN 0
-                                       ELSE IIF(ga.estudiantesActivos - s.presentes - s.parciales - s.justificadas - s.ausentes < 0, 0,
-                                                ga.estudiantesActivos - s.presentes - s.parciales - s.justificadas - s.ausentes) END,
+                                       ELSE CASE WHEN ga.estudiantesActivos - s.presentes - s.parciales - s.justificadas - s.ausentes < 0 THEN 0 ELSE ga.estudiantesActivos - s.presentes - s.parciales - s.justificadas - s.ausentes END END,
             sesionesProgramadas = (SELECT COUNT(1) FROM @sesiones x WHERE (x.pendienteAprobacion IS NULL OR x.pendienteAprobacion = 0) AND x.canceladaPorFestivo = 0),
-            sesionesEjecutadas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EJECUTADA' AND ISNULL(x.pendienteAprobacion, 0) = 0),
-            sesionesCanceladas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'CANCELADA' AND ISNULL(x.pendienteAprobacion, 0) = 0),
-            sesionesEnCurso     = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EN_CURSO' AND ISNULL(x.pendienteAprobacion, 0) = 0),
-            idSesionEnCurso     = (SELECT TOP 1 x.idSesion FROM @sesiones x WHERE x.estadoSesion = N'EN_CURSO' AND ISNULL(x.pendienteAprobacion, 0) = 0
+            sesionesEjecutadas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EJECUTADA' AND CASE WHEN x.pendienteAprobacion IS NULL THEN 0 ELSE x.pendienteAprobacion END = 0),
+            sesionesCanceladas  = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'CANCELADA' AND CASE WHEN x.pendienteAprobacion IS NULL THEN 0 ELSE x.pendienteAprobacion END = 0),
+            sesionesEnCurso     = (SELECT COUNT(1) FROM @sesiones x WHERE x.estadoSesion = N'EN_CURSO' AND CASE WHEN x.pendienteAprobacion IS NULL THEN 0 ELSE x.pendienteAprobacion END = 0),
+            idSesionEnCurso     = (SELECT TOP 1 x.idSesion FROM @sesiones x WHERE x.estadoSesion = N'EN_CURSO' AND CASE WHEN x.pendienteAprobacion IS NULL THEN 0 ELSE x.pendienteAprobacion END = 0
                                    ORDER BY x.fechaHoraInicio ASC, x.numero ASC),
             idSesionProxima     = (SELECT TOP 1 x.idSesion FROM @sesiones x
                                    WHERE x.estadoSesion = N'PROGRAMADA' AND x.procedenciaTemporal IS NOT NULL AND x.fechaHoraInicio > @ahora
-                                     AND ISNULL(x.pendienteAprobacion, 0) = 0
+                                     AND CASE WHEN x.pendienteAprobacion IS NULL THEN 0 ELSE x.pendienteAprobacion END = 0
                                    ORDER BY x.fechaHoraInicio ASC, x.numero ASC),
             estudiantesActivos  = ga.estudiantesActivos,
-            estudiantesEnRiesgo = IIF(ga.estudiantesEnRiesgo IS NULL, 0, ga.estudiantesEnRiesgo),
+            estudiantesEnRiesgo = CASE WHEN ga.estudiantesEnRiesgo IS NULL THEN 0 ELSE ga.estudiantesEnRiesgo END,
             promedioAsistencia  = ga.promedioAsistencia,
             umbralAdvertencia   = ga.umbralAdvertencia,
             umbralPerdida       = ga.umbralPerdida
         FROM (
             SELECT estudiantesActivos  = COUNT(r.idEstudianteGrupo),
-                   estudiantesEnRiesgo = SUM(IIF(r.codigoPermanencia IN (N'RIESGO', N'PERDIDA'), 1, 0)),
-                   promedioAsistencia  = CAST(IIF(SUM(r.horasDictadas) IS NULL OR SUM(r.horasDictadas) = 0, NULL,
-                                                  AVG(r.porcentajeAsistenciaHoras)) AS DECIMAL(5,2)),
+                   estudiantesEnRiesgo = SUM(CASE WHEN r.codigoPermanencia IN (N'RIESGO', N'PERDIDA') THEN 1 ELSE 0 END),
+                   promedioAsistencia  = CAST(CASE WHEN SUM(r.horasDictadas) IS NULL OR SUM(r.horasDictadas) = 0 THEN NULL ELSE AVG(r.porcentajeAsistenciaHoras) END AS DECIMAL(5,2)),
                    umbralAdvertencia   = MAX(r.umbralAdvertencia),
                    umbralPerdida       = MAX(r.umbralPerdida)
             FROM dbo.uv_resumen_asistencia_estudiante_grupo r

@@ -175,7 +175,7 @@ BEGIN
                 SET @parametroRechazo1 = CASE WHEN @codigoRechazo = 'PER_011' THEN CAST(@semanasDuracion AS NVARCHAR(10))
                                               WHEN @codigoRechazo = 'PER_008' THEN (SELECT TOP 1 pa.nombre FROM dbo.uv_periodo_academico_fechas pa WHERE pa.id = @idPeriodoDefecto)
                                          END;
-                SET @parametroRechazo2 = IIF(@codigoRechazo = 'PER_011', CONVERT(NVARCHAR(10), @fechaFinCalculada, 23), NULL);
+                SET @parametroRechazo2 = CASE WHEN @codigoRechazo = 'PER_011' THEN CONVERT(NVARCHAR(10), @fechaFinCalculada, 23) ELSE NULL END;
                 EXEC dbo.usp_obtener_mensaje_catalogo
                     @p_codigo = @codigoRechazo,
                     @p_param1 = @parametroRechazo1,
@@ -191,7 +191,7 @@ BEGIN
                 SET nombre = @nombreDef,
                     fechaInicio = CAST(@fechaInicio AS DATE),
                     fechaFin = CAST(@fechaFin AS DATE),
-                    codigo = YEAR(@fechaInicio) * 10 + IIF(MONTH(@fechaInicio) <= 6, 1, 2),
+                    codigo = YEAR(@fechaInicio) * 10 + CASE WHEN MONTH(@fechaInicio) <= 6 THEN 1 ELSE 2 END,
                     anio = YEAR(@fechaInicio)
                 WHERE id = @idPeriodoDefecto;
 

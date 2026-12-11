@@ -110,9 +110,9 @@ BEGIN
             rc.codigo,
             d.registradoPorEstudiante,
             d.fechaRegistroUtc,
-            CAST(IIF(d.idDetalle IS NULL OR rc.codigo = N'SJC', 1, 0) AS BIT),
-            CAST(IIF(d.idDetalle IS NOT NULL AND rc.codigo = N'SJC' AND d.registradoPorEstudiante = 0
-                     AND t.fechaCierreUtc IS NOT NULL AND d.fechaRegistroUtc = t.fechaCierreUtc, 1, 0) AS BIT)
+            CAST(CASE WHEN d.idDetalle IS NULL OR rc.codigo = N'SJC' THEN 1 ELSE 0 END AS BIT),
+            CAST(CASE WHEN d.idDetalle IS NOT NULL AND rc.codigo = N'SJC' AND d.registradoPorEstudiante = 0
+                     AND t.fechaCierreUtc IS NOT NULL AND d.fechaRegistroUtc = t.fechaCierreUtc THEN 1 ELSE 0 END AS BIT)
         FROM dbo.uv_toma_asistencia_registro t
         INNER JOIN dbo.uv_sesion_registro s ON s.id = t.idSesion
         INNER JOIN dbo.uv_estudiante_grupo eg ON eg.idGrupo = s.idGrupo AND eg.codigoEstadoEstudiante = @codigoActiva

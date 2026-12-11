@@ -65,9 +65,9 @@ BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     -- PASO 1: Longitudes del motivo: 10 y 500 por defecto, maximo 1000
-    SET @motivoMin = IIF(@motivoMin IS NULL, 10, @motivoMin);
-    SET @motivoMax = IIF(@motivoMax IS NULL, 500, @motivoMax);
-    SET @motivoMax = IIF(@motivoMax > 1000, 1000, @motivoMax);
+    SET @motivoMin = CASE WHEN @motivoMin IS NULL THEN 10 ELSE @motivoMin END;
+    SET @motivoMax = CASE WHEN @motivoMax IS NULL THEN 500 ELSE @motivoMax END;
+    SET @motivoMax = CASE WHEN @motivoMax > 1000 THEN 1000 ELSE @motivoMax END;
     BEGIN TRY
         -- PASO 2: Validar correlacion
         EXEC dbo.usp_validar_id_correlacion_esta_presente_interno
@@ -217,7 +217,7 @@ BEGIN
                             UPDATE dbo.RevisionCancelacion
                             SET estado = @idEstadoDestino, codigoDecisionResolucion = @decision, motivoResolucion = @motivoLimpio, usuarioResolucion = @idUsuarioEjecutorDefecto,
                                 codigoPerfilResolucion = @perfilEjecutor, programaResolucion = @idPrograma, porcentajeResolucion = @porcentaje, fechaResolucionUtc = @ahora,
-                                estadoMatriculaAnterior = IIF(@cambioMatricula = 1, @estadoMatriculaActualId, estadoMatriculaAnterior),
+                                estadoMatriculaAnterior = CASE WHEN @cambioMatricula = 1 THEN @estadoMatriculaActualId ELSE estadoMatriculaAnterior END,
                                 fechaActualizacionUtc = @ahora
                             WHERE id = @idRevisionDefecto;
 
@@ -235,7 +235,7 @@ BEGIN
             -- PASO 12: Confirmar o liberar la transaccion
             IF @err IS NULL AND @estadoResultado = 1
             BEGIN
-                SELECT @codigoEstadoAnteriorOut = @codigoEstadoActual, @codigoEstadoNuevoOut = IIF(@sinCambios = 1, @codigoEstadoActual, @codigoEstadoDestino);
+                SELECT @codigoEstadoAnteriorOut = @codigoEstadoActual, @codigoEstadoNuevoOut = CASE WHEN @sinCambios = 1 THEN @codigoEstadoActual ELSE @codigoEstadoDestino END;
                 IF @transaccionPropia = 1
                 BEGIN
                     IF XACT_STATE() = 1
@@ -311,18 +311,18 @@ BEGIN
         mensajeUsuarioResultado   = @mensajeUsuarioResultado,
         mensajeTecnicoResultado   = @mensajeTecnicoResultado,
         estadoResultado           = @estadoResultado,
-        idRevision                = IIF(@estadoResultado = 1, @idRevisionDefecto, NULL),
-        codigoEstadoAnterior      = IIF(@estadoResultado = 1, @codigoEstadoAnteriorOut, NULL),
-        codigoEstadoNuevo         = IIF(@estadoResultado = 1, @codigoEstadoNuevoOut, NULL),
-        codigoDecision            = IIF(@estadoResultado = 1, @decision, NULL),
-        sinCambios                = IIF(@estadoResultado = 1, @sinCambios, NULL),
-        cambioMatricula           = IIF(@estadoResultado = 1, @cambioMatricula, NULL),
-        idGrupo                   = IIF(@estadoResultado = 1, @idGrupo, NULL),
-        idEstudianteGrupo         = IIF(@estadoResultado = 1, @idEstudianteGrupo, NULL),
-        idEstudiante              = IIF(@estadoResultado = 1, @idEstudiante, NULL),
-        idPrograma                = IIF(@estadoResultado = 1, @idPrograma, NULL),
-        codigoPerfilResolucion    = IIF(@estadoResultado = 1, @perfilEjecutor, NULL),
-        porcentajeActual          = IIF(@estadoResultado = 1, @porcentaje, NULL),
-        tipoPlantillaNotificacion = IIF(@estadoResultado = 1 AND @sinCambios = 0, @plantilla, NULL);
+        idRevision                = CASE WHEN @estadoResultado = 1 THEN @idRevisionDefecto ELSE NULL END,
+        codigoEstadoAnterior      = CASE WHEN @estadoResultado = 1 THEN @codigoEstadoAnteriorOut ELSE NULL END,
+        codigoEstadoNuevo         = CASE WHEN @estadoResultado = 1 THEN @codigoEstadoNuevoOut ELSE NULL END,
+        codigoDecision            = CASE WHEN @estadoResultado = 1 THEN @decision ELSE NULL END,
+        sinCambios                = CASE WHEN @estadoResultado = 1 THEN @sinCambios ELSE NULL END,
+        cambioMatricula           = CASE WHEN @estadoResultado = 1 THEN @cambioMatricula ELSE NULL END,
+        idGrupo                   = CASE WHEN @estadoResultado = 1 THEN @idGrupo ELSE NULL END,
+        idEstudianteGrupo         = CASE WHEN @estadoResultado = 1 THEN @idEstudianteGrupo ELSE NULL END,
+        idEstudiante              = CASE WHEN @estadoResultado = 1 THEN @idEstudiante ELSE NULL END,
+        idPrograma                = CASE WHEN @estadoResultado = 1 THEN @idPrograma ELSE NULL END,
+        codigoPerfilResolucion    = CASE WHEN @estadoResultado = 1 THEN @perfilEjecutor ELSE NULL END,
+        porcentajeActual          = CASE WHEN @estadoResultado = 1 THEN @porcentaje ELSE NULL END,
+        tipoPlantillaNotificacion = CASE WHEN @estadoResultado = 1 AND @sinCambios = 0 THEN @plantilla ELSE NULL END;
 END;
 GO
