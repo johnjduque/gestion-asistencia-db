@@ -7,7 +7,7 @@ erDiagram
     Usuario {
         UUID id PK
         UUID tipoIdIdentificacion FK
-        INT numeroIdentificacion
+        NVARCHAR numeroIdentificacion
         NVARCHAR primerApellido
         NVARCHAR segundoApellido
         NVARCHAR primerNombre

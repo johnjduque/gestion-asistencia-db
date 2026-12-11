@@ -14,7 +14,7 @@ classDiagram
         +UUID id
         +Institucion institucion
         +TipoIdentificacion tipoIdentificacion
-        +int numeroIdentificacion
+        +String numeroIdentificacion
         +String primerApellido
         +String segundoApellido
         +String primerNombre
@@ -43,7 +43,7 @@ classDiagram
         +UUID id
         +Institucion institucion
         +TipoIdentificacion tipoIdentificacion
-        +int numeroIdentificacion
+        +String numeroIdentificacion
         +String primerApellido
         +String segundoApellido
         +String primerNombre

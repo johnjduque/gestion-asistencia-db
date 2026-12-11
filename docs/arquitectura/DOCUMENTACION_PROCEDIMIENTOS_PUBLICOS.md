@@ -51,7 +51,7 @@ Esta documentación especifica la arquitectura, reglas de negocio, contrato de f
 - **Caso de Uso de Negocio**: Orquestador principal de auto-registro e inscripción. Permite el registro completo de un estudiante en un grupo académico cuando el usuario no existe previamente en el sistema (o actualiza datos si ya existe), asegurando la creación del usuario, la asignación del perfil estudiante, la inscripción en el grupo y la vinculación al programa académico correspondiente.
 - **Parámetros de Entrada**:
   - `@idTipoIdIdentificacion UNIQUEIDENTIFIER`: ID del tipo de documento.
-  - `@numeroIdentificacion INT`: Número de identificación.
+  - `@numeroIdentificacion NVARCHAR(20)`: Número de identificación (texto, TD-006: 4 a 20 caracteres A-Z y 0-9, sin espacios; se guarda en mayúsculas).
   - `@primerApellido NVARCHAR(255)` / `@segundoApellido NVARCHAR(255)`
   - `@primerNombre NVARCHAR(255)` / `@segundoNombre NVARCHAR(255)`
   - `@correo NVARCHAR(255)`: Correo electrónico del usuario.
@@ -81,7 +81,7 @@ Esta documentación especifica la arquitectura, reglas de negocio, contrato de f
 - **Caso de Uso de Negocio**: Orquestador principal de gestión de docentes. Administra el registro de un docente y su asignación a un grupo académico. Verifica la existencia previa del usuario (actualizando biografía si existe o creándolo vía sincronización si no), habilita el perfil docente e inscribe al docente en el grupo deseado.
 - **Parámetros de Entrada**:
   - `@idTipoIdIdentificacion UNIQUEIDENTIFIER`
-  - `@numeroIdentificacion INT`
+  - `@numeroIdentificacion NVARCHAR(20)`
   - `@primerApellido NVARCHAR(255)` / `@segundoApellido NVARCHAR(255)`
   - `@primerNombre NVARCHAR(255)` / `@segundoNombre NVARCHAR(255)`
   - `@correo NVARCHAR(255)`

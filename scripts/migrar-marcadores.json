@@ -958,6 +958,19 @@
       { "objeto": "dbo.usp_validar_sesion_ventana_registro_interno", "contiene": "DECLARE @toleranciaAplicada  INT = CASE WHEN @toleranciaMinutos IS NULL OR @toleranciaMinu" },
       { "objeto": "dbo.usp_validar_valor_parametro_externo_interno", "contiene": "SET @param1 = CASE WHEN @valorMinimo IS NULL THEN N'-' ELSE CASE WHEN @valorMinimo = FLOOR" },
       { "objeto": "dbo.usp_vincular_docente_programa", "contiene": "DECLARE @modoDocente BIT = CASE WHEN @idDocente IS NULL THEN 0 ELSE 1 END;" }
+    ],
+    "140_td006_identificacion_texto": [
+      { "objeto": "dbo.ufn_normalizar_numero_identificacion" },
+      { "objeto": "dbo.ufn_validar_numero_identificacion" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'VALIDACION' AND clave = 'NUMERO_IDENTIFICACION_MAX_DIGITOS' AND valor = '20'" }
+    ],
+    "141_td006_identificacion_texto_escrituras": [
+      { "objeto": "dbo.usp_sincronizar_usuario_interno", "contiene": "ufn_normalizar_numero_identificacion(@numeroIdentificacion), 'GENERAL', 'CADENA_VACIA')" },
+      { "objeto": "dbo.usp_corregir_documento_usuario_interno", "contiene": "dbo.ufn_validar_numero_identificacion(@numeroDestino) = 0" }
+    ],
+    "142_td006_identificacion_texto_consultas": [
+      { "objeto": "dbo.usp_buscar_estudiante_por_documento_grupo", "contiene": "dbo.ufn_validar_numero_identificacion(@numeroIdentificacion) = 0" },
+      { "objeto": "dbo.usp_consultar_docentes_programa", "contiene": "d.numeroIdentificacion LIKE @patron" }
     ]
   }
 }
