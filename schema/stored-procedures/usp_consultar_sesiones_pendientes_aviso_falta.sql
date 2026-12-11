@@ -15,7 +15,7 @@ GO
 -- horas (evita correos masivos al desplegar o recargar datos) y no tiene fila en AvisoFaltaSesion.
 -- Lote: @tamanoLote o, si es NULL, AVISO_FALTA_SESION/LOTE. Con AVISO_FALTA_SESION/HABILITADO = false devuelve 0 filas.
 -- ============================================================================
--- SKILLS-BD lote 8 (2026-11-26): PASO n, IF con BEGIN/END, sin ISNULL (IIF/IF equivalentes), avisos por uv_aviso_falta_sesion (antes, la tabla) y TRY/CATCH de lectura que relanza. Mismo resultado.
+-- SKILLS-BD lote 8 (2026-11-26): PASO n, IF con BEGIN/END, sin ISNULL, con CASE e IF equivalentes, avisos por uv_aviso_falta_sesion (antes, la tabla) y TRY/CATCH de lectura que relanza. Mismo resultado.
 -- SP_SISTEMA (excepcion E1, docs/arquitectura/excepciones-skills-bd.md): job del servidor sin @idUsuarioEjecutor; exige @idCorrelacion.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_sesiones_pendientes_aviso_falta]
 (
@@ -25,7 +25,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_sesiones_pendientes_aviso_falta]
 AS
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @habilitado NVARCHAR(20) = LOWER(TRIM(CAST(dbo.ufn_obtener_parametro('AVISO_FALTA_SESION', 'HABILITADO') AS NVARCHAR(20))));
-    DECLARE @lote INT = IIF(@tamanoLote IS NULL, dbo.ufn_obtener_parametro_int(NULL, 'AVISO_FALTA_SESION', 'LOTE'), @tamanoLote);
+    DECLARE @lote INT = CASE WHEN @tamanoLote IS NULL THEN dbo.ufn_obtener_parametro_int(NULL, 'AVISO_FALTA_SESION', 'LOTE') ELSE @tamanoLote END;
     DECLARE @horasAtraso INT = dbo.ufn_obtener_parametro_int(NULL, 'AVISO_FALTA_SESION', 'HORAS_MAXIMAS_ATRASO');
     DECLARE @margenMinutos INT = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'AVISO_CIERRE_MINUTOS') -- E2E P3 decision 3A: parametro propio (antes MARGEN_RETARDO_MINUTOS, que es del margen de registro);
     DECLARE @ahora DATETIME2(7) = SYSUTCDATETIME();
@@ -57,7 +57,7 @@ BEGIN
           AND se.tieneTomaAbierta = 0
           -- Prefiltro por la fecha de fin (sargable): ventanaCierreUtc = fin + margen, asi que fin <= ahora y fin >= ahora - atraso - margen
           AND se.fechaHoraFin <= @ahora
-          AND se.fechaHoraFin >= DATEADD(MINUTE, -(@horasAtraso * 60 + IIF(@margenMinutos < 0, 0, @margenMinutos)), @ahora)
+          AND se.fechaHoraFin >= DATEADD(MINUTE, -(@horasAtraso * 60 + CASE WHEN @margenMinutos < 0 THEN 0 ELSE @margenMinutos END), @ahora)
           -- E2E P3 decision 3A: la espera del aviso es AVISO_CIERRE_MINUTOS tras el fin (no la ventana de registro MARGEN_RETARDO_MINUTOS)
           AND DATEADD(MINUTE, CASE WHEN @margenMinutos < 0 THEN 0 ELSE @margenMinutos END, se.fechaHoraFin) <= @ahora
           AND DATEADD(MINUTE, CASE WHEN @margenMinutos < 0 THEN 0 ELSE @margenMinutos END, se.fechaHoraFin) >= DATEADD(HOUR, -@horasAtraso, @ahora)

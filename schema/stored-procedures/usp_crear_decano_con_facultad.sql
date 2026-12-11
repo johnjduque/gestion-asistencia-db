@@ -273,8 +273,8 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idDecano                = IIF(@estadoResultado = 1, @idDecanoDefecto, NULL),
-        idFacultad              = IIF(@estadoResultado = 1, @idFacultadNueva, NULL),
-        nombreFacultad          = IIF(@estadoResultado = 1, @nombreFacultadDef, NULL);
+        idDecano                = CASE WHEN @estadoResultado = 1 THEN @idDecanoDefecto ELSE NULL END,
+        idFacultad              = CASE WHEN @estadoResultado = 1 THEN @idFacultadNueva ELSE NULL END,
+        nombreFacultad          = CASE WHEN @estadoResultado = 1 THEN @nombreFacultadDef ELSE NULL END;
 END;
 GO

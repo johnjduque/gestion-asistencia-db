@@ -108,7 +108,7 @@ BEGIN
             horasDictadasActual = rs.horasDictadas,
             umbralPerdida = rs.umbralPerdida,
             esResolutorActual = CAST(0 AS BIT),
-            accionesPermitidas = CAST(CASE WHEN rv.codigoEstadoMatricula = @codigoInscrita THEN ISNULL(acc.acciones, N'') ELSE N'' END AS NVARCHAR(200)), -- ISNULL sobre agregacion (permitido): STRING_AGG
+            accionesPermitidas = CAST(CASE WHEN rv.codigoEstadoMatricula = @codigoInscrita THEN CASE WHEN acc.acciones IS NULL THEN N'' ELSE acc.acciones END ELSE N'' END AS NVARCHAR(200)), -- CASE sobre agregacion (decision 10B): STRING_AGG
             totalRegistros = COUNT(1) OVER(),
             -- CIERRE-W3I: nivel de permanencia vigente (REGULAR/RIESGO/PERDIDA) con la unica regla y los umbrales del catalogo
             codigoPermanenciaActual = rs.codigoPermanencia

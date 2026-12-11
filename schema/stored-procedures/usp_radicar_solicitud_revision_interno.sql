@@ -383,7 +383,7 @@ BEGIN
             SELECT TOP 1 @idCategoria = c.id, @nombreCategoria = c.nombre, @requiereSoporte = c.requiereSoporte
             FROM dbo.uv_categoria_justificacion c
             WHERE c.codigo = @categoriaDefecto OR c.nombre = @categoriaDefecto
-            ORDER BY IIF(c.codigo = @categoriaDefecto, 0, 1), c.id;
+            ORDER BY CASE WHEN c.codigo = @categoriaDefecto THEN 0 ELSE 1 END, c.id;
             IF @idCategoria IS NULL
             BEGIN
                 EXEC dbo.usp_obtener_mensaje_catalogo

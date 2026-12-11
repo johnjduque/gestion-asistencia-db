@@ -101,7 +101,7 @@ BEGIN
            AND (@idFacultad IS NOT NULL OR (@nombreFacultadDef IS NOT NULL AND @nombreFacultadDef <> ''))
            AND (@idFacultadDefecto IS NULL OR NOT EXISTS (SELECT 1 FROM [dbo].[uv_facultad] WHERE id = @idFacultadDefecto))
         BEGIN
-            SET @facultadIndicada = IIF(@idFacultad IS NULL, @nombreFacultadDef, CONVERT(NVARCHAR(36), @idFacultad));
+            SET @facultadIndicada = CASE WHEN @idFacultad IS NULL THEN @nombreFacultadDef ELSE CONVERT(NVARCHAR(36), @idFacultad) END;
             EXEC dbo.usp_obtener_mensaje_catalogo
                 @p_codigo = 'FAC_001',
                 @p_param1 = @facultadIndicada,

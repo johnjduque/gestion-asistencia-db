@@ -20,7 +20,7 @@ GO
 -- calculo el porcentaje (horasPeriodo), no las horas dictadas hasta hoy. Misma tupla y mismas columnas.
 -- Codigos: GEN_002, ALR_001 (deshabilitado, sin escrituras), ALR_002 (umbral invalido), ALR_003 (exito), ALR_006.
 -- ============================================================================
--- SKILLS-BD lote 10 (2026-11-26): PASO n, IF con BEGIN/END, sin ISNULL (condicion e IF equivalentes) y lecturas sin bloqueo por
+-- SKILLS-BD lote 10 (2026-11-26): PASO n, IF con BEGIN/END, sin ISNULL, con condicion e IF equivalentes y lecturas sin bloqueo por
 -- vistas uv_* (catalogos, grupo, matricula e identidad de las novedades). Los UPDLOCK/HOLDLOCK y las escrituras siguen en las tablas.
 -- Mismo resultado y mismo JSON de novedades.
 -- SP_SISTEMA (excepcion E1, docs/arquitectura/excepciones-skills-bd.md): job del servidor sin @idUsuarioEjecutor; exige @idCorrelacion.
@@ -226,7 +226,7 @@ BEGIN
             INSERT INTO dbo.AuditoriaEvento (id, occurredAt, actorId, actorType, action, resourceType, resourceId, result, correlationId, httpMethod, path, httpStatus, metadata)
             SELECT NEWID(), SYSDATETIMEOFFSET(), N'SISTEMA', 'SYSTEM', 'ALERTA_INASISTENCIA_ACTUALIZADA', 'AlertaInasistencia', CONVERT(NVARCHAR(36), e.idAlertaExistente), 'SUCCESS',
                    @idCorrelacionDefecto, 'JOB', N'/jobs/alertas-inasistencia', 200,
-                   (SELECT idEstudianteGrupo = e.idEstudianteGrupo, tipo = t.codigo, estadoNuevo = IIF(e.accion = 'SUPERAR', N'SUPERADA', N'VIGENTE'), porcentajeInasistencia = e.porcentaje, umbral = e.umbral FOR JSON PATH, WITHOUT_ARRAY_WRAPPER)
+                   (SELECT idEstudianteGrupo = e.idEstudianteGrupo, tipo = t.codigo, estadoNuevo = CASE WHEN e.accion = 'SUPERAR' THEN N'SUPERADA' ELSE N'VIGENTE' END, porcentajeInasistencia = e.porcentaje, umbral = e.umbral FOR JSON PATH, WITHOUT_ARRAY_WRAPPER)
             FROM #culmc_eval e INNER JOIN dbo.uv_tipo_alerta_inasistencia t ON t.id = e.idTipo
             WHERE e.accion IN ('SUPERAR', 'REACTIVAR');
             INSERT INTO dbo.AuditoriaEvento (id, occurredAt, actorId, actorType, action, resourceType, resourceId, result, correlationId, httpMethod, path, httpStatus, metadata)
@@ -238,7 +238,7 @@ BEGIN
             -- Novedades (una por alerta creada); principal = la de mayor nivel creada para la matricula
             SET @novedadesJSON = (
                 SELECT  idAlerta = e.idAlertaNueva, codigoTipo = t.codigo, nivel = t.nivel,
-                        esPrincipal = CAST(IIF(e.nivel = MAX(e.nivel) OVER (PARTITION BY e.idEstudianteGrupo), 1, 0) AS BIT),
+                        esPrincipal = CAST(CASE WHEN e.nivel = MAX(e.nivel) OVER (PARTITION BY e.idEstudianteGrupo) THEN 1 ELSE 0 END AS BIT),
                         porcentajeInasistencia = e.porcentaje, umbral = e.umbral,
                         umbralPerdida = (SELECT TOP 1 dbo.ufn_umbral_alerta_inasistencia(tp.id) FROM dbo.uv_tipo_alerta_inasistencia tp WHERE tp.creaRevisionCancelacion = 1),
                         horasFalta = e.horasFalta, horasDictadas = e.horasDictadas,

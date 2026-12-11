@@ -15,7 +15,7 @@ GO
 -- Paginacion: @numeroPagina >= 1 y @tamanoPagina entre 1 y PAGINACION/TAMANO_MAXIMO (PAG_001); anio fuera de
 -- FESTIVOS/ANIO_MINIMO..ANIO_MAXIMO: FES_001.
 -- ============================================================================
--- SKILLS-BD lote 9 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END y TRY/CATCH de lectura que relanza (los rechazos siguen saliendo como THROW 51000); sin ISNULL (un IIF equivalente). Mismo resultado.
+-- SKILLS-BD lote 9 (2026-11-26): DECLARE en la cabecera, PASO n, IF con BEGIN/END y TRY/CATCH de lectura que relanza (los rechazos siguen saliendo como THROW 51000); sin ISNULL, con un CASE equivalente. Mismo resultado.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_dias_festivos]
 (
     @idUsuarioEjecutor UNIQUEIDENTIFIER,
@@ -31,7 +31,7 @@ AS
     DECLARE @tamanoMaximo         INT = dbo.ufn_obtener_parametro_int(NULL, 'PAGINACION', 'TAMANO_MAXIMO');
     DECLARE @anioMinimo           INT = dbo.ufn_obtener_parametro_int(NULL, 'FESTIVOS', 'ANIO_MINIMO');
     DECLARE @anioMaximo           INT = dbo.ufn_obtener_parametro_int(NULL, 'FESTIVOS', 'ANIO_MAXIMO');
-    DECLARE @incluir              BIT = IIF(@incluirInactivos IS NULL, 0, @incluirInactivos);
+    DECLARE @incluir              BIT = CASE WHEN @incluirInactivos IS NULL THEN 0 ELSE @incluirInactivos END;
     DECLARE @mensajeUsuarioResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @mensajeTecnicoResultado NVARCHAR(4000) = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     DECLARE @estadoResultado BIT = 1;
@@ -75,7 +75,7 @@ BEGIN
         -- PASO 4: Anio dentro del rango parametrizado (FES_001)
         IF @estadoResultado = 1 AND (@anio IS NULL OR @anioMinimo IS NULL OR @anioMaximo IS NULL OR @anio < @anioMinimo OR @anio > @anioMaximo)
         BEGIN
-            SET @p1 = IIF(@anio IS NULL, N'NULL', CONVERT(NVARCHAR(20), @anio));
+            SET @p1 = CASE WHEN @anio IS NULL THEN N'NULL' ELSE CONVERT(NVARCHAR(20), @anio) END;
             EXEC dbo.usp_obtener_mensaje_catalogo
                 @p_codigo = 'FES_001', @p_param1 = @p1,
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,

@@ -1660,8 +1660,8 @@ $criticalIds = @(
     'P3F5_MIG71_UP_DOWN_UP',
     # H-62 (test/test_h62_auditoria_filtro_accion.sql): filtro de accion de la auditoria por fragmento
     'H62_01_ACCION_CONTIENE_SIN_MAYUSCULAS_NI_TILDES', 'H62_02_COMODINES_LITERALES', 'H62_03_EXACTO_Y_COMBINADO', 'H62_TRANCOUNT_ZERO',
-    # Decision 10B parte 1 (test/test_10b_sin_isnull.sql): sin ISNULL, COALESCE ni IIF en los objetos reescritos
-    'D10B_P1_OBJETOS_EXISTEN', 'D10B_P1_SIN_ISNULL_COALESCE_IIF', 'D10B_P1_TRANCOUNT_ZERO',
+    # Decision 10B (test/test_10b_sin_isnull.sql): sin ISNULL, COALESCE ni IIF en todo el esquema
+    'D10B_TODO_OBJETOS_REVISADOS', 'D10B_TODO_SIN_ISNULL_COALESCE_IIF', 'D10B_TODO_TRANCOUNT_ZERO',
     # AUD-BD M-9: ids que las pruebas ya emitian y el resumen no exigia (todos pasan en una corrida completa del gate; scripts/check-test-summary-parity.ps1)
     'ATTENDANCE_SINGLE_INVALID', 'ATTENDANCE_SINGLE_SUCCESS', 'CANDIDATOS_AMBITO', 'CANDIDATOS_TOPE_PARAMETRO', 'COMP_ELE_01_FILA_ELE',
     'COMP_ELE_02_RESOLVER_ELE', 'COORDINATOR_CREATE_SETS_FACULTY', 'COORDINATOR_SCHEMA_COLUMNS', 'COORDINATOR_STATE_ACTIVE_PROGRAM_BLOCK',

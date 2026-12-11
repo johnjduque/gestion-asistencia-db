@@ -154,6 +154,13 @@ GO
 GO
 :r $(MIGDIR)/142_td006_identificacion_texto_consultas_up.sql
 GO
+-- Decision 10B parte 2: schema/ tambien incluye la 143 y la 144 (sin ISNULL, COALESCE ni IIF); se aplican encima de la 135.
+:r $(MIGDIR)/143_sin_isnull_vistas_parte2_up.sql
+GO
+:r $(MIGDIR)/144_sin_isnull_procedimientos_parte2_up.sql
+GO
+:r $(MIGDIR)/145_td006_identificacion_texto_directorio_decano_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -169,6 +176,14 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
                            AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')))
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
+GO
+-- TD-006 (145): primero la 145.
+:r $(MIGDIR)/145_td006_identificacion_texto_directorio_decano_down.sql
+GO
+-- Decision 10B parte 2: primero la 144 y la 143.
+:r $(MIGDIR)/144_sin_isnull_procedimientos_parte2_down.sql
+GO
+:r $(MIGDIR)/143_sin_isnull_vistas_parte2_down.sql
 GO
 -- TD-006: primero la 142, la 141 y la 140.
 :r $(MIGDIR)/142_td006_identificacion_texto_consultas_down.sql
@@ -402,6 +417,13 @@ GO
 :r $(MIGDIR)/141_td006_identificacion_texto_escrituras_up.sql
 GO
 :r $(MIGDIR)/142_td006_identificacion_texto_consultas_up.sql
+GO
+-- Decision 10B parte 2: schema/ tambien incluye la 143 y la 144 (sin ISNULL, COALESCE ni IIF); se aplican encima de la 135.
+:r $(MIGDIR)/143_sin_isnull_vistas_parte2_up.sql
+GO
+:r $(MIGDIR)/144_sin_isnull_procedimientos_parte2_up.sql
+GO
+:r $(MIGDIR)/145_td006_identificacion_texto_directorio_decano_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
