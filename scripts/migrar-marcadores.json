@@ -978,6 +978,9 @@
     ],
     "134_a1_cierre_masivo_auditoria_rechazos": [
       { "objeto": "dbo.usp_ejecutar_cierre_masivo_periodo", "contiene": "PASO 6B (A1, migracion 134)" }
+    ],
+    "135_e2e_a2_estado_coordinador": [
+      { "objeto": "dbo.usp_consultar_coordinadores_facultad_paginado", "contiene": "E2E A2 F-15/F-17" }
     ]
   }
 }

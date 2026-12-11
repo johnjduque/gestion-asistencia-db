@@ -144,6 +144,9 @@ GO
 GO
 :r $(MIGDIR)/134_a1_cierre_masivo_auditoria_rechazos_up.sql
 GO
+-- E2E A2: schema/ tambien incluye la 135 (estado del coordinador en el listado del decano); se aplica encima de la 129.
+:r $(MIGDIR)/135_e2e_a2_estado_coordinador_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -159,6 +162,9 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
                            AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')))
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
+GO
+-- E2E A2: primero la 135.
+:r $(MIGDIR)/135_e2e_a2_estado_coordinador_down.sql
 GO
 -- A1 Reglas: primero la 134 a la 130.
 :r $(MIGDIR)/134_a1_cierre_masivo_auditoria_rechazos_down.sql
@@ -372,6 +378,9 @@ GO
 :r $(MIGDIR)/133_a1_cupo_grupo_bd_up.sql
 GO
 :r $(MIGDIR)/134_a1_cierre_masivo_auditoria_rechazos_up.sql
+GO
+-- E2E A2: schema/ tambien incluye la 135 (estado del coordinador en el listado del decano); se aplica encima de la 129.
+:r $(MIGDIR)/135_e2e_a2_estado_coordinador_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
