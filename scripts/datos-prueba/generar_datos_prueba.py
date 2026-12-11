@@ -739,7 +739,11 @@ def main():
     # ── usuarios para Seguridad y directorio ──
     usuarios = []
     for p in unicos:
-        usuarios.append(dict(username=p["username"], email=p["correo"], firstName=" ".join(x for x in (p["n1"], p["n2"]) if x),
+        # F-6: la aplicacion crea y busca la cuenta de Keycloak con username = numero de identificacion (en minusculas); las cuentas
+        # nuevas del conjunto de datos lo siguen para que vincular un docente a otro programa no quede «pendiente de sincronizacion».
+        # Las canonicas (uco-*) conservan su usuario porque las usan Seguridad y las pruebas.
+        username_kc = p["username"] if p["username"].startswith("uco-") else str(p["numero"]).lower()
+        usuarios.append(dict(username=username_kc, email=p["correo"], firstName=" ".join(x for x in (p["n1"], p["n2"]) if x),
                              lastName=" ".join(x for x in (p["a1"], p["a2"]) if x), idUsuario=p["uid"].lower(),
                              roles=p["roles"], enabled=p["activo"]))
     json.dump(dict(version=1, usuarios=usuarios), open(os.path.join(HERE, "usuarios_datos_prueba.json"), "w", encoding="utf-8"),

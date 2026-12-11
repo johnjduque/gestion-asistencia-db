@@ -24,3 +24,4 @@ Los `.sql`, `usuarios_datos_prueba.json` y `USUARIOS.md` se generan con `python 
   sesión de *Gestión de la Calidad* y de *Mercadeo* queda sin toma a propósito (cumplimiento del docente).
 - Las acciones hechas aquí con los SP no generan correos (el backend los encola al actuar desde la aplicación).
 - 2026-1 terminó sin cierre masivo: sirve para probar el cierre (Alejandro Pineda supera el 20 % y quedaría en CI).
+- Usuario de Keycloak: las cuentas del conjunto (salvo las canonicas `uco-*`) usan como `username` el numero de identificacion, igual que las que crea la aplicacion. Asi, al vincular un docente a otro programa, la aplicacion encuentra su cuenta y no la deja «pendiente de sincronizacion» (F-6). Un laboratorio ya aprovisionado conserva los usuarios que tenia (Keycloak no renombra): para verlo corregido hay que recrear esas cuentas en Seguridad.
