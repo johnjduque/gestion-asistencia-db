@@ -989,7 +989,7 @@
     ],
     "141_td006_identificacion_texto_escrituras": [
       { "objeto": "dbo.usp_sincronizar_usuario_interno", "contiene": "ufn_normalizar_numero_identificacion(@numeroIdentificacion), 'GENERAL', 'CADENA_VACIA')" },
-      { "objeto": "dbo.usp_corregir_documento_usuario_interno", "contiene": "dbo.ufn_validar_numero_identificacion(@numeroDestino) = 0" }
+      { "objeto": "dbo.usp_corregir_documento_usuario_interno", "contiene": "ELSE dbo.ufn_normalizar_numero_identificacion(@numeroIdentificacion) END" }
     ],
     "142_td006_identificacion_texto_consultas": [
       { "objeto": "dbo.usp_buscar_estudiante_por_documento_grupo", "contiene": "dbo.ufn_validar_numero_identificacion(@numeroIdentificacion) = 0" },
