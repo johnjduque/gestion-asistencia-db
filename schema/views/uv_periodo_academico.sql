@@ -31,15 +31,15 @@ FROM		PeriodoAcademico pa
 INNER JOIN	uv_institucion i
 ON			pa.institucion = i.id
 CROSS APPLY (
+    SELECT zona = (SELECT TOP 1 valor
+                   FROM dbo.CatalogoParametro
+                   WHERE grupo = 'TIEMPO'
+                     AND clave = 'ZONA_HORARIA_SQLSERVER'
+                     AND estaActivo = 1)
+) z
+CROSS APPLY (
     SELECT fechaLocalInstitucional = CAST(
-        SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE COALESCE(
-            (SELECT TOP 1 valor
-             FROM dbo.CatalogoParametro
-             WHERE grupo = 'TIEMPO'
-               AND clave = 'ZONA_HORARIA_SQLSERVER'
-               AND estaActivo = 1),
-            'SA Pacific Standard Time'
-        ) AS DATE
+        SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE CASE WHEN z.zona IS NULL THEN 'SA Pacific Standard Time' ELSE z.zona END AS DATE
     )
 ) t
 CROSS APPLY (
