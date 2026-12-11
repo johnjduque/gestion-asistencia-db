@@ -24,7 +24,7 @@ GO
 CREATE OR ALTER PROCEDURE [dbo].[usp_crear_coordinador_interno]
 (
     @idCoordinador           UNIQUEIDENTIFIER OUTPUT,
-    @numeroIdentificacion    INT,
+    @numeroIdentificacion    NVARCHAR(20),
     @primerNombre            NVARCHAR(50),
     @segundoNombre           NVARCHAR(50),
     @primerApellido          NVARCHAR(50),

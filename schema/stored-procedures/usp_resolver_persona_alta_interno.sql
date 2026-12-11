@@ -21,7 +21,7 @@ GO
 CREATE OR ALTER PROCEDURE [dbo].[usp_resolver_persona_alta_interno]
 (
     @idTipoIdIdentificacion  UNIQUEIDENTIFIER OUTPUT,
-    @numeroIdentificacion    INT,
+    @numeroIdentificacion    NVARCHAR(20),
     @correo                  NVARCHAR(100),
     @codigoRol               VARCHAR(20),
     @validarCorreoInstitucional BIT,
@@ -40,6 +40,8 @@ AS
     DECLARE @codigoRechazoRol      VARCHAR(20);
 BEGIN
     SET NOCOUNT ON;
+    -- TD-006: el numero de identificacion es texto; se normaliza (recortar y mayusculas) antes de buscar o comparar
+    SET @numeroIdentificacion = dbo.ufn_normalizar_numero_identificacion(@numeroIdentificacion);
 
     SET @mensajeUsuarioResultado = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');
     SET @mensajeTecnicoResultado = dbo.ufn_obtener_parametro('GENERAL', 'CADENA_VACIA');

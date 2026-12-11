@@ -31,7 +31,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_matricular_por_token_interno]
     @pin                      NCHAR(6),
     @idUsuarioAutenticado     UNIQUEIDENTIFIER,
     @idTipoIdentificacion     UNIQUEIDENTIFIER,
-    @numeroIdentificacion     INT,
+    @numeroIdentificacion     NVARCHAR(20),
     @primerNombre             NVARCHAR(50),
     @segundoNombre            NVARCHAR(50),
     @primerApellido           NVARCHAR(50),
@@ -74,6 +74,8 @@ AS
     DECLARE @estadoTransaccionCatch  INT;
 BEGIN
     SET NOCOUNT ON;
+    -- TD-006: el numero de identificacion es texto; se normaliza (recortar y mayusculas) antes de buscar o comparar
+    SET @numeroIdentificacion = dbo.ufn_normalizar_numero_identificacion(@numeroIdentificacion);
     SET XACT_ABORT ON;   -- AUD-BD M-6: un error no capturado condena la transaccion; el CATCH ya maneja XACT_STATE() = -1 (THROW si no es propia)
 
     -- PASO 0: inicializacion de las salidas

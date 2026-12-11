@@ -8,7 +8,7 @@ GO
 CREATE OR ALTER PROCEDURE [dbo].[usp_validar_unicidad_usuario_interno]
 (
     @idTipoIdIdentificacion  UNIQUEIDENTIFIER,
-    @numeroIdentificacion    INT,
+    @numeroIdentificacion    NVARCHAR(20),
     @correo                  NVARCHAR(255),
     @idCorrelacion           UNIQUEIDENTIFIER,
     @mensajeUsuarioResultado NVARCHAR(4000) OUTPUT,
@@ -20,7 +20,7 @@ AS
     DECLARE @idCorrelacionDefecto          UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     DECLARE @idTipoIdIdentificacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idTipoIdIdentificacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
     
-    DECLARE @numeroIdentificacionDefecto   INT = dbo.ufn_obtener_parametro_int(@numeroIdentificacion, 'GENERAL', 'ENTERO_CERO');
+    DECLARE @numeroIdentificacionDefecto   NVARCHAR(20) = dbo.ufn_obtener_parametro_texto(dbo.ufn_normalizar_numero_identificacion(@numeroIdentificacion), 'GENERAL', 'CADENA_VACIA');
     DECLARE @correoDefecto                 NVARCHAR(255) = LOWER(TRIM(dbo.ufn_obtener_parametro_texto(@correo, 'GENERAL', 'CADENA_VACIA')));
 
     -- Inicialización de respuesta desde parámetros del catálogo

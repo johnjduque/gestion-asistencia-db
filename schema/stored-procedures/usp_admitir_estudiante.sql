@@ -27,7 +27,7 @@ GO
 CREATE OR ALTER PROCEDURE [dbo].[usp_admitir_estudiante]
 (
     @idTipoIdIdentificacion  UNIQUEIDENTIFIER,
-    @numeroIdentificacion    INT,
+    @numeroIdentificacion    NVARCHAR(20),
     @primerNombre            NVARCHAR(50),
     @segundoNombre           NVARCHAR(50) = NULL,
     @primerApellido          NVARCHAR(50),
@@ -66,6 +66,8 @@ AS
 
 BEGIN
     SET NOCOUNT ON;
+    -- TD-006: el numero de identificacion es texto; se normaliza (recortar y mayusculas) antes de buscar o comparar
+    SET @numeroIdentificacion = dbo.ufn_normalizar_numero_identificacion(@numeroIdentificacion);
     SET XACT_ABORT ON;
     BEGIN TRY
         -- PASO 1: correlacion

@@ -23,7 +23,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_corregir_identidad_usuario_interno]
 (
     @idUsuario               UNIQUEIDENTIFIER,
     @idTipoIdIdentificacion  UNIQUEIDENTIFIER,
-    @numeroIdentificacion    INT,
+    @numeroIdentificacion    NVARCHAR(20),
     @primerNombre            NVARCHAR(50),
     @segundoNombre           NVARCHAR(50),
     @primerApellido          NVARCHAR(50),

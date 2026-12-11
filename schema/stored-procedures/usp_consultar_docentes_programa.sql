@@ -111,7 +111,7 @@ BEGIN
           AND (@idUsuario IS NULL OR d.idUsuario = @idUsuario)
           AND (
                 @patron IS NULL
-                OR (@soloDigitos = 1 AND CAST(d.numeroIdentificacion AS NVARCHAR(12)) LIKE @patron ESCAPE '\')
+                OR (@soloDigitos = 1 AND d.numeroIdentificacion LIKE @patron ESCAPE '\')
                 OR (@soloDigitos = 0 AND d.nombreCompleto COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE '\')
               )
         ORDER BY d.nombreCompleto ASC, d.idDocente ASC

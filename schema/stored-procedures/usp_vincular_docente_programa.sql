@@ -19,7 +19,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_vincular_docente_programa]
     @idDocente              UNIQUEIDENTIFIER = NULL,
     @idUsuario              UNIQUEIDENTIFIER = NULL,
     @idTipoIdentificacion   UNIQUEIDENTIFIER = NULL,
-    @numeroIdentificacion   INT              = NULL,
+    @numeroIdentificacion   NVARCHAR(20)              = NULL,
     @primerNombre           NVARCHAR(50)     = NULL,
     @segundoNombre          NVARCHAR(50)     = NULL,
     @primerApellido         NVARCHAR(50)     = NULL,
@@ -55,6 +55,8 @@ AS
 
 BEGIN
     SET NOCOUNT ON;
+    -- TD-006: el numero de identificacion es texto; se normaliza (recortar y mayusculas) antes de buscar o comparar
+    SET @numeroIdentificacion = dbo.ufn_normalizar_numero_identificacion(@numeroIdentificacion);
     SET XACT_ABORT ON;
     BEGIN TRY
         -- PASO 1: correlacion
