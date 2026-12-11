@@ -13,12 +13,12 @@ SET NOCOUNT ON;
 SET XACT_ABORT ON;
 
 DECLARE @tipo NVARCHAR(10) = N'$(TIPO_DOCUMENTO)';
-DECLARE @numero INT = TRY_CAST(N'$(NUMERO_DOCUMENTO)' AS INT);
+DECLARE @numero NVARCHAR(4000) = dbo.ufn_normalizar_numero_identificacion(N'$(NUMERO_DOCUMENTO)');  -- TD-006: texto de 4 a 20 letras o digitos
 DECLARE @correo NVARCHAR(100) = LOWER(TRIM(N'$(CORREO)'));
 DECLARE @nombreInstitucion NVARCHAR(50) = TRIM(N'$(INSTITUCION)');
 DECLARE @idTipo UNIQUEIDENTIFIER = (SELECT id FROM dbo.TipoIdentificacion WHERE tipoIdentificacion = @tipo);
 
-IF @idTipo IS NULL OR @numero IS NULL OR @numero <= 0 OR @correo NOT LIKE N'%_@_%._%' OR LEN(TRIM(N'$(PRIMER_NOMBRE)')) = 0
+IF @idTipo IS NULL OR dbo.ufn_validar_numero_identificacion(@numero) = 0 OR @correo NOT LIKE N'%_@_%._%' OR LEN(TRIM(N'$(PRIMER_NOMBRE)')) = 0
    OR LEN(TRIM(N'$(PRIMER_APELLIDO)')) = 0 OR LEN(@nombreInstitucion) = 0
     THROW 51000, 'Parametros invalidos: revise TIPO_DOCUMENTO, NUMERO_DOCUMENTO, CORREO, PRIMER_NOMBRE, PRIMER_APELLIDO e INSTITUCION.', 1;
 

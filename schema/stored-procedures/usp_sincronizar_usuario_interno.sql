@@ -8,7 +8,7 @@ GO
 CREATE OR ALTER PROCEDURE [dbo].[usp_sincronizar_usuario_interno]
     (
     @idTipoIdIdentificacion UNIQUEIDENTIFIER,
-    @numeroIdentificacion   INT,
+    @numeroIdentificacion   NVARCHAR(20),
     @primerApellido         NVARCHAR(255),
     @segundoApellido        NVARCHAR(255),
     @primerNombre           NVARCHAR(255),
@@ -27,7 +27,7 @@ DECLARE @idCorrelacionDefecto            UNIQUEIDENTIFIER = dbo.ufn_obtener_para
 DECLARE @idTipoIdIdentificacionDefecto   UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idTipoIdIdentificacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
 DECLARE @estaActivoDefecto               BIT = dbo.ufn_obtener_parametro_int(@estaActivo, 'GENERAL', 'ENTERO_UNO');
 
-    DECLARE @numeroIdentificacionDefecto     INT = dbo.ufn_obtener_parametro_int(@numeroIdentificacion, 'GENERAL', 'ENTERO_CERO');
+    DECLARE @numeroIdentificacionDefecto     NVARCHAR(20) = dbo.ufn_obtener_parametro_texto(dbo.ufn_normalizar_numero_identificacion(@numeroIdentificacion), 'GENERAL', 'CADENA_VACIA');
     DECLARE @primerApellidoDefecto           NVARCHAR(255) = UPPER(TRIM(dbo.ufn_obtener_parametro_texto(@primerApellido, 'GENERAL', 'CADENA_VACIA')));
     DECLARE @segundoApellidoDefecto          NVARCHAR(255) = UPPER(TRIM(dbo.ufn_obtener_parametro_texto(@segundoApellido, 'GENERAL', 'CADENA_VACIA')));
     DECLARE @primerNombreDefecto             NVARCHAR(255) = UPPER(TRIM(dbo.ufn_obtener_parametro_texto(@primerNombre, 'GENERAL', 'CADENA_VACIA')));
@@ -89,7 +89,7 @@ BEGIN
     END
 
         -- B. Validar Número de Identificación
-        IF @estadoResultado = 1 AND dbo.ufn_validar_numero(@numeroIdentificacionDefecto) = 0
+        IF @estadoResultado = 1 AND dbo.ufn_validar_numero_identificacion(@numeroIdentificacionDefecto) = 0
         BEGIN
         EXEC dbo.usp_obtener_mensaje_catalogo
                 @p_codigo = 'VAL_001',

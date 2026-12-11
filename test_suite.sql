@@ -327,6 +327,8 @@ PRINT '======================================================================';
 :r /tmp/test/test_10b_sin_isnull.sql
 -- A1 Reglas y cierre (migraciones 130 a 134): tipo COORDINADOR, limite de repropuestas, aviso al decano y cupo en la BD
 :r /tmp/test/test_a1_reglas_cierre.sql
+-- TD-006: numero de identificacion como texto (migraciones 140 a 142)
+:r /tmp/test/test_td006_identificacion_texto.sql
 
 IF @@TRANCOUNT <> 0
 BEGIN

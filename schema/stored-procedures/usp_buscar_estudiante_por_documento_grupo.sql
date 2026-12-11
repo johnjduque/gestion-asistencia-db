@@ -29,7 +29,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_buscar_estudiante_por_documento_grupo]
 (
     @idGrupo              UNIQUEIDENTIFIER,
     @idTipoIdentificacion UNIQUEIDENTIFIER,
-    @numeroIdentificacion INT,
+    @numeroIdentificacion NVARCHAR(20),
     @idCorrelacion        UNIQUEIDENTIFIER,
     @idUsuarioEjecutor    UNIQUEIDENTIFIER
 )
@@ -76,8 +76,9 @@ BEGIN
             SET @estadoResultado = 0;
         END
 
-        -- PASO 4: documento obligatorio y positivo (VAL_001)
-        IF @estadoResultado = 1 AND (@idTipoIdentificacion IS NULL OR @numeroIdentificacion IS NULL OR @numeroIdentificacion <= 0)
+        -- PASO 4: documento obligatorio y con formato valido (VAL_001; TD-006: texto de 4 a 20 letras o digitos)
+        SET @numeroIdentificacion = dbo.ufn_normalizar_numero_identificacion(@numeroIdentificacion);
+        IF @estadoResultado = 1 AND (@idTipoIdentificacion IS NULL OR @numeroIdentificacion IS NULL OR dbo.ufn_validar_numero_identificacion(@numeroIdentificacion) = 0)
         BEGIN
             EXEC dbo.usp_obtener_mensaje_catalogo
                 @p_codigo = 'VAL_001', @p_param1 = 'numeroIdentificacion',

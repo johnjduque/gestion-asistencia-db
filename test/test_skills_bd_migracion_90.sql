@@ -147,10 +147,19 @@ GO
 -- E2E A2: schema/ tambien incluye la 135 (estado del coordinador en el listado del decano); se aplica encima de la 129.
 :r $(MIGDIR)/135_e2e_a2_estado_coordinador_up.sql
 GO
+-- TD-006: schema/ tambien incluye la 140 a 142 (numero de identificacion como texto); se aplican encima de la 129.
+:r $(MIGDIR)/140_td006_identificacion_texto_up.sql
+GO
+:r $(MIGDIR)/141_td006_identificacion_texto_escrituras_up.sql
+GO
+:r $(MIGDIR)/142_td006_identificacion_texto_consultas_up.sql
+GO
 -- Decision 10B parte 2: schema/ tambien incluye la 143 y la 144 (sin ISNULL, COALESCE ni IIF); se aplican encima de la 135.
 :r $(MIGDIR)/143_sin_isnull_vistas_parte2_up.sql
 GO
 :r $(MIGDIR)/144_sin_isnull_procedimientos_parte2_up.sql
+GO
+:r $(MIGDIR)/145_td006_identificacion_texto_directorio_decano_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
@@ -168,10 +177,20 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
 GO
+-- TD-006 (145): primero la 145.
+:r $(MIGDIR)/145_td006_identificacion_texto_directorio_decano_down.sql
+GO
 -- Decision 10B parte 2: primero la 144 y la 143.
 :r $(MIGDIR)/144_sin_isnull_procedimientos_parte2_down.sql
 GO
 :r $(MIGDIR)/143_sin_isnull_vistas_parte2_down.sql
+GO
+-- TD-006: primero la 142, la 141 y la 140.
+:r $(MIGDIR)/142_td006_identificacion_texto_consultas_down.sql
+GO
+:r $(MIGDIR)/141_td006_identificacion_texto_escrituras_down.sql
+GO
+:r $(MIGDIR)/140_td006_identificacion_texto_down.sql
 GO
 -- E2E A2: primero la 135.
 :r $(MIGDIR)/135_e2e_a2_estado_coordinador_down.sql
@@ -392,10 +411,19 @@ GO
 -- E2E A2: schema/ tambien incluye la 135 (estado del coordinador en el listado del decano); se aplica encima de la 129.
 :r $(MIGDIR)/135_e2e_a2_estado_coordinador_up.sql
 GO
+-- TD-006: schema/ tambien incluye la 140 a 142 (numero de identificacion como texto); se aplican encima de la 129.
+:r $(MIGDIR)/140_td006_identificacion_texto_up.sql
+GO
+:r $(MIGDIR)/141_td006_identificacion_texto_escrituras_up.sql
+GO
+:r $(MIGDIR)/142_td006_identificacion_texto_consultas_up.sql
+GO
 -- Decision 10B parte 2: schema/ tambien incluye la 143 y la 144 (sin ISNULL, COALESCE ni IIF); se aplican encima de la 135.
 :r $(MIGDIR)/143_sin_isnull_vistas_parte2_up.sql
 GO
 :r $(MIGDIR)/144_sin_isnull_procedimientos_parte2_up.sql
+GO
+:r $(MIGDIR)/145_td006_identificacion_texto_directorio_decano_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)

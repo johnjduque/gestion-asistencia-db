@@ -21,7 +21,7 @@ GO
 CREATE OR ALTER PROCEDURE [dbo].[usp_registrar_estudiante_en_grupo]
 (
     @idGrupo                 UNIQUEIDENTIFIER,
-    @numeroIdentificacion    INT,
+    @numeroIdentificacion    NVARCHAR(20),
     @primerNombre            NVARCHAR(50),
     @segundoNombre           NVARCHAR(50),
     @primerApellido          NVARCHAR(50),

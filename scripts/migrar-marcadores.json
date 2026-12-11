@@ -982,6 +982,19 @@
     "135_e2e_a2_estado_coordinador": [
       { "objeto": "dbo.usp_consultar_coordinadores_facultad_paginado", "contiene": "E2E A2 F-15/F-17" }
     ],
+    "140_td006_identificacion_texto": [
+      { "objeto": "dbo.ufn_normalizar_numero_identificacion" },
+      { "objeto": "dbo.ufn_validar_numero_identificacion" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'VALIDACION' AND clave = 'NUMERO_IDENTIFICACION_MAX_DIGITOS' AND valor = '20'" }
+    ],
+    "141_td006_identificacion_texto_escrituras": [
+      { "objeto": "dbo.usp_sincronizar_usuario_interno", "contiene": "ufn_normalizar_numero_identificacion(@numeroIdentificacion), 'GENERAL', 'CADENA_VACIA')" },
+      { "objeto": "dbo.usp_corregir_documento_usuario_interno", "contiene": "dbo.ufn_validar_numero_identificacion(@numeroDestino) = 0" }
+    ],
+    "142_td006_identificacion_texto_consultas": [
+      { "objeto": "dbo.usp_buscar_estudiante_por_documento_grupo", "contiene": "dbo.ufn_validar_numero_identificacion(@numeroIdentificacion) = 0" },
+      { "objeto": "dbo.usp_consultar_docentes_programa", "contiene": "d.numeroIdentificacion LIKE @patron" }
+    ],
     "143_sin_isnull_vistas_parte2": [
       { "objeto": "dbo.uv_periodo_academico", "contiene": "SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE CASE WHEN z.zona IS NULL THEN 'SA Pacific Standard Time' ELSE z.zona EN" }
     ],
@@ -1013,6 +1026,11 @@
       { "objeto": "dbo.usp_evaluar_alertas_inasistencia_grupo", "contiene": "(SELECT idEstudianteGrupo = e.idEstudianteGrupo, tipo = t.codigo, estadoNuevo = CASE WHEN e.accion = 'SUPERAR' THEN N'SU" },
       { "objeto": "dbo.usp_radicar_solicitud_revision_interno", "contiene": "ORDER BY CASE WHEN c.codigo = @categoriaDefecto THEN 0 ELSE 1 END, c.id;" },
       { "objeto": "dbo.usp_resolver_revision_cancelacion", "contiene": "SET @motivoMin = CASE WHEN @motivoMin IS NULL THEN 10 ELSE @motivoMin END;" }
+    ],
+    "145_td006_identificacion_texto_directorio_decano": [
+      { "objeto": "dbo.usp_consultar_directorio_estudiantes_paginado", "contiene": "@numeroIdentificacion NVARCHAR(20)" },
+      { "objeto": "dbo.usp_crear_decano", "contiene": "@numeroIdentificacion    NVARCHAR(20)" },
+      { "objeto": "dbo.usp_crear_decano_con_facultad", "contiene": "@numeroIdentificacion   NVARCHAR(20)" }
     ]
   }
 }

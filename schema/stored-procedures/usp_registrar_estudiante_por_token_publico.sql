@@ -18,7 +18,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_registrar_estudiante_por_token_publico]
     @tokenHash             VARBINARY(32)    = NULL,
     @pin                   NCHAR(6)         = NULL,
     @idTipoIdentificacion  UNIQUEIDENTIFIER = NULL,
-    @numeroIdentificacion  INT              = NULL,
+    @numeroIdentificacion  NVARCHAR(20)              = NULL,
     @primerNombre          NVARCHAR(50)     = NULL,
     @segundoNombre         NVARCHAR(50)     = NULL,
     @primerApellido        NVARCHAR(50)     = NULL,

@@ -25,7 +25,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_actualizar_docente_programa]
     @idCorrelacion      UNIQUEIDENTIFIER,
     @idUsuarioEjecutor  UNIQUEIDENTIFIER = NULL,
     @idTipoIdIdentificacion UNIQUEIDENTIFIER = NULL,
-    @numeroIdentificacion   INT = NULL,
+    @numeroIdentificacion   NVARCHAR(20) = NULL,
     @motivo                 NVARCHAR(500) = NULL
 )
 AS

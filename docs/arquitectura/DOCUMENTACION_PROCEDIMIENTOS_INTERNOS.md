@@ -29,7 +29,7 @@ Esta documentación especifica la arquitectura, reglas de negocio, contrato de f
 - **Propósito**: Registra un nuevo usuario en la tabla `dbo.Usuario` tras aplicar validaciones biográficas, unicidad y políticas de complejidad de clave.
 - **Parámetros de Entrada**:
   - `@idTipoIdIdentificacion UNIQUEIDENTIFIER`: Identificador del tipo de documento.
-  - `@numeroIdentificacion INT`: Número de identificación.
+  - `@numeroIdentificacion NVARCHAR(20)`: Número de identificación (texto, TD-006: 4 a 20 caracteres A-Z y 0-9, sin espacios; se guarda en mayúsculas).
   - `@primerApellido NVARCHAR(255)` / `@segundoApellido NVARCHAR(255)`
   - `@primerNombre NVARCHAR(255)` / `@segundoNombre NVARCHAR(255)`
   - `@correo NVARCHAR(255)`
@@ -345,7 +345,7 @@ Esta documentación especifica la arquitectura, reglas de negocio, contrato de f
 
 ### 24. `dbo.usp_validar_unicidad_usuario_interno`
 - **Propósito**: Valida que no exista duplicidad por tipo/número de documento ni por correo electrónico en `uv_usuario`.
-- **Parámetros de Entrada**: `@idTipoIdIdentificacion UNIQUEIDENTIFIER`, `@numeroIdentificacion INT`, `@correo NVARCHAR(255)`, `@idCorrelacion UNIQUEIDENTIFIER`.
+- **Parámetros de Entrada**: `@idTipoIdIdentificacion UNIQUEIDENTIFIER`, `@numeroIdentificacion NVARCHAR(20)`, `@correo NVARCHAR(255)`, `@idCorrelacion UNIQUEIDENTIFIER`.
 - **Parámetros de Salida**: `@mensajeUsuarioResultado`, `@mensajeTecnicoResultado`, `@estadoResultado`.
 - **Códigos de Catálogo Consumidos**: `ERR_UNICIDAD_DOCUMENTO`, `VAL_006`, `SYS_001`.
 

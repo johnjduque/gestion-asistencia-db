@@ -26,7 +26,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_corregir_documento_usuario_interno]
 (
     @idUsuario               UNIQUEIDENTIFIER,
     @idTipoIdIdentificacion  UNIQUEIDENTIFIER,
-    @numeroIdentificacion    INT,
+    @numeroIdentificacion    NVARCHAR(20),
     @motivo                  NVARCHAR(MAX),
     @idCorrelacion           UNIQUEIDENTIFIER,
     @mensajeUsuarioResultado NVARCHAR(4000) OUTPUT,
@@ -39,9 +39,9 @@ AS
     DECLARE @motivoNormalizado NVARCHAR(MAX) = NULLIF(TRIM(@motivo), N'');
     DECLARE @permitido         INT = dbo.ufn_obtener_parametro_int(NULL, 'IDENTIDAD', 'PERMITIR_CORREGIR_DOCUMENTO');
     DECLARE @idTipoActual      UNIQUEIDENTIFIER;
-    DECLARE @numeroActual      INT;
+    DECLARE @numeroActual      NVARCHAR(20);
     DECLARE @idTipoDestino     UNIQUEIDENTIFIER;
-    DECLARE @numeroDestino     INT;
+    DECLARE @numeroDestino     NVARCHAR(20);
     DECLARE @codigoRechazo     VARCHAR(100);
     DECLARE @idCorrelacionDefecto UNIQUEIDENTIFIER = dbo.ufn_obtener_parametro_guid(@idCorrelacion, 'GENERAL', 'GUID_DEFECTO_CORRELACION');
 BEGIN
@@ -61,7 +61,7 @@ BEGIN
         WHERE u.id = @idUsuario;
 
         SET @idTipoDestino = CASE WHEN @idTipoIdIdentificacion IS NULL THEN @idTipoActual ELSE @idTipoIdIdentificacion END;
-        SET @numeroDestino = CASE WHEN @numeroIdentificacion IS NULL THEN @numeroActual ELSE @numeroIdentificacion END;
+        SET @numeroDestino = CASE WHEN @numeroIdentificacion IS NULL THEN @numeroActual ELSE dbo.ufn_normalizar_numero_identificacion(@numeroIdentificacion) END;
 
         -- PASO 3: usuario existente (GEN_001)
         IF @idTipoActual IS NULL
@@ -104,7 +104,7 @@ BEGIN
                     @estadoResultado = @estadoResultado OUTPUT;
             END
 
-            IF @estadoResultado = 1 AND dbo.ufn_validar_numero(@numeroDestino) = 0
+            IF @estadoResultado = 1 AND dbo.ufn_validar_numero_identificacion(@numeroDestino) = 0
             BEGIN
                 EXEC dbo.usp_obtener_mensaje_catalogo
                     @p_codigo = 'VAL_001',

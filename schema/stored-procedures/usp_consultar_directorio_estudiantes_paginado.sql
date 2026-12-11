@@ -36,7 +36,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_directorio_estudiantes_paginado]
     @idCorrelacion        UNIQUEIDENTIFIER,
     @idEstudiante         UNIQUEIDENTIFIER = NULL,
     @idTipoIdentificacion UNIQUEIDENTIFIER = NULL,
-    @numeroIdentificacion INT              = NULL,
+    @numeroIdentificacion NVARCHAR(20)              = NULL,
     @nombre               NVARCHAR(100)    = NULL,
     @correo               NVARCHAR(100)    = NULL,
     @idInstitucion        UNIQUEIDENTIFIER = NULL,
@@ -178,7 +178,7 @@ BEGIN
             ) pr
             WHERE e.id IN (SELECT amb.idEstudiante FROM ambito amb)
               AND (@idTipoIdentificacion IS NULL OR u.idTipoIdentificacion = @idTipoIdentificacion)
-              AND (@numeroIdentificacion IS NULL OR u.numeroIdentificacion = @numeroIdentificacion)
+              AND (@numeroIdentificacion IS NULL OR u.numeroIdentificacion = dbo.ufn_normalizar_numero_identificacion(@numeroIdentificacion))
               AND (@patronNombre IS NULL OR UPPER(u.nombreCompleto) COLLATE Latin1_General_100_CI_AI LIKE @patronNombre ESCAPE N'\')
               AND (@patronCorreo IS NULL OR LOWER(u.correo) LIKE @patronCorreo ESCAPE N'\')
               AND (@activo IS NULL OR u.estaActivoUsuario = @activo)
