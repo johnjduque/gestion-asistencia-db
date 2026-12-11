@@ -18,12 +18,13 @@ IF OBJECT_ID(N'dbo.SesionCancelacion', N'U') IS NULL OR OBJECT_ID(N'dbo.TipoCanc
    OR OBJECT_ID(N'dbo.uv_sesion_estado', N'V') IS NULL OR OBJECT_ID(N'dbo.uv_tipo_cancelacion_sesion', N'V') IS NULL
    OR OBJECT_ID(N'dbo.usp_cancelar_sesion', N'P') IS NULL OR OBJECT_ID(N'dbo.usp_consultar_destinatarios_sesion_cancelada', N'P') IS NULL
     THROW 57100, 'TEST FAILED CULM001_B1_CAN_00: faltan objetos de B.1 (SesionCancelacion, TipoCancelacionSesion, uv_sesion_estado, uv_tipo_cancelacion_sesion, usp_cancelar_sesion, usp_consultar_destinatarios_sesion_cancelada).', 1;
--- Catalogo de la semilla 34 (ids fijos): un solo tipo manual (esAutomatica = 0) y los automaticos FESTIVO y, desde DEC-081 (migracion 68), RECESO
-IF (SELECT COUNT(*) FROM dbo.uv_tipo_cancelacion_sesion) <> 3 OR (SELECT COUNT(*) FROM dbo.uv_tipo_cancelacion_sesion WHERE esAutomatica = 0) <> 1
+-- Catalogo de la semilla 34 (ids fijos): dos tipos manuales (esAutomatica = 0: DOCENTE y, desde A1 N5, migracion 130, COORDINADOR) y los automaticos FESTIVO y, desde DEC-081 (migracion 68), RECESO
+IF (SELECT COUNT(*) FROM dbo.uv_tipo_cancelacion_sesion) <> 4 OR (SELECT COUNT(*) FROM dbo.uv_tipo_cancelacion_sesion WHERE esAutomatica = 0) <> 2
+   OR NOT EXISTS (SELECT 1 FROM dbo.uv_tipo_cancelacion_sesion WHERE id = '7C1E0B10-5E51-4C0A-9A01-000000000004' AND codigo = N'COORDINADOR' AND esAutomatica = 0)
    OR NOT EXISTS (SELECT 1 FROM dbo.uv_tipo_cancelacion_sesion WHERE id = '7C1E0B10-5E51-4C0A-9A01-000000000003' AND codigo = N'RECESO' AND esAutomatica = 1)
    OR NOT EXISTS (SELECT 1 FROM dbo.uv_tipo_cancelacion_sesion WHERE id = '7C1E0B10-5E51-4C0A-9A01-000000000001' AND codigo = N'DOCENTE' AND esAutomatica = 0)
    OR NOT EXISTS (SELECT 1 FROM dbo.uv_tipo_cancelacion_sesion WHERE id = '7C1E0B10-5E51-4C0A-9A01-000000000002' AND codigo = N'FESTIVO' AND esAutomatica = 1)
-    THROW 57101, 'TEST FAILED CULM001_B1_CAN_00: TipoCancelacionSesion no tiene las 3 filas de la semilla (DOCENTE/0, FESTIVO/1, RECESO/1).', 1;
+    THROW 57101, 'TEST FAILED CULM001_B1_CAN_00: TipoCancelacionSesion no tiene las 4 filas de la semilla (DOCENTE/0, FESTIVO/1, RECESO/1, COORDINADOR/0).', 1;
 IF dbo.ufn_obtener_parametro_int(NULL, 'SESION', 'MOTIVO_CANCELACION_LONGITUD_MINIMA') <> 10
    OR dbo.ufn_obtener_parametro_int(NULL, 'SESION', 'MOTIVO_CANCELACION_LONGITUD_MAXIMA') <> 500
     THROW 57102, 'TEST FAILED CULM001_B1_CAN_00: parametros SESION/MOTIVO_CANCELACION_LONGITUD_* ausentes o distintos de 10/500.', 1;
@@ -181,7 +182,7 @@ BEGIN TRY
                    AND idSesion = @sFut AND idGrupo = @g AND fechaCancelacionUtc IS NOT NULL AND totalEstudiantesActivos = 2)
         THROW 57140, 'TEST FAILED CULM001_B1_CAN_01: la cancelacion del titular debe responder SES_014 con idSesion, idGrupo, fecha y 2 estudiantes activos.', 1;
     IF NOT EXISTS (SELECT 1 FROM dbo.SesionCancelacion sc JOIN dbo.TipoCancelacionSesion t ON t.id = sc.tipoCancelacion
-                   WHERE sc.sesion = @sFut AND t.esAutomatica = 0 AND sc.usuarioEjecutor = @uD1 AND sc.diaFestivo IS NULL
+                   WHERE sc.sesion = @sFut AND t.codigo = N'DOCENTE' AND t.esAutomatica = 0 AND sc.usuarioEjecutor = @uD1 AND sc.diaFestivo IS NULL
                      AND sc.motivo = N'Calamidad domestica del docente' AND sc.idCorrelacion = @corr)
         THROW 57141, 'TEST FAILED CULM001_B1_CAN_01: la fila de SesionCancelacion no refleja el contrato (tipo manual, usuario, motivo recortado, correlacion).', 1;
     IF NOT EXISTS (SELECT 1 FROM dbo.uv_sesion_estado WHERE idSesion = @sFut AND estaCancelada = 1 AND codigoTipoCancelacion = N'DOCENTE'

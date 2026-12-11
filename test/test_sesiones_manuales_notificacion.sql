@@ -144,7 +144,7 @@ BEGIN TRY
                    AND fechaCancelacionUtc IS NOT NULL AND totalEstudiantesActivos = 3 AND idCorrelacion = @c)
         THROW 58030, 'TEST FAILED CULM001_SMN_05: la cancelacion del coordinador debe responder SES_020 con la sesion, el grupo y 3 estudiantes activos.', 1;
     IF NOT EXISTS (SELECT 1 FROM dbo.SesionCancelacion sc JOIN dbo.TipoCancelacionSesion t ON t.id = sc.tipoCancelacion
-                   WHERE sc.sesion = @sMan AND t.esAutomatica = 0 AND sc.usuarioEjecutor = @uCA AND sc.diaFestivo IS NULL AND sc.idCorrelacion = @c
+                   WHERE sc.sesion = @sMan AND t.codigo = N'COORDINADOR' AND sc.usuarioEjecutor = @uCA AND sc.diaFestivo IS NULL AND sc.idCorrelacion = @c
                      AND sc.motivo = CONCAT(@nombreMotivo, N': Aviso fuera de calendario'))
         THROW 58031, 'TEST FAILED CULM001_SMN_05: la fila de SesionCancelacion no refleja motivo del catalogo + observacion recortada, ejecutor y correlacion.', 1;
     IF NOT EXISTS (SELECT 1 FROM dbo.uv_sesion_estado WHERE idSesion = @sMan AND estaCancelada = 1 AND idUsuarioCancelacion = @uCA)

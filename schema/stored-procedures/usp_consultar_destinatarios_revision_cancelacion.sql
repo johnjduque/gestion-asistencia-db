@@ -8,8 +8,9 @@ GO
 -- ============================================================================
 -- usp_consultar_destinatarios_revision_cancelacion (CULM-001 C.1; CONTRACT §2.5.9, O-2)
 --
--- READ_QUERY_RESULTSET sin paginacion. Destinatarios de los avisos de una revision: ESTUDIANTE, DOCENTE (titular) y RESOLUTOR
--- (ufn_revision_cancelacion_resolutores, nunca el proponente), con el contexto del caso. El ejecutor debe ser el docente titular,
+-- READ_QUERY_RESULTSET sin paginacion. Destinatarios de los avisos de una revision: ESTUDIANTE, DOCENTE (titular), RESOLUTOR
+-- (ufn_revision_cancelacion_resolutores, nunca el proponente) y DECANO (A1, migracion 132: el decano activo de la facultad del grupo,
+-- solo informativo), con el contexto del caso. El ejecutor debe ser el docente titular,
 -- un resolutor (actual) o quien resolvio; si no, THROW 51000 con RCN_001. El correo es de uso interno del NotificacionPort;
 -- el backend no lo expone por HTTP ni lo escribe en logs (mismas reglas que usp_consultar_destinatarios_sesion_cancelada).
 -- ============================================================================
@@ -93,6 +94,13 @@ BEGIN
                    u.correo, f.idPrograma, f.esEscalamiento
             FROM dbo.ufn_revision_cancelacion_resolutores(rv.idEstudianteGrupo, rv.idUsuarioDecisionDocente) f
             INNER JOIN dbo.uv_usuario u ON u.id = f.idUsuario
+            UNION ALL
+            -- A1 (migracion 132, opcion B de la cancelacion al 20 %): el decano activo de la facultad del grupo recibe el aviso de la resolucion
+            -- (solo informativo: no resuelve, DEC-065 (1)); la facultad sale de los programas del grupo (ufn_programas_grupo).
+            SELECT N'DECANO', N'DECANO', dc.idUsuario, CAST(dc.nombreCompleto AS NVARCHAR(400)), dc.correo, CAST(NULL AS UNIQUEIDENTIFIER), CAST(0 AS BIT)
+            FROM dbo.uv_decano dc
+            WHERE dc.estaActivoDecano = 1
+              AND dc.idFacultad IN (SELECT pr.idFacultad FROM dbo.ufn_programas_grupo(rv.idGrupo) pg INNER JOIN dbo.uv_programa pr ON pr.id = pg.idPrograma)
         ) d
         WHERE rv.id = @idRevisionDefecto
         ORDER BY d.rolDestinatario, d.nombreCompleto, d.idUsuario;

@@ -321,9 +321,12 @@ PRINT '======================================================================';
 :r /tmp/test/test_pag_servidor_lote4.sql
 :r /tmp/test/test_pag_servidor_lote6.sql
 :r /tmp/test/test_e2e_p3.sql
+:r /tmp/test/test_e2e_a2_defectos.sql
 -- E2E 2026-12-10 P1 (migracion 112): integridad de administracion y decanatura, rango de anios del periodo y desborde de pagina
 :r /tmp/test/test_e2e_p1_integridad.sql
 :r /tmp/test/test_10b_sin_isnull.sql
+-- A1 Reglas y cierre (migraciones 130 a 134): tipo COORDINADOR, limite de repropuestas, aviso al decano y cupo en la BD
+:r /tmp/test/test_a1_reglas_cierre.sql
 -- TD-006: numero de identificacion como texto (migraciones 140 a 142)
 :r /tmp/test/test_td006_identificacion_texto.sql
 

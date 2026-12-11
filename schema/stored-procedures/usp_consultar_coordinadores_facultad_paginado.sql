@@ -23,6 +23,10 @@ GO
 -- ============================================================================
 -- SKILLS-BD lote 4 (2026-11-25): busqueda sin ISNULL: (CHARINDEX sobre NULL no coincide, igual que sobre cadena vacia),
 -- PASO n y comentario del CATCH de lectura; mismo resultado.
+-- E2E A2 F-15/F-17 (2026-12-11): estaActivoCoordinador es el estado de la PERSONA como coordinador (usuario activo y rol activo), no el
+-- del primer programa de la fila: uv_coordinador lo anula si el programa esta inactivo, y un coordinador reactivado con un programa
+-- inactivo (o con dos programas, uno inactivo, ordenados por nombre) seguia apareciendo INACTIVO tras reactivarlo. El estado del
+-- programa se ve en su propia columna; el filtro @estaActivo usa el mismo estado. uv_coordinador (autorizacion) no cambia.
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_coordinadores_facultad_paginado]
 (
     @idUsuarioEjecutor  UNIQUEIDENTIFIER,
@@ -66,7 +70,8 @@ BEGIN
         -- PASO 2: Consulta y retorno de resultados (el ambito es la facultad del decano ejecutor)
         WITH coordinadores AS (
             SELECT  c.id, c.idUsuario, c.numeroIdentificacion, c.nombreCompleto, c.idPrograma, c.nombrePrograma,
-                    c.estaActivoCoordinador, c.primerNombre, c.segundoNombre, c.primerApellido, c.segundoApellido,
+                    estaActivoCoordinador = CASE WHEN c.estaActivoUsuario = 1 AND c.estaActivoRolCoordinador = 1 THEN 1 ELSE 0 END,
+                    c.primerNombre, c.segundoNombre, c.primerApellido, c.segundoApellido,
                     c.correo, c.estaActivoRolCoordinador, c.nombreFacultad,
                     orden = ROW_NUMBER() OVER (PARTITION BY c.id ORDER BY c.nombrePrograma ASC, c.idPrograma ASC)
             FROM    dbo.uv_coordinador c

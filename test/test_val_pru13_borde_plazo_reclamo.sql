@@ -122,9 +122,11 @@ BEGIN TRY
         SET @sValida = NEWID();
         SET @sVencida = NEWID();
         SET @num = 1 + (SELECT ISNULL(MAX(numero), 0) FROM dbo.Sesion WHERE grupo = @group);
-        INSERT dbo.Sesion (id, nombre, numero, codigo, numeroSemana, grupo, fechaHoraInicio, fechaHoraFin) VALUES
-            (@sValida,  CONCAT(N'QA PRU13 valida N', @n),  @num,     LEFT(REPLACE(CONVERT(VARCHAR(36), NEWID()), '-', ''), 8), 1, @group, DATEADD(HOUR, -1, @finValido),  @finValido),
-            (@sVencida, CONCAT(N'QA PRU13 vencida N', @n), @num + 1, LEFT(REPLACE(CONVERT(VARCHAR(36), NEWID()), '-', ''), 8), 1, @group, DATEADD(HOUR, -1, @finVencido), @finVencido);
+        -- E2E A2: las horas son UTC; sin procedenciaTemporal la sesion cuenta como hora local heredada y entre las 00:00 y las 04:00 locales el reclamo
+        -- se rechazaba con REV_032 (la sesion "aun no inicio") aunque ya habia terminado.
+        INSERT dbo.Sesion (id, nombre, numero, codigo, numeroSemana, grupo, fechaHoraInicio, fechaHoraFin, procedenciaTemporal) VALUES
+            (@sValida,  CONCAT(N'QA PRU13 valida N', @n),  @num,     LEFT(REPLACE(CONVERT(VARCHAR(36), NEWID()), '-', ''), 8), 1, @group, DATEADD(HOUR, -1, @finValido),  @finValido,  N'UTC_V2'),
+            (@sVencida, CONCAT(N'QA PRU13 vencida N', @n), @num + 1, LEFT(REPLACE(CONVERT(VARCHAR(36), NEWID()), '-', ''), 8), 1, @group, DATEADD(HOUR, -1, @finVencido), @finVencido, N'UTC_V2');
 
         -- 03: ultimo minuto valido. El limite es hoy 23:59:59.9999999 local, asi que hoy todavia se admite y la radicacion pasa.
         SET @limiteValida = NULL;
