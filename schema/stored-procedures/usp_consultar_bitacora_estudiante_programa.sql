@@ -78,7 +78,7 @@ BEGIN
         INNER JOIN dbo.uv_grupo g ON g.id = eg.idGrupo
         -- CULM-001 B.2 (CONTRACT §2.9): estado consolidado de la sesion (uv_asistencia_sesion_horas): una fila aunque haya varias tomas
         OUTER APPLY (
-            SELECT TOP 1 asistio = CAST(IIF(h.codigoRazonCausaConsolidado = N'AN', 1, 0) AS BIT),
+            SELECT TOP 1 asistio = CAST(CASE WHEN h.codigoRazonCausaConsolidado = N'AN' THEN 1 ELSE 0 END AS BIT),
                    codigoRazonCausa = rc.codigo, nombreRazonCausa = rc.nombre, h.horasFalta
             FROM dbo.uv_asistencia_sesion_horas h
             LEFT JOIN dbo.uv_razon_causa rc ON rc.codigo = h.codigoRazonCausaConsolidado

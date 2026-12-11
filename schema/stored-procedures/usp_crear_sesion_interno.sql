@@ -199,7 +199,7 @@ BEGIN
         -- PASO 3.1: correlativo bajo bloqueo (COALESCE sobre agregacion, permitido), semana del periodo e insercion
         IF @estadoResultado = 1
         BEGIN
-            SELECT @numeroSiguiente = COALESCE(MAX(numero), 0) + 1
+            SELECT @numeroSiguiente = CASE WHEN MAX(numero) IS NULL THEN 0 ELSE MAX(numero) END + 1
             FROM [dbo].[Sesion] WITH (UPDLOCK, HOLDLOCK)
             WHERE grupo = @idGrupoDefecto;
 
@@ -208,14 +208,14 @@ BEGIN
             -- salia en la semana 11 en vez de la 18). Minimo 1 (una fecha anterior al inicio del periodo cae en la semana 1).
             -- Zona horaria institucional del catalogo (por defecto, SA Pacific Standard Time)
             SELECT TOP 1 @zona = valor FROM dbo.uv_parametro WHERE grupo = 'TIEMPO' AND clave = 'ZONA_HORARIA_SQLSERVER' AND estaActivo = 1;
-            SET @zona = IIF(@zona IS NULL, 'SA Pacific Standard Time', @zona);
+            SET @zona = CASE WHEN @zona IS NULL THEN 'SA Pacific Standard Time' ELSE @zona END;
 
-            SELECT @numeroSemana = IIF(DATEDIFF(DAY, pa.fechaInicio, f.fechaLocal) < 0, 1, DATEDIFF(DAY, pa.fechaInicio, f.fechaLocal) / 7 + 1)
+            SELECT @numeroSemana = CASE WHEN DATEDIFF(DAY, pa.fechaInicio, f.fechaLocal) < 0 THEN 1 ELSE DATEDIFF(DAY, pa.fechaInicio, f.fechaLocal) / 7 + 1 END
             FROM dbo.uv_grupo_registro g
             INNER JOIN dbo.uv_periodo_academico_fechas pa ON pa.id = g.idPeriodoAcademico
             CROSS APPLY (SELECT fechaLocal = CAST(CAST(@fechaHoraInicio AS DATETIME2) AT TIME ZONE 'UTC' AT TIME ZONE @zona AS DATE)) f
             WHERE g.id = @idGrupoDefecto;
-            SET @numeroSemana = IIF(@numeroSemana IS NULL, @numeroSiguiente, @numeroSemana);
+            SET @numeroSemana = CASE WHEN @numeroSemana IS NULL THEN @numeroSiguiente ELSE @numeroSemana END;
 
             SET @codigoSesion = CASE
                 WHEN @numeroSiguiente < 100 THEN CONCAT('SES-', RIGHT('0' + CAST(@numeroSiguiente AS VARCHAR(10)), 2))

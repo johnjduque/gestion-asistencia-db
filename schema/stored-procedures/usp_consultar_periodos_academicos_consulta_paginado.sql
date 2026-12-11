@@ -52,8 +52,7 @@ BEGIN
         END
 
         -- PASO 3: patron de busqueda (comodines escapados) y estado normalizado
-        SET @patron = IIF(NULLIF(TRIM(@busqueda), N'') IS NULL, NULL,
-            CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%'));
+        SET @patron = CASE WHEN NULLIF(TRIM(@busqueda), N'') IS NULL THEN NULL ELSE CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(TRIM(@busqueda)), N'\', N'\\'), N'%', N'\%'), N'_', N'\_'), N'%') END;
         SET @estadoFiltro = NULLIF(UPPER(TRIM(@estado)), '');
 
         -- PASO 3.1 (E2E F8): un estado fuera de los tres del catalogo (PERIODO/ESTADO_*) es una entrada invalida, no una lista vacia (GEN_002 -> 400)

@@ -58,9 +58,9 @@ BEGIN
         IF @idPeriodo IS NOT NULL
         BEGIN
             SELECT  @total = COUNT(*),
-                    @regulares = ISNULL(SUM(IIF(x.peor = 1, 1, 0)), 0),
-                    @riesgo = ISNULL(SUM(IIF(x.peor = 2, 1, 0)), 0),
-                    @perdida = ISNULL(SUM(IIF(x.peor = 3, 1, 0)), 0)
+                    @regulares = COUNT(CASE WHEN x.peor = 1 THEN 1 END),
+                    @riesgo = COUNT(CASE WHEN x.peor = 2 THEN 1 END),
+                    @perdida = COUNT(CASE WHEN x.peor = 3 THEN 1 END)
             FROM (
                     SELECT  r.idEstudiante,
                             peor = MAX(CASE r.codigoPermanencia WHEN N'PERDIDA' THEN 3 WHEN N'RIESGO' THEN 2 ELSE 1 END)
@@ -72,23 +72,23 @@ BEGIN
 
             -- 2026-11-30: las seis sumas en UNA sentencia llevan al optimizador a un plan de ~120 s con 6.3 mil matriculas (la vista recalcula las horas por fila);
             -- cada grupo por separado tarda ~0.1 s. Se parten en dos sentencias con el mismo filtro y el mismo resultado.
-            SELECT  @sesiones = ISNULL(SUM(r.sesionesEjecutadas), 0),
-                    @faltas = ISNULL(SUM(r.faltasSinJustaCausa), 0)
+            SELECT  @sesiones = CASE WHEN SUM(r.sesionesEjecutadas) IS NULL THEN 0 ELSE SUM(r.sesionesEjecutadas) END,
+                    @faltas = CASE WHEN SUM(r.faltasSinJustaCausa) IS NULL THEN 0 ELSE SUM(r.faltasSinJustaCausa) END
             FROM    dbo.uv_resumen_asistencia_estudiante_grupo r
             WHERE   EXISTS (SELECT 1 FROM dbo.uv_grupo_programa gp INNER JOIN dbo.uv_programa p ON p.id = gp.idPrograma WHERE gp.idGrupo = r.idGrupo AND p.idFacultad = @idFacultad) AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante IN (N'A', @codigoFinalizada)
             OPTION (NO_PERFORMANCE_SPOOL);
 
-            SELECT  @tomasDictadas = ISNULL(SUM(r.tomasDictadas), 0),
-                    @horasDictadas = ISNULL(SUM(r.horasDictadas), 0),
-                    @horasFalta = ISNULL(SUM(r.horasFalta), 0),
-                    @horasPeriodo = ISNULL(SUM(r.horasPeriodo), 0)
+            SELECT  @tomasDictadas = CASE WHEN SUM(r.tomasDictadas) IS NULL THEN 0 ELSE SUM(r.tomasDictadas) END,
+                    @horasDictadas = CASE WHEN SUM(r.horasDictadas) IS NULL THEN 0 ELSE SUM(r.horasDictadas) END,
+                    @horasFalta = CASE WHEN SUM(r.horasFalta) IS NULL THEN 0 ELSE SUM(r.horasFalta) END,
+                    @horasPeriodo = CASE WHEN SUM(r.horasPeriodo) IS NULL THEN 0 ELSE SUM(r.horasPeriodo) END
             FROM    dbo.uv_resumen_asistencia_estudiante_grupo r
             WHERE   EXISTS (SELECT 1 FROM dbo.uv_grupo_programa gp INNER JOIN dbo.uv_programa p ON p.id = gp.idPrograma WHERE gp.idGrupo = r.idGrupo AND p.idFacultad = @idFacultad) AND r.idPeriodoAcademico = @idPeriodo AND r.codigoEstadoEstudiante IN (N'A', @codigoFinalizada)
             OPTION (NO_PERFORMANCE_SPOOL);
 
             SELECT  @grupos = COUNT(*),
-                    @cupo = ISNULL(SUM(g.capacidadMaximaPermitida), 0),
-                    @matriculados = ISNULL(SUM(g.estudiantesActivos), 0)
+                    @cupo = CASE WHEN SUM(g.capacidadMaximaPermitida) IS NULL THEN 0 ELSE SUM(g.capacidadMaximaPermitida) END,
+                    @matriculados = CASE WHEN SUM(g.estudiantesActivos) IS NULL THEN 0 ELSE SUM(g.estudiantesActivos) END
             FROM    dbo.uv_grupo g
             WHERE   EXISTS (SELECT 1 FROM dbo.uv_grupo_programa gp INNER JOIN dbo.uv_programa p ON p.id = gp.idPrograma
                             WHERE gp.idGrupo = g.id AND p.idFacultad = @idFacultad) AND g.idPeriodoAcademico = @idPeriodo AND g.grupoEstaHablitado = 1;
@@ -104,7 +104,7 @@ BEGIN
         -- CULM-001 B.2 (CONTRACT §2.9, DEC-012/DEC-024): ausentismo por horas = 100 * Sigma horasFalta / Sigma horasDictadas de las
         -- matriculas A (antes faltas / sesiones); con sesiones de igual duracion y una toma, identico.
         -- ATA D2: el denominador es Sigma horasPeriodo (horas de todas las sesiones del periodo, no solo las ya dictadas).
-        SET @ausentismo = CAST(IIF(@horasPeriodo = 0, NULL, 100.0 * @horasFalta / @horasPeriodo) AS DECIMAL(5,2));
+        SET @ausentismo = CAST(CASE WHEN @horasPeriodo = 0 THEN NULL ELSE 100.0 * @horasFalta / @horasPeriodo END AS DECIMAL(5,2));
 
         -- PASO 4: Consulta y retorno de resultados
         SELECT
@@ -117,15 +117,15 @@ BEGIN
             estudiantesRegulares = @regulares,
             estudiantesRiesgo = @riesgo,
             estudiantesPerdida = @perdida,
-            tasaRetencion = CAST(IIF(@total = 0, NULL, 100.0 * (@regulares + @riesgo) / @total) AS DECIMAL(5,2)),
+            tasaRetencion = CAST(CASE WHEN @total = 0 THEN NULL ELSE 100.0 * (@regulares + @riesgo) / @total END AS DECIMAL(5,2)),
             sesionesEjecutadas = @sesiones,
             faltasSinJustaCausa = @faltas,
             porcentajeAusentismo = @ausentismo,
-            porcentajeAsistencia = CAST(IIF(@ausentismo IS NULL, NULL, 100.0 - @ausentismo) AS DECIMAL(5,2)),
+            porcentajeAsistencia = CAST(CASE WHEN @ausentismo IS NULL THEN NULL ELSE 100.0 - @ausentismo END AS DECIMAL(5,2)),
             gruposActivos = @grupos,
             cupoTotal = @cupo,
             matriculadosActivos = @matriculados,
-            tasaAforo = CAST(IIF(@cupo = 0, NULL, 100.0 * @matriculados / @cupo) AS DECIMAL(7,2)),
+            tasaAforo = CAST(CASE WHEN @cupo = 0 THEN NULL ELSE 100.0 * @matriculados / @cupo END AS DECIMAL(7,2)),
             umbralAdvertencia = TRY_CAST(NULLIF(TRIM(dbo.ufn_obtener_parametro('ASISTENCIA', 'UMBRAL_ALERTA_ADVERTENCIA')), '') AS DECIMAL(5,2)),
             umbralPerdida = TRY_CAST(NULLIF(TRIM(dbo.ufn_obtener_parametro('ASISTENCIA', 'UMBRAL_ALERTA_PERDIDA')), '') AS DECIMAL(5,2)),
             tomasDictadas = @tomasDictadas,

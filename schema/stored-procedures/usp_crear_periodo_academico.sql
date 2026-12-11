@@ -183,7 +183,7 @@ BEGIN
                 INSERT INTO dbo.PeriodoAcademico (id, institucion, nombre, codigo, fechaInicio, fechaFin, anio)
                 VALUES (
                     @idPeriodoDefecto, @idInstitucion, @nombreDef,
-                    YEAR(@fechaInicio) * 10 + IIF(MONTH(@fechaInicio) <= 6, 1, 2),
+                    YEAR(@fechaInicio) * 10 + CASE WHEN MONTH(@fechaInicio) <= 6 THEN 1 ELSE 2 END,
                     CAST(@fechaInicio AS DATE), CAST(@fechaFin AS DATE), YEAR(@fechaInicio)
                 );
 
@@ -237,6 +237,6 @@ BEGIN
         mensajeUsuarioResultado = @mensajeUsuarioResultado,
         mensajeTecnicoResultado = @mensajeTecnicoResultado,
         estadoResultado         = @estadoResultado,
-        idPeriodo               = IIF(@estadoResultado = 1, @idPeriodoDefecto, NULL);
+        idPeriodo               = CASE WHEN @estadoResultado = 1 THEN @idPeriodoDefecto ELSE NULL END;
 END;
 GO

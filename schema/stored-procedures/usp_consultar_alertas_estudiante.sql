@@ -95,7 +95,7 @@ BEGIN
             idTipo = a.idTipo, codigoTipo = a.codigoTipo, nombreTipo = a.nombreTipo, nivel = a.nivel,
             -- E2E H-16 (migracion 93): una alerta de nivel menor con la matricula YA en perdida (porcentaje vigente >= umbral de perdida de la
             -- misma vista) lleva el codigo de mensaje del tipo que crea la revision, para no decir "si llegas al 20 %" estando por encima.
-            codigoMensajeUsuario = IIF(tp.nivel IS NOT NULL AND a.nivel < tp.nivel AND r.porcentajeInasistencia >= r.umbralPerdida, tp.codigoMensajeUsuario, a.codigoMensajeUsuario),
+            codigoMensajeUsuario = CASE WHEN tp.nivel IS NOT NULL AND a.nivel < tp.nivel AND r.porcentajeInasistencia >= r.umbralPerdida THEN tp.codigoMensajeUsuario ELSE a.codigoMensajeUsuario END,
             idEstado = a.idEstado, codigoEstado = a.codigoEstado, estaVigente = a.estaVigente,
             porcentajeCruce = a.porcentajeCruce, umbralCruce = a.umbralCruce, horasFaltaCruce = a.horasFaltaCruce, horasDictadasCruce = a.horasDictadasCruce,
             fechaCruceUtc = a.fechaCruceUtc, porcentajeUltimaEvaluacion = a.porcentajeUltimaEvaluacion, fechaUltimaEvaluacionUtc = a.fechaUltimaEvaluacionUtc,

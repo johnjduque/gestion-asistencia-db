@@ -45,9 +45,9 @@ BEGIN
         IF @idPeriodo IS NOT NULL
         BEGIN
             SELECT  @total = COUNT(*),
-                    @regulares = ISNULL(SUM(IIF(x.peor = 1, 1, 0)), 0),
-                    @riesgo = ISNULL(SUM(IIF(x.peor = 2, 1, 0)), 0),
-                    @perdida = ISNULL(SUM(IIF(x.peor = 3, 1, 0)), 0)
+                    @regulares = COUNT(CASE WHEN x.peor = 1 THEN 1 END),
+                    @riesgo = COUNT(CASE WHEN x.peor = 2 THEN 1 END),
+                    @perdida = COUNT(CASE WHEN x.peor = 3 THEN 1 END)
             FROM (
                     SELECT  r.idEstudiante,
                             peor = MAX(CASE r.codigoPermanencia WHEN N'PERDIDA' THEN 3 WHEN N'RIESGO' THEN 2 ELSE 1 END)
@@ -58,17 +58,17 @@ BEGIN
             OPTION (RECOMPILE); -- @idPrograma/@idPeriodo se resuelven en los pasos 1 y 2: sin RECOMPILE el plan cacheado queda mal (~130 s con 5000 estudiantes)
 
             SELECT  @programadas = COUNT(*),
-                    @vencidas = ISNULL(SUM(IIF(c.estaVencida = 1, 1, 0)), 0),
-                    @ejecutadas = ISNULL(SUM(IIF(c.estaVencida = 1 AND c.tieneRegistroAsistencia = 1, 1, 0)), 0),
-                    @sinRegistro = ISNULL(SUM(IIF(c.estaVencida = 1 AND c.tieneRegistroAsistencia = 0, 1, 0)), 0),
-                    @sinProcedencia = ISNULL(SUM(IIF(c.procedenciaIndeterminada = 1, 1, 0)), 0)
+                    @vencidas = COUNT(CASE WHEN c.estaVencida = 1 THEN 1 END),
+                    @ejecutadas = COUNT(CASE WHEN c.estaVencida = 1 AND c.tieneRegistroAsistencia = 1 THEN 1 END),
+                    @sinRegistro = COUNT(CASE WHEN c.estaVencida = 1 AND c.tieneRegistroAsistencia = 0 THEN 1 END),
+                    @sinProcedencia = COUNT(CASE WHEN c.procedenciaIndeterminada = 1 THEN 1 END)
             FROM    dbo.uv_cumplimiento_sesion_grupo c
             WHERE   EXISTS (SELECT 1 FROM dbo.uv_grupo_programa gp WHERE gp.idGrupo = c.idGrupo AND gp.idPrograma = @idPrograma) AND c.idPeriodoAcademico = @idPeriodo
             OPTION (RECOMPILE);
 
             SELECT  @grupos = COUNT(*),
-                    @cupo = ISNULL(SUM(g.capacidadMaximaPermitida), 0),
-                    @matriculados = ISNULL(SUM(g.estudiantesActivos), 0)
+                    @cupo = CASE WHEN SUM(g.capacidadMaximaPermitida) IS NULL THEN 0 ELSE SUM(g.capacidadMaximaPermitida) END,
+                    @matriculados = CASE WHEN SUM(g.estudiantesActivos) IS NULL THEN 0 ELSE SUM(g.estudiantesActivos) END
             FROM    dbo.uv_grupo g
             WHERE   EXISTS (SELECT 1 FROM dbo.uv_grupo_programa gp WHERE gp.idGrupo = g.id AND gp.idPrograma = @idPrograma)
                     AND g.idPeriodoAcademico = @idPeriodo AND g.grupoEstaHablitado = 1
@@ -85,21 +85,21 @@ BEGIN
             estudiantesRegulares = @regulares,
             estudiantesRiesgo = @riesgo,
             estudiantesPerdida = @perdida,
-            tasaPermanencia = CAST(IIF(@total = 0, NULL, 100.0 * (@regulares + @riesgo) / @total) AS DECIMAL(5,2)),
+            tasaPermanencia = CAST(CASE WHEN @total = 0 THEN NULL ELSE 100.0 * (@regulares + @riesgo) / @total END AS DECIMAL(5,2)),
             sesionesProgramadas = @programadas,
             sesionesVencidas = @vencidas,
             sesionesEjecutadas = @ejecutadas,
             sesionesVencidasSinRegistro = @sinRegistro,
             sesionesSinProcedenciaTemporal = @sinProcedencia,
-            porcentajeCumplimiento = CAST(IIF(@vencidas = 0, NULL, 100.0 * @ejecutadas / @vencidas) AS DECIMAL(5,2)),
-            porcentajeProgresoCalendario = CAST(IIF(@programadas = 0, NULL, 100.0 * @vencidas / @programadas) AS DECIMAL(5,2)),
+            porcentajeCumplimiento = CAST(CASE WHEN @vencidas = 0 THEN NULL ELSE 100.0 * @ejecutadas / @vencidas END AS DECIMAL(5,2)),
+            porcentajeProgresoCalendario = CAST(CASE WHEN @programadas = 0 THEN NULL ELSE 100.0 * @vencidas / @programadas END AS DECIMAL(5,2)),
             umbralAdvertencia = TRY_CAST(NULLIF(TRIM(dbo.ufn_obtener_parametro('ASISTENCIA', 'UMBRAL_ALERTA_ADVERTENCIA')), '') AS DECIMAL(5,2)),
             umbralPerdida = TRY_CAST(NULLIF(TRIM(dbo.ufn_obtener_parametro('ASISTENCIA', 'UMBRAL_ALERTA_PERDIDA')), '') AS DECIMAL(5,2)),
             totalDocentes = @docentes,
             gruposActivos = @grupos,
             cupoTotal = @cupo,
             matriculadosActivos = @matriculados,
-            tasaAforo = CAST(IIF(@cupo = 0, NULL, 100.0 * @matriculados / @cupo) AS DECIMAL(7,2)),
+            tasaAforo = CAST(CASE WHEN @cupo = 0 THEN NULL ELSE 100.0 * @matriculados / @cupo END AS DECIMAL(7,2)),
             estudiantesRegistrados = @estudiantesRegistrados
         FROM dbo.uv_programa p
         LEFT JOIN dbo.uv_periodo_academico pa ON pa.id = @idPeriodo

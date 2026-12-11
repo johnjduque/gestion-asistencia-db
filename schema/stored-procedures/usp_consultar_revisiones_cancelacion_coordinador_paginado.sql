@@ -114,7 +114,7 @@ BEGIN
             horasDictadasActual = rs.horasDictadas,
             umbralPerdida = rs.umbralPerdida,
             esResolutorActual = CAST(res.esResolutor AS BIT),
-            accionesPermitidas = CASE WHEN res.esResolutor = 1 AND rv.codigoEstadoMatricula = @codigoInscrita THEN ISNULL(acc.acciones, N'') ELSE N'' END, -- ISNULL sobre agregacion (permitido): STRING_AGG
+            accionesPermitidas = CASE WHEN res.esResolutor = 1 AND rv.codigoEstadoMatricula = @codigoInscrita THEN CASE WHEN acc.acciones IS NULL THEN N'' ELSE acc.acciones END ELSE N'' END, -- CASE sobre agregacion (decision 10B): STRING_AGG
             totalRegistros = COUNT(1) OVER(),
             -- CIERRE-W3I: nivel de permanencia vigente (REGULAR/RIESGO/PERDIDA) con la unica regla y los umbrales del catalogo
             codigoPermanenciaActual = rs.codigoPermanencia
@@ -129,7 +129,7 @@ BEGIN
             ORDER BY p.nombrePrograma ASC, p.id ASC
         ) x
         OUTER APPLY (
-            SELECT esResolutor = CAST(IIF(EXISTS (SELECT 1 FROM dbo.ufn_revision_cancelacion_resolutores(rv.idEstudianteGrupo, rv.idUsuarioDecisionDocente) f WHERE f.idUsuario = @idUsuarioDefecto), 1, 0) AS BIT)
+            SELECT esResolutor = CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.ufn_revision_cancelacion_resolutores(rv.idEstudianteGrupo, rv.idUsuarioDecisionDocente) f WHERE f.idUsuario = @idUsuarioDefecto) THEN 1 ELSE 0 END AS BIT)
         ) res
         OUTER APPLY (
             SELECT acciones = STRING_AGG(t.codigoDecision, N',') WITHIN GROUP (ORDER BY t.codigoDecision DESC)
