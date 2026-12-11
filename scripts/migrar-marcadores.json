@@ -1031,6 +1031,13 @@
       { "objeto": "dbo.usp_consultar_directorio_estudiantes_paginado", "contiene": "@numeroIdentificacion NVARCHAR(20)" },
       { "objeto": "dbo.usp_crear_decano", "contiene": "@numeroIdentificacion    NVARCHAR(20)" },
       { "objeto": "dbo.usp_crear_decano_con_facultad", "contiene": "@numeroIdentificacion   NVARCHAR(20)" }
+    ],
+    "146_td006b_identificacion_por_tipo": [
+      { "objeto": "dbo.ufn_validar_numero_identificacion_tipo" },
+      { "objeto": "dbo.uv_tipo_identificacion", "contiene": "longitudMaxima" },
+      { "objeto": "dbo.usp_sincronizar_usuario_interno", "contiene": "dbo.ufn_validar_numero_identificacion_tipo(@idTipoIdIdentificacionDefecto, @numeroIdentificacionDefecto) = 0" },
+      { "objeto": "dbo.usp_corregir_documento_usuario_interno", "contiene": "dbo.ufn_validar_numero_identificacion_tipo(@idTipoDestino, @numeroDestino) = 0" },
+      { "objeto": "dbo.usp_resolver_persona_alta_interno", "contiene": "PASO 4B (TD-006B, migracion 146)" }
     ]
   }
 }

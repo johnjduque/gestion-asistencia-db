@@ -16,7 +16,8 @@ GO
 --   TD006_04_ALTA_CEROS_Y_LETRAS           usp_sincronizar_usuario_interno conserva los ceros a la izquierda y guarda el pasaporte en mayusculas
 --   TD006_05_UNICIDAD_NORMALIZADA          el mismo documento con otra capitalizacion o con espacios se rechaza (ERR_UNICIDAD_DOCUMENTO)
 --   TD006_06_RECHAZA_FORMATO_INVALIDO      3 caracteres, espacios internos, simbolos y tildes: estadoResultado = 0 y sin fila nueva
---   TD006_07_PARAMETROS_Y_MENSAJE          limites 4 y 20 y texto del mensaje ERR_NUMERO_IDENTIFICACION_INVALIDO
+--   TD006_07_PARAMETROS_Y_MENSAJE          limites 4 y 20 y texto del mensaje ERR_NUMERO_IDENTIFICACION_INVALIDO (TD-006B: menciona el tipo)
+--   TD-006B (migracion 146): el pasaporte de 04 y 05 se da de alta como PA; la regla por tipo se prueba en test_td006b_identificacion_por_tipo.sql
 --   TD006_TRANCOUNT_ZERO
 -- Todo corre en UNA transaccion con ROLLBACK final.
 -- ============================================================================
@@ -36,8 +37,10 @@ GO
 PRINT 'TEST START: test_td006_identificacion_texto';
 
 DECLARE @tipoCC UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.TipoIdentificacion WHERE tipoIdentificacion = 'CC');
-IF @tipoCC IS NULL
-    THROW 59701, 'TEST FAILED: TD006 falta el tipo de identificacion CC en el seed.', 1;
+-- TD-006B (migracion 146): el pasaporte (PA) admite letras; la cedula (CC) solo digitos. Los casos con letras usan PA.
+DECLARE @tipoPA UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.TipoIdentificacion WHERE tipoIdentificacion = 'PA');
+IF @tipoCC IS NULL OR @tipoPA IS NULL
+    THROW 59701, 'TEST FAILED: TD006 faltan los tipos de identificacion CC o PA en el seed.', 1;
 
 DECLARE @corr UNIQUEIDENTIFIER = NEWID(), @ok BIT, @n INT, @mu NVARCHAR(4000), @mt NVARCHAR(4000), @estado BIT, @antes INT, @despues INT;
 DECLARE @veintiuno NVARCHAR(4000) = N'123456789012345678901';
@@ -90,7 +93,7 @@ BEGIN TRY
 
     -- ===================================================================== 04
     EXEC dbo.usp_sincronizar_usuario_interno
-        @idTipoIdIdentificacion = @tipoCC, @numeroIdentificacion = N'  ab12cd34 ',
+        @idTipoIdIdentificacion = @tipoPA, @numeroIdentificacion = N'  ab12cd34 ',
         @primerApellido = N'Pasaporte', @segundoApellido = N'', @primerNombre = N'Qa', @segundoNombre = N'',
         @correo = N'pasaporte.qa.td006@uco.edu.co', @password = N'HashBackend_QaTd006', @idCorrelacion = @corr,
         @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @estado OUTPUT;
@@ -113,7 +116,7 @@ BEGIN TRY
     -- ===================================================================== 05
     SELECT @antes = COUNT(*) FROM dbo.Usuario;
     EXEC dbo.usp_sincronizar_usuario_interno
-        @idTipoIdIdentificacion = @tipoCC, @numeroIdentificacion = N' Ab12Cd34',
+        @idTipoIdIdentificacion = @tipoPA, @numeroIdentificacion = N' Ab12Cd34',
         @primerApellido = N'Otro', @segundoApellido = N'', @primerNombre = N'Qa', @segundoNombre = N'',
         @correo = N'otro.qa.td006@uco.edu.co', @password = N'HashBackend_QaTd006', @idCorrelacion = @corr,
         @mensajeUsuarioResultado = @mu OUTPUT, @mensajeTecnicoResultado = @mt OUTPUT, @estadoResultado = @estado OUTPUT;
@@ -162,7 +165,7 @@ BEGIN TRY
                     AND (SELECT valor FROM dbo.CatalogoParametro WHERE grupo = 'VALIDACION' AND clave = 'NUMERO_IDENTIFICACION_MAX_DIGITOS') = '20'
                     AND EXISTS (SELECT 1 FROM dbo.CatalogoMensajeUsuario
                                 WHERE codigo = 'ERR_NUMERO_IDENTIFICACION_INVALIDO'
-                                  AND contenido = N'El número de identificación debe tener entre 4 y 20 caracteres, solo letras y números, sin espacios.')
+                                  AND contenido = N'El número de identificación no cumple el formato de su tipo de documento: la cédula, la tarjeta de identidad, la cédula de extranjería y el PEP solo admiten números; el pasaporte admite letras y números; sin espacios.')
                    THEN 1 ELSE 0 END;
     EXEC #td006_expect 'TD006_07_PARAMETROS_Y_MENSAJE', @ok;
     PRINT 'TEST_PASS:TD006_07_PARAMETROS_Y_MENSAJE';

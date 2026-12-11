@@ -88,11 +88,11 @@ BEGIN
         SET @estadoResultado = 0;
     END
 
-        -- B. Validar Número de Identificación
-        IF @estadoResultado = 1 AND dbo.ufn_validar_numero_identificacion(@numeroIdentificacionDefecto) = 0
+        -- B. Validar Número de Identificación con la regla de su tipo (TD-006B, migracion 146: ERR_NUMERO_IDENTIFICACION_INVALIDO)
+        IF @estadoResultado = 1 AND dbo.ufn_validar_numero_identificacion_tipo(@idTipoIdIdentificacionDefecto, @numeroIdentificacionDefecto) = 0
         BEGIN
         EXEC dbo.usp_obtener_mensaje_catalogo
-                @p_codigo = 'VAL_001',
+                @p_codigo = 'ERR_NUMERO_IDENTIFICACION_INVALIDO',
                 @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                 @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
 

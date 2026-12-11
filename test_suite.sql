@@ -329,6 +329,8 @@ PRINT '======================================================================';
 :r /tmp/test/test_a1_reglas_cierre.sql
 -- TD-006: numero de identificacion como texto (migraciones 140 a 142)
 :r /tmp/test/test_td006_identificacion_texto.sql
+-- TD-006B: numero de identificacion validado con la regla de su tipo (migracion 146)
+:r /tmp/test/test_td006b_identificacion_por_tipo.sql
 
 IF @@TRANCOUNT <> 0
 BEGIN

@@ -8,6 +8,9 @@ classDiagram
         +UUID id
         +String tipoIdentificacion
         +String nombre
+        +Boolean admiteLetras
+        +int longitudMinima
+        +int longitudMaxima
     }
 
     class Empleado {
