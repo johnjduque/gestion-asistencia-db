@@ -981,6 +981,38 @@
     ],
     "135_e2e_a2_estado_coordinador": [
       { "objeto": "dbo.usp_consultar_coordinadores_facultad_paginado", "contiene": "E2E A2 F-15/F-17" }
+    ],
+    "143_sin_isnull_vistas_parte2": [
+      { "objeto": "dbo.uv_periodo_academico", "contiene": "SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE CASE WHEN z.zona IS NULL THEN 'SA Pacific Standard Time' ELSE z.zona EN" }
+    ],
+    "144_sin_isnull_procedimientos_parte2": [
+      { "objeto": "dbo.usp_abrir_toma_asistencia", "contiene": "SET @p1 = CASE WHEN @codigoModo IS NULL THEN N'NULL' ELSE @codigoModo END;" },
+      { "objeto": "dbo.usp_actualizar_periodo_academico", "contiene": "SET @parametroRechazo2 = CASE WHEN @codigoRechazo = 'PER_011' THEN CONVERT(NVARCHAR(10), @fechaFinCalculada, 23) ELSE NU" },
+      { "objeto": "dbo.usp_consultar_aforo_grupos_facultad", "contiene": "tasaAforo = CAST(CASE WHEN g.capacidadMaximaPermitida IS NULL OR g.capacidadMaximaPermitida = 0 THEN NULL ELSE 100.0 * g" },
+      { "objeto": "dbo.usp_consultar_alertas_estudiante", "contiene": "codigoMensajeUsuario = CASE WHEN tp.nivel IS NOT NULL AND a.nivel < tp.nivel AND r.porcentajeInasistencia >= r.umbralPer" },
+      { "objeto": "dbo.usp_consultar_asistencias_toma_filtrada_paginado", "contiene": "CAST(CASE WHEN d.idDetalle IS NULL OR rc.codigo = N'SJC' THEN 1 ELSE 0 END AS BIT)," },
+      { "objeto": "dbo.usp_consultar_audiencias_realtime_grupo", "contiene": "esDocenteTitular = CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.uv_grupo g INNER JOIN dbo.uv_docente_identidad d ON d.id = g" },
+      { "objeto": "dbo.usp_consultar_bitacora_estudiante_programa", "contiene": "SELECT TOP 1 asistio = CAST(CASE WHEN h.codigoRazonCausaConsolidado = N'AN' THEN 1 ELSE 0 END AS BIT)," },
+      { "objeto": "dbo.usp_consultar_dias_festivos", "contiene": "DECLARE @incluir              BIT = CASE WHEN @incluirInactivos IS NULL THEN 0 ELSE @incluirInactivos END;" },
+      { "objeto": "dbo.usp_consultar_directorio_estudiantes_paginado", "contiene": "DECLARE @pagina INT = CASE WHEN @numeroPagina IS NULL OR @numeroPagina < 1 THEN 1 ELSE @numeroPagina END;" },
+      { "objeto": "dbo.usp_consultar_kpis_coordinador", "contiene": "@regulares = COUNT(CASE WHEN x.peor = 1 THEN 1 END)," },
+      { "objeto": "dbo.usp_consultar_kpis_decano", "contiene": "@regulares = COUNT(CASE WHEN x.peor = 1 THEN 1 END)," },
+      { "objeto": "dbo.usp_consultar_kpis_institucion", "contiene": "@regulares = COUNT(CASE WHEN x.peor = 1 THEN 1 END)," },
+      { "objeto": "dbo.usp_consultar_periodos_academicos_consulta_paginado", "contiene": "SET @patron = CASE WHEN NULLIF(TRIM(@busqueda), N'') IS NULL THEN NULL ELSE CONCAT(N'%', REPLACE(REPLACE(REPLACE(UPPER(T" },
+      { "objeto": "dbo.usp_consultar_periodos_academicos_paginado", "contiene": "esVigente         = CAST(CASE WHEN pa.fechaInicio <= @hoy AND pa.fechaFin >= @hoy THEN 1 ELSE 0 END AS BIT)," },
+      { "objeto": "dbo.usp_consultar_resumen_sesiones_grupo_docente", "contiene": "CASE WHEN c.presentes IS NULL THEN 0 ELSE c.presentes END, CASE WHEN c.parciales IS NULL THEN 0 ELSE c.parciales END," },
+      { "objeto": "dbo.usp_consultar_revisiones_cancelacion_coordinador_paginado", "contiene": "accionesPermitidas = CASE WHEN res.esResolutor = 1 AND rv.codigoEstadoMatricula = @codigoInscrita THEN CASE WHEN acc.acc" },
+      { "objeto": "dbo.usp_consultar_revisiones_cancelacion_docente_paginado", "contiene": "accionesPermitidas = CAST(CASE WHEN rv.codigoEstadoMatricula = @codigoInscrita THEN CASE WHEN acc.acciones IS NULL THEN" },
+      { "objeto": "dbo.usp_consultar_sesiones_materia_estudiante", "contiene": "plazoJustificacionVigente   = CAST(CASE WHEN pag.estaCancelada = 0 AND lim.fechaLimiteUtc IS NOT NULL" },
+      { "objeto": "dbo.usp_consultar_sesiones_pendientes_aviso_falta", "contiene": "DECLARE @lote INT = CASE WHEN @tamanoLote IS NULL THEN dbo.ufn_obtener_parametro_int(NULL, 'AVISO_FALTA_SESION', 'LOTE')" },
+      { "objeto": "dbo.usp_consultar_sesiones_pendientes_aviso_sin_toma", "contiene": "DECLARE @lote INT = CASE WHEN @tamanoLote IS NULL THEN dbo.ufn_obtener_parametro_int(NULL, 'AVISO_SESION_SIN_TOMA', 'LOT" },
+      { "objeto": "dbo.usp_crear_decano", "contiene": "SET @facultadIndicada = CASE WHEN @idFacultad IS NULL THEN @nombreFacultadDef ELSE CONVERT(NVARCHAR(36), @idFacultad) EN" },
+      { "objeto": "dbo.usp_crear_decano_con_facultad", "contiene": "idDecano                = CASE WHEN @estadoResultado = 1 THEN @idDecanoDefecto ELSE NULL END," },
+      { "objeto": "dbo.usp_crear_periodo_academico", "contiene": "YEAR(@fechaInicio) * 10 + CASE WHEN MONTH(@fechaInicio) <= 6 THEN 1 ELSE 2 END," },
+      { "objeto": "dbo.usp_crear_sesion_interno", "contiene": "SELECT @numeroSiguiente = CASE WHEN MAX(numero) IS NULL THEN 0 ELSE MAX(numero) END + 1" },
+      { "objeto": "dbo.usp_evaluar_alertas_inasistencia_grupo", "contiene": "(SELECT idEstudianteGrupo = e.idEstudianteGrupo, tipo = t.codigo, estadoNuevo = CASE WHEN e.accion = 'SUPERAR' THEN N'SU" },
+      { "objeto": "dbo.usp_radicar_solicitud_revision_interno", "contiene": "ORDER BY CASE WHEN c.codigo = @categoriaDefecto THEN 0 ELSE 1 END, c.id;" },
+      { "objeto": "dbo.usp_resolver_revision_cancelacion", "contiene": "SET @motivoMin = CASE WHEN @motivoMin IS NULL THEN 10 ELSE @motivoMin END;" }
     ]
   }
 }
