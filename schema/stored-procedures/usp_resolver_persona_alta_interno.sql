@@ -15,6 +15,7 @@ GO
 --   2. Lee con bloqueo la persona por tipo y numero de documento y la persona por correo.
 --   3. ADS_004 si documento y correo son de personas distintas o solo uno de los dos existe.
 --   4. Persona existente con el rol @codigoRol: DECANO -> DEC_020 (activo) o DEC_021 (inactivo); COORDINADOR -> COO_004 o COO_005.
+--   4B. Persona nueva: el numero cumple la regla de su tipo (ERR_NUMERO_IDENTIFICACION_INVALIDO, TD-006B).
 --   5. Persona nueva y @validarCorreoInstitucional = 1: correo institucional (VCE_008, usp_validar_correo_institucional_personal_interno).
 --   @idUsuario sale con la persona existente (mismo documento y correo) o NULL si es un alta nueva.
 -- =============================================================================
@@ -107,6 +108,19 @@ BEGIN
             SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
             SET @estadoResultado = 0;
         END
+    END
+
+    -- PASO 4B (TD-006B, migracion 146): una persona nueva trae un numero que cumple la regla de su tipo (ERR_NUMERO_IDENTIFICACION_INVALIDO);
+    -- una persona que ya existe conserva su documento
+    IF @estadoResultado = 1 AND @idUsuario IS NULL
+       AND dbo.ufn_validar_numero_identificacion_tipo(@idTipoIdIdentificacion, @numeroIdentificacion) = 0
+    BEGIN
+        EXEC dbo.usp_obtener_mensaje_catalogo
+            @p_codigo = 'ERR_NUMERO_IDENTIFICACION_INVALIDO',
+            @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+            @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+        SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+        SET @estadoResultado = 0;
     END
 
     -- PASO 5 (DEC-073): una persona nueva usa el correo institucional (VCE_008); una persona que ya existe conserva el suyo

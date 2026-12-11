@@ -21,6 +21,9 @@ erDiagram
         UUID id PK
         VARCHAR tipoIdentificacion
         NVARCHAR nombre
+        BIT admiteLetras
+        INT longitudMinima
+        INT longitudMaxima
     }
 
     Institucion {

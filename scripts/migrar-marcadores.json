@@ -989,7 +989,7 @@
     ],
     "141_td006_identificacion_texto_escrituras": [
       { "objeto": "dbo.usp_sincronizar_usuario_interno", "contiene": "ufn_normalizar_numero_identificacion(@numeroIdentificacion), 'GENERAL', 'CADENA_VACIA')" },
-      { "objeto": "dbo.usp_corregir_documento_usuario_interno", "contiene": "dbo.ufn_validar_numero_identificacion(@numeroDestino) = 0" }
+      { "objeto": "dbo.usp_corregir_documento_usuario_interno", "contiene": "ELSE dbo.ufn_normalizar_numero_identificacion(@numeroIdentificacion) END" }
     ],
     "142_td006_identificacion_texto_consultas": [
       { "objeto": "dbo.usp_buscar_estudiante_por_documento_grupo", "contiene": "dbo.ufn_validar_numero_identificacion(@numeroIdentificacion) = 0" },
@@ -1031,6 +1031,13 @@
       { "objeto": "dbo.usp_consultar_directorio_estudiantes_paginado", "contiene": "@numeroIdentificacion NVARCHAR(20)" },
       { "objeto": "dbo.usp_crear_decano", "contiene": "@numeroIdentificacion    NVARCHAR(20)" },
       { "objeto": "dbo.usp_crear_decano_con_facultad", "contiene": "@numeroIdentificacion   NVARCHAR(20)" }
+    ],
+    "146_td006b_identificacion_por_tipo": [
+      { "objeto": "dbo.ufn_validar_numero_identificacion_tipo" },
+      { "objeto": "dbo.uv_tipo_identificacion", "contiene": "longitudMaxima" },
+      { "objeto": "dbo.usp_sincronizar_usuario_interno", "contiene": "dbo.ufn_validar_numero_identificacion_tipo(@idTipoIdIdentificacionDefecto, @numeroIdentificacionDefecto) = 0" },
+      { "objeto": "dbo.usp_corregir_documento_usuario_interno", "contiene": "dbo.ufn_validar_numero_identificacion_tipo(@idTipoDestino, @numeroDestino) = 0" },
+      { "objeto": "dbo.usp_resolver_persona_alta_interno", "contiene": "PASO 4B (TD-006B, migracion 146)" }
     ]
   }
 }

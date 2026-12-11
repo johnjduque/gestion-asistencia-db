@@ -14,7 +14,7 @@ GO
 --   * @idTipoIdIdentificacion y @numeroIdentificacion NULL conservan el valor actual (sin cambio => no-op).
 --   * IDENTIDAD.PERMITIR_CORREGIR_DOCUMENTO distinto de 1: cualquier cambio de documento se rechaza con IDE_003.
 --   * Si el documento cambia, el motivo es obligatorio (1..500): IDE_001.
---   * Tipo existente, numero valido (VAL_001) y unico excluyendo al propio usuario (ERR_UNICIDAD_DOCUMENTO,
+--   * Tipo existente, numero valido para su tipo (ERR_NUMERO_IDENTIFICACION_INVALIDO, TD-006B) y unico excluyendo al propio usuario (ERR_UNICIDAD_DOCUMENTO,
 --     leido con UPDLOCK/HOLDLOCK).
 -- @soloValidar = 1 valida sin escribir: las fachadas lo llaman antes de cualquier escritura para que un rechazo no
 -- necesite ROLLBACK (prohibido dentro de INSERT ... EXEC). @documentoCambiado = 1 indica que el documento cambia.
@@ -93,7 +93,7 @@ BEGIN
                 SET @estadoResultado = 0;
             END
 
-            -- PASO 5: tipo existente, numero valido (VAL_001) y unico excluyendo al propio usuario (lectura con bloqueo)
+            -- PASO 5: tipo existente, numero valido para su tipo (ERR_NUMERO_IDENTIFICACION_INVALIDO) y unico excluyendo al propio usuario (lectura con bloqueo)
             IF @estadoResultado = 1
             BEGIN
                 EXEC dbo.usp_validar_tipo_identificacion_exista_por_id_interno
@@ -104,10 +104,11 @@ BEGIN
                     @estadoResultado = @estadoResultado OUTPUT;
             END
 
-            IF @estadoResultado = 1 AND dbo.ufn_validar_numero_identificacion(@numeroDestino) = 0
+            -- TD-006B (migracion 146): el numero cumple la regla de su tipo (ERR_NUMERO_IDENTIFICACION_INVALIDO)
+            IF @estadoResultado = 1 AND dbo.ufn_validar_numero_identificacion_tipo(@idTipoDestino, @numeroDestino) = 0
             BEGIN
                 EXEC dbo.usp_obtener_mensaje_catalogo
-                    @p_codigo = 'VAL_001',
+                    @p_codigo = 'ERR_NUMERO_IDENTIFICACION_INVALIDO',
                     @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                     @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
                 SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
