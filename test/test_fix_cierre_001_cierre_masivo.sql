@@ -48,8 +48,11 @@ BEGIN TRY
     SET @ok = IIF((SELECT COUNT(*) FROM #fix1c) = 1
                   AND EXISTS (SELECT 1 FROM #fix1c WHERE estadoResultado = 0 AND mensajeTecnicoResultado LIKE N'DBCODE=PER_001|%')
                   AND (SELECT COUNT(*) FROM dbo.EstudianteGrupo WHERE estado = @idEstadoActivo) = @act
-                  AND (SELECT COUNT(*) FROM dbo.AuditoriaEvento WHERE action = N'CIERRE_MASIVO_PERIODO') = @aud, 1, 0);
-    IF @ok <> 1 THROW 54911, 'TEST FAILED FIX001_CIE_01: un codigo de periodo inexistente debe responder PER_001 sin cerrar ni auditar nada.', 1;
+                  AND (SELECT COUNT(*) FROM dbo.AuditoriaEvento WHERE action = N'CIERRE_MASIVO_PERIODO') = @aud + 1
+                  AND EXISTS (SELECT 1 FROM dbo.AuditoriaEvento WHERE action = N'CIERRE_MASIVO_PERIODO' AND correlationId = @corr AND result = N'FAILURE'), 1, 0);
+    -- A1 (decision 8, migracion 134): el intento rechazado no cierra nada pero SI queda auditado como FAILURE (una fila)
+    IF @ok <> 1 THROW 54911, 'TEST FAILED FIX001_CIE_01: un codigo de periodo inexistente debe responder PER_001 sin cerrar nada y auditar solo el rechazo (FAILURE).', 1;
+    SET @aud = @aud + 1;
     PRINT 'TEST_PASS:FIX001_CIE_01_CODIGO_INEXISTENTE';
 
     -- FIX001_CIE_02: codigo nulo, vacio o solo espacios
@@ -68,8 +71,9 @@ BEGIN TRY
         SET @orden += 1;
     END
     IF (SELECT COUNT(*) FROM dbo.EstudianteGrupo WHERE estado = @idEstadoActivo) <> @act
-       OR (SELECT COUNT(*) FROM dbo.AuditoriaEvento WHERE action = N'CIERRE_MASIVO_PERIODO') <> @aud
-        THROW 54913, 'TEST FAILED FIX001_CIE_02: un codigo nulo o vacio no debe cerrar ni auditar nada.', 1;
+       OR (SELECT COUNT(*) FROM dbo.AuditoriaEvento WHERE action = N'CIERRE_MASIVO_PERIODO') <> @aud + 3
+        THROW 54913, 'TEST FAILED FIX001_CIE_02: un codigo nulo o vacio no debe cerrar nada y solo audita los 3 rechazos (FAILURE).', 1;
+    SET @aud = @aud + 3;
     PRINT 'TEST_PASS:FIX001_CIE_02_CODIGO_VACIO';
 
     -- FIX001_CIE_03: codigo valido, por nombre y por codigo numerico: cierra ese periodo (vacio, no cambia matriculas de otros) y audita su id
