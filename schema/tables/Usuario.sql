@@ -10,7 +10,7 @@ BEGIN
 CREATE TABLE [dbo].[Usuario] (
     [id] uniqueidentifier NOT NULL,
     [tipoIdIdentificacion] uniqueidentifier NOT NULL,
-    [numeroIdentificacion] int NOT NULL,
+    [numeroIdentificacion] nvarchar(20) NOT NULL,
     [primerApellido] nvarchar(50) NOT NULL,
     [segundoApellido] nvarchar(50) NOT NULL,
     [primerNombre] nvarchar(50) NOT NULL,

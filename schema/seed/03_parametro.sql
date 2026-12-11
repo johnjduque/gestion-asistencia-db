@@ -16,8 +16,8 @@ USING (VALUES
     ('GENERAL', 'ENTERO_CERO', '0', 'INT', '0'),
 
     -- Parámetros de Validación Biográfica y Formato
-    ('VALIDACION', 'NUMERO_IDENTIFICACION_MIN_DIGITOS', '6', 'INT', '6'),
-    ('VALIDACION', 'NUMERO_IDENTIFICACION_MAX_DIGITOS', '10', 'INT', '10'),
+    ('VALIDACION', 'NUMERO_IDENTIFICACION_MIN_DIGITOS', '4', 'INT', '4'),
+    ('VALIDACION', 'NUMERO_IDENTIFICACION_MAX_DIGITOS', '20', 'INT', '20'),
 
     -- Parámetros Globales Funcionales y Técnicos
     ('GLOBAL_FUN_GEN', 'Rol_Usuario', 'analista', 'STRING', 'analista'),
