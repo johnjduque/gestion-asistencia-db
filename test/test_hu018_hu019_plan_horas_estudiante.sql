@@ -33,7 +33,7 @@ DECLARE @carOBL        UNIQUEIDENTIFIER = (SELECT id FROM dbo.CaracterAsignatura
 DECLARE @carOPT        UNIQUEIDENTIFIER = (SELECT id FROM dbo.CaracterAsignaturaPlan WHERE codigo = N'OPT');
 DECLARE @estA          UNIQUEIDENTIFIER = (SELECT id FROM dbo.EstadoEstudianteGrupo WHERE codigo = N'A');
 DECLARE @estI          UNIQUEIDENTIFIER = (SELECT id FROM dbo.EstadoEstudianteGrupo WHERE codigo = N'I');
-DECLARE @tipoManual    UNIQUEIDENTIFIER = (SELECT id FROM dbo.TipoCancelacionSesion WHERE esAutomatica = 0);
+DECLARE @tipoManual    UNIQUEIDENTIFIER = (SELECT id FROM dbo.TipoCancelacionSesion WHERE codigo = N'DOCENTE');
 IF @idInstitucion IS NULL OR @tipoId IS NULL OR @tipoProg IS NULL OR @sem1 IS NULL OR @sem2 IS NULL OR @sem3 IS NULL OR @area IS NULL
    OR @compESP IS NULL OR @carOBL IS NULL OR @carOPT IS NULL OR @estA IS NULL OR @estI IS NULL OR @tipoManual IS NULL
     THROW 54600, 'TEST FAILED: fixtures base no disponibles.', 1;

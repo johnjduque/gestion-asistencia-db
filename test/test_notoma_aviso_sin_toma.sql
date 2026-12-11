@@ -42,7 +42,7 @@ GO
 
 DECLARE @modoManual UNIQUEIDENTIFIER = (SELECT id FROM dbo.ModoTomaAsistencia WHERE usaCodigoQr = 0);
 DECLARE @estCerrada UNIQUEIDENTIFIER = (SELECT id FROM dbo.EstadoTomaAsistencia WHERE estaAbierta = 0);
-DECLARE @tipoCancelacion UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.TipoCancelacionSesion WHERE esAutomatica = 0);
+DECLARE @tipoCancelacion UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.TipoCancelacionSesion WHERE codigo = N'DOCENTE');
 DECLARE @estPendiente UNIQUEIDENTIFIER = (SELECT id FROM dbo.EstadoSolicitudSesion WHERE esFinal = 0);
 IF @modoManual IS NULL OR @estCerrada IS NULL OR @tipoCancelacion IS NULL OR @estPendiente IS NULL
     THROW 59501, 'TEST FAILED NOTOMA_: faltan fixtures del seed (modo manual, estado de toma cerrada, tipo de cancelacion, estado de solicitud pendiente).', 1;

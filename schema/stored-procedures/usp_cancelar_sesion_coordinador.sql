@@ -20,7 +20,7 @@ GO
 --     SESION/OBSERVACION_CANCELACION_COORDINADOR_MAXIMA: SES_021;
 --   * mismas reglas de escritura que usp_cancelar_sesion: doble cancelacion SES_011 (se conserva el motivo original); con asistencia o
 --     toma SES_012 (ventana vigente) o SES_016 (terminada);
---   * SesionCancelacion.motivo = nombre del motivo [+ ': ' + observacion]; tipo = el manual (TipoCancelacionSesion.esAutomatica = 0);
+--   * SesionCancelacion.motivo = nombre del motivo [+ ': ' + observacion]; tipo = COORDINADOR (A1 N5, migracion 130: parametro SESION/CODIGO_TIPO_CANCELACION_COORDINADOR; antes se guardaba como DOCENTE);
 --     usuarioEjecutor = el coordinador (auditoria). Evento y aviso a estudiantes los publica el backend (SESION_CANCELADA).
 -- Transaccion propia o SAVE TRANSACTION; la fila de dbo.Sesion se bloquea (UPDLOCK, HOLDLOCK) antes de leer la cancelacion y la
 -- asistencia. Las ramas de rechazo no escriben: solo confirman la transaccion propia (compatible con INSERT ... EXEC).
@@ -52,6 +52,7 @@ AS
     DECLARE @observacionMaxima INT = dbo.ufn_obtener_parametro_int(NULL, 'SESION', 'OBSERVACION_CANCELACION_COORDINADOR_MAXIMA');
     DECLARE @margenMinutos     INT = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'MARGEN_RETARDO_MINUTOS');
     DECLARE @codigoMatriculaActiva NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_INSCRITA') AS NVARCHAR(10));
+    DECLARE @codigoTipoCancelacion NVARCHAR(20) = CAST(dbo.ufn_obtener_parametro('SESION', 'CODIGO_TIPO_CANCELACION_COORDINADOR') AS NVARCHAR(20));
     DECLARE @idTipoManual      UNIQUEIDENTIFIER;
     DECLARE @codigoTipoManual  NVARCHAR(20);
     DECLARE @nombreMotivo      NVARCHAR(200);
@@ -124,12 +125,12 @@ BEGIN
         BEGIN
             SELECT @idTipoManual = t.id, @codigoTipoManual = t.codigo
             FROM dbo.uv_tipo_cancelacion_sesion t
-            WHERE t.esAutomatica = 0;
+            WHERE t.codigo = @codigoTipoCancelacion AND t.esAutomatica = 0;
 
             IF @idTipoManual IS NULL
             BEGIN
                 EXEC dbo.usp_obtener_mensaje_catalogo
-                    @p_codigo = 'GEN_001', @p_param1 = 'TipoCancelacionSesion(esAutomatica = 0)',
+                    @p_codigo = 'GEN_001', @p_param1 = 'TipoCancelacionSesion(SESION/CODIGO_TIPO_CANCELACION_COORDINADOR)',
                     @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                     @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
                 SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);

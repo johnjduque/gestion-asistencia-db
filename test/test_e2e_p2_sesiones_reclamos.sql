@@ -29,7 +29,7 @@ BEGIN TRY
         ventanaCierreUtc DATETIME2(0) NULL, totalTomasSesion INT NULL, horasToma DECIMAL(12,6) NULL,
         idTomaCerradaAnterior UNIQUEIDENTIFIER NULL, numeroTomaCerradaAnterior SMALLINT NULL, totalAusentesMarcadosAnterior INT NULL);
     DECLARE @fin DATETIME2, @ini DATETIME2;   -- los argumentos de EXEC no admiten expresiones
-    DECLARE @tipoManual UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.TipoCancelacionSesion WHERE esAutomatica = 0 ORDER BY id);
+    DECLARE @tipoManual UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.TipoCancelacionSesion WHERE codigo = N'DOCENTE' ORDER BY id);
     DECLARE @tipoFestivo UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.TipoCancelacionSesion WHERE codigo = N'FESTIVO');
     -- hora local HH:MM de un dia futuro (hoy + n) expresada en UTC (procedencia UTC_V2)
     DECLARE @dia3 DATETIME2 = CAST(DATEADD(DAY, 3, @hoyLocal) AS DATETIME2);

@@ -14,7 +14,7 @@ GO
 -- El coordinador del programa rechaza la solicitud de una sesion extraordinaria. Mismas validaciones de entrada que
 -- usp_aprobar_solicitud_sesion (RBAC COORDINADOR, ambito SEC_002, solicitud en espera SES_024/SES_025, no cancelada SES_011) y las de
 -- usp_cancelar_sesion_coordinador para el motivo (catalogo MotivoCancelacionSesion activo: SES_019) y la observacion (SES_021).
--- La solicitud pasa al estado final con esAprobada = 0 y la sesion queda CANCELADA (SesionCancelacion, tipo manual, usuarioEjecutor =
+-- La solicitud pasa al estado final con esAprobada = 0 y la sesion queda CANCELADA (SesionCancelacion, tipo COORDINADOR (A1, migracion 130: SESION/CODIGO_TIPO_CANCELACION_COORDINADOR), usuarioEjecutor =
 -- el coordinador) para que todo el sistema la trate como cancelada. SesionCancelacion.motivo = SESION/PREFIJO_MOTIVO_SOLICITUD_RECHAZADA
 -- + ': ' + nombre del motivo [+ ': ' + observacion]. Una sesion pendiente no tiene asistencia ni tomas (SES_023), por lo que no aplican
 -- SES_012/SES_016. El aviso al docente lo publica el backend (usp_consultar_destinatarios_solicitud_sesion).
@@ -49,6 +49,7 @@ AS
     DECLARE @observacionMaximaTexto NVARCHAR(20);
     DECLARE @prefijoMotivo     NVARCHAR(200) = CAST(dbo.ufn_obtener_parametro_texto(NULL, 'SESION', 'PREFIJO_MOTIVO_SOLICITUD_RECHAZADA') AS NVARCHAR(200));
     DECLARE @codigoMatriculaActiva NVARCHAR(10) = CAST(dbo.ufn_obtener_parametro('MATRICULA', 'ESTADO_INSCRITA') AS NVARCHAR(10));
+    DECLARE @codigoTipoCancelacion NVARCHAR(20) = CAST(dbo.ufn_obtener_parametro('SESION', 'CODIGO_TIPO_CANCELACION_COORDINADOR') AS NVARCHAR(20));
     DECLARE @idTipoManual      UNIQUEIDENTIFIER;
     DECLARE @nombreMotivo      NVARCHAR(200);
     DECLARE @motivoTexto       NVARCHAR(500);
@@ -109,7 +110,7 @@ BEGIN
         BEGIN
             SELECT @idTipoManual = t.id
             FROM dbo.uv_tipo_cancelacion_sesion t
-            WHERE t.esAutomatica = 0;
+            WHERE t.codigo = @codigoTipoCancelacion AND t.esAutomatica = 0;
 
             SELECT TOP 1 @idEstadoRechazada = e.id
             FROM dbo.uv_estado_solicitud_sesion e
@@ -119,7 +120,7 @@ BEGIN
             IF @idTipoManual IS NULL OR @idEstadoRechazada IS NULL
             BEGIN
                 EXEC dbo.usp_obtener_mensaje_catalogo
-                    @p_codigo = 'GEN_001', @p_param1 = 'TipoCancelacionSesion(esAutomatica = 0)/EstadoSolicitudSesion(esFinal = 1, esAprobada = 0)',
+                    @p_codigo = 'GEN_001', @p_param1 = 'TipoCancelacionSesion(SESION/CODIGO_TIPO_CANCELACION_COORDINADOR)/EstadoSolicitudSesion(esFinal = 1, esAprobada = 0)',
                     @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
                     @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
                 SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);

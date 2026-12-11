@@ -74,10 +74,11 @@ BEGIN TRY
                       AND EXISTS (SELECT 1 FROM dbo.EstudianteGrupo WHERE id = @idM AND estado = @active)
                       AND EXISTS (SELECT 1 FROM dbo.Grupo WHERE id = @idG AND cantidadEstudiantesFinalizaron = 0)
                       AND (SELECT COUNT(*) FROM dbo.EstudianteGrupo WHERE estado = @active) = @activasAntes
-                      AND (SELECT COUNT(*) FROM dbo.AuditoriaEvento WHERE action = N'CIERRE_MASIVO_PERIODO') = @audAntes
+                      AND (SELECT COUNT(*) FROM dbo.AuditoriaEvento WHERE action = N'CIERRE_MASIVO_PERIODO') = @audAntes + 1
+                      AND EXISTS (SELECT 1 FROM dbo.AuditoriaEvento WHERE correlationId = @corr AND action = N'CIERRE_MASIVO_PERIODO' AND result = N'FAILURE')
                       AND @@TRANCOUNT = 1, 1, 0);
         IF @ok <> 1
-            THROW 55011, 'TEST FAILED FIX002_CIE_01-03: un periodo que aun no termino (vigente, en planeacion o el dia de fechaFin) debe responder PER_007 con su fecha de fin, sin cerrar ni auditar nada.', 1;
+            THROW 55011, 'TEST FAILED FIX002_CIE_01-03: un periodo que aun no termino (vigente, en planeacion o el dia de fechaFin) debe responder PER_007 con su fecha de fin, sin cerrar nada y auditando solo el rechazo (FAILURE, A1 decision 8).', 1;
         PRINT CONCAT('TEST_PASS:FIX002_CIE_0', @orden, CASE @orden WHEN 1 THEN '_VIGENTE' WHEN 2 THEN '_PLANEACION' ELSE '_DIA_FECHA_FIN' END);
         SET @orden += 1;
     END

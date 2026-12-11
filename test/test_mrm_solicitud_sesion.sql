@@ -234,7 +234,7 @@ BEGIN TRY
                    WHERE ss.sesion = @sV1 AND e.codigo = N'RECHAZADA' AND ss.usuarioResolucion = @uCB AND ss.fechaResolucionUtc IS NOT NULL AND ss.observacion = N'Reprogramar')
         THROW 59076, 'TEST FAILED CULM001_MRM_06: la solicitud debe quedar RECHAZADA con usuario, fecha y observacion.', 1;
     IF NOT EXISTS (SELECT 1 FROM dbo.SesionCancelacion sc JOIN dbo.TipoCancelacionSesion t ON t.id = sc.tipoCancelacion
-                   WHERE sc.sesion = @sV1 AND t.esAutomatica = 0 AND sc.usuarioEjecutor = @uCB AND sc.diaFestivo IS NULL AND sc.idCorrelacion = @c
+                   WHERE sc.sesion = @sV1 AND t.codigo = N'COORDINADOR' AND sc.usuarioEjecutor = @uCB AND sc.diaFestivo IS NULL AND sc.idCorrelacion = @c
                      AND sc.motivo = CONCAT(@prefijo, N': ', @nombreMotivo, N': Reprogramar'))
         THROW 59077, 'TEST FAILED CULM001_MRM_06: SesionCancelacion debe tener el motivo con el prefijo de solicitud rechazada, el motivo del catalogo y la observacion.', 1;
     IF NOT EXISTS (SELECT 1 FROM dbo.uv_sesion_estado WHERE idSesion = @sV1 AND estaCancelada = 1 AND estadoSolicitud = N'RECHAZADA' AND pendienteAprobacion = 0 AND idUsuarioCancelacion = @uCB)
