@@ -958,6 +958,9 @@
       { "objeto": "dbo.usp_validar_sesion_ventana_registro_interno", "contiene": "DECLARE @toleranciaAplicada  INT = CASE WHEN @toleranciaMinutos IS NULL OR @toleranciaMinu" },
       { "objeto": "dbo.usp_validar_valor_parametro_externo_interno", "contiene": "SET @param1 = CASE WHEN @valorMinimo IS NULL THEN N'-' ELSE CASE WHEN @valorMinimo = FLOOR" },
       { "objeto": "dbo.usp_vincular_docente_programa", "contiene": "DECLARE @modoDocente BIT = CASE WHEN @idDocente IS NULL THEN 0 ELSE 1 END;" }
+    ],
+    "135_e2e_a2_estado_coordinador": [
+      { "objeto": "dbo.usp_consultar_coordinadores_facultad_paginado", "contiene": "E2E A2 F-15/F-17" }
     ]
   }
 }
