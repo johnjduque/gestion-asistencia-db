@@ -83,9 +83,14 @@ EXEC dbo.usp_radicar_solicitud_revision_asistencia_v4 @idEstudiante = 'ED32805D-
 SET @sol = (SELECT TOP 1 sr.id FROM dbo.SolicitudRevisionAsistencia sr JOIN dbo.Asistencia a ON a.id = sr.asistencia WHERE a.estudianteGrupo = 'C2709EB0-BC1B-519C-8D03-5C22CEAE8B53');
 
 -- 5. Solicitudes de sesion extraordinaria creadas por docentes (pendientes del coordinador)
---    Fechadas respecto a la carga: el sabado que cae al menos 2 dias despues (UTC).
+--    Fechadas respecto a la carga: el sabado que cae al menos 2 dias despues (UTC), o el dia siguiente si ese sabado ya no esta en el periodo.
 DECLARE @base DATE = DATEADD(DAY, 2, CAST(SYSUTCDATETIME() AS DATE));
 DECLARE @sabado DATETIME2(0) = CAST(DATEADD(DAY, (7 - DATEDIFF(DAY, '19000106', @base) % 7) % 7, @base) AS DATETIME2(0));
+-- Al final del semestre ese sabado puede caer despues del cierre del periodo (SES_035); entonces se usa el dia siguiente a la carga.
+DECLARE @finPeriodo DATE = (SELECT MIN(p.fechaFin) FROM dbo.Grupo g JOIN dbo.PeriodoAcademico p ON p.id = g.periodoAcademico
+                            WHERE g.id IN ('FC36AEF9-BBC4-532B-921E-660DCD9CD7DF', 'BD01E6A9-52B5-55A7-B0D1-4382B3721852'));
+IF CAST(@sabado AS DATE) > @finPeriodo
+    SET @sabado = CAST(DATEADD(DAY, 1, CAST(SYSUTCDATETIME() AS DATE)) AS DATETIME2(0));
 DECLARE @ini1 DATETIME2(0) = DATEADD(HOUR, 13, @sabado), @fin1 DATETIME2(0) = DATEADD(HOUR, 15, @sabado);
 DECLARE @ini2 DATETIME2(0) = DATEADD(HOUR, -1, @sabado), @fin2 DATETIME2(0) = DATEADD(HOUR, 1, @sabado);
 SET @c = NEWID();
