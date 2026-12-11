@@ -133,6 +133,13 @@ GO
 GO
 :r $(MIGDIR)/129_sin_isnull_procedimientos_up.sql
 GO
+-- TD-006: schema/ tambien incluye la 140 a 142 (numero de identificacion como texto); se aplican encima de la 129.
+:r $(MIGDIR)/140_td006_identificacion_texto_up.sql
+GO
+:r $(MIGDIR)/141_td006_identificacion_texto_escrituras_up.sql
+GO
+:r $(MIGDIR)/142_td006_identificacion_texto_consultas_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -150,6 +157,13 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
 PRINT 'SKBD_MIG90_UP1_OK';
 GO
 -- Decision 10B parte 1: primero la 129 y la 128.
+-- TD-006: primero la 142, la 141 y la 140.
+:r $(MIGDIR)/142_td006_identificacion_texto_consultas_down.sql
+GO
+:r $(MIGDIR)/141_td006_identificacion_texto_escrituras_down.sql
+GO
+:r $(MIGDIR)/140_td006_identificacion_texto_down.sql
+GO
 :r $(MIGDIR)/129_sin_isnull_procedimientos_down.sql
 GO
 :r $(MIGDIR)/128_sin_isnull_funciones_vistas_down.sql
@@ -339,6 +353,13 @@ GO
 :r $(MIGDIR)/128_sin_isnull_funciones_vistas_up.sql
 GO
 :r $(MIGDIR)/129_sin_isnull_procedimientos_up.sql
+GO
+-- TD-006: schema/ tambien incluye la 140 a 142 (numero de identificacion como texto); se aplican encima de la 129.
+:r $(MIGDIR)/140_td006_identificacion_texto_up.sql
+GO
+:r $(MIGDIR)/141_td006_identificacion_texto_escrituras_up.sql
+GO
+:r $(MIGDIR)/142_td006_identificacion_texto_consultas_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)

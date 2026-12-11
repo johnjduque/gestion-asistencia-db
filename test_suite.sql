@@ -324,6 +324,8 @@ PRINT '======================================================================';
 -- E2E 2026-12-10 P1 (migracion 112): integridad de administracion y decanatura, rango de anios del periodo y desborde de pagina
 :r /tmp/test/test_e2e_p1_integridad.sql
 :r /tmp/test/test_10b_sin_isnull.sql
+-- TD-006: numero de identificacion como texto (migraciones 140 a 142)
+:r /tmp/test/test_td006_identificacion_texto.sql
 
 IF @@TRANCOUNT <> 0
 BEGIN
