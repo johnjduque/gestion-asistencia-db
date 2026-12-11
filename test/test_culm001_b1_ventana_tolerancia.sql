@@ -31,7 +31,7 @@ JOIN dbo.uv_grupo g ON g.id = eg.idGrupo
 JOIN dbo.uv_docente_identidad di ON di.id = g.idDocente
 WHERE eg.codigoEstadoEstudiante = 'A' AND g.grupoEstaHablitado = 1 AND di.estaActivoUsuario = 1
 ORDER BY eg.id;
-DECLARE @tipoDocente UNIQUEIDENTIFIER = (SELECT id FROM dbo.TipoCancelacionSesion WHERE esAutomatica = 0);
+DECLARE @tipoDocente UNIQUEIDENTIFIER = (SELECT id FROM dbo.TipoCancelacionSesion WHERE codigo = N'DOCENTE');
 DECLARE @tol INT = dbo.ufn_obtener_parametro_int(NULL, 'ASISTENCIA', 'TOLERANCIA_MINUTOS');
 -- ATA D4: el margen sembrado es 0; esta prueba ejercita la ventana con un margen de 30 min que se pasa como parametro (@margenMinutos) al validador.
 DECLARE @margen INT = 30;

@@ -324,6 +324,8 @@ PRINT '======================================================================';
 -- E2E 2026-12-10 P1 (migracion 112): integridad de administracion y decanatura, rango de anios del periodo y desborde de pagina
 :r /tmp/test/test_e2e_p1_integridad.sql
 :r /tmp/test/test_10b_sin_isnull.sql
+-- A1 Reglas y cierre (migraciones 130 a 134): tipo COORDINADOR, limite de repropuestas, aviso al decano y cupo en la BD
+:r /tmp/test/test_a1_reglas_cierre.sql
 
 IF @@TRANCOUNT <> 0
 BEGIN

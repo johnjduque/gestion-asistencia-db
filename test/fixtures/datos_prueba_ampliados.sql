@@ -54,7 +54,7 @@ DECLARE @catOTR UNIQUEIDENTIFIER = (SELECT id FROM dbo.CategoriaJustificacion WH
 DECLARE @modoManual UNIQUEIDENTIFIER = (SELECT id FROM dbo.ModoTomaAsistencia WHERE usaCodigoQr = 0);
 DECLARE @modoQr UNIQUEIDENTIFIER = (SELECT id FROM dbo.ModoTomaAsistencia WHERE usaCodigoQr = 1);
 DECLARE @tomaCerrada UNIQUEIDENTIFIER = (SELECT id FROM dbo.EstadoTomaAsistencia WHERE estaAbierta = 0);
-DECLARE @cancelDocente UNIQUEIDENTIFIER = (SELECT id FROM dbo.TipoCancelacionSesion WHERE esAutomatica = 0);
+DECLARE @cancelDocente UNIQUEIDENTIFIER = (SELECT id FROM dbo.TipoCancelacionSesion WHERE codigo = N'DOCENTE');
 DECLARE @area UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.Area ORDER BY id);
 
 -- Entidades canonicas de las que cuelga el juego de datos.

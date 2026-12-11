@@ -45,7 +45,7 @@ DECLARE @estCerrada UNIQUEIDENTIFIER = (SELECT id FROM dbo.EstadoTomaAsistencia 
 DECLARE @estPendiente UNIQUEIDENTIFIER = (SELECT id FROM dbo.EstadoSolicitudSesion WHERE esFinal = 0);
 DECLARE @estRechazada UNIQUEIDENTIFIER = (SELECT id FROM dbo.EstadoSolicitudSesion WHERE esFinal = 1 AND esAprobada = 0);
 DECLARE @estAprobada UNIQUEIDENTIFIER = (SELECT id FROM dbo.EstadoSolicitudSesion WHERE esAprobada = 1);
-DECLARE @tipoCancelacion UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.TipoCancelacionSesion WHERE esAutomatica = 0);
+DECLARE @tipoCancelacion UNIQUEIDENTIFIER = (SELECT TOP 1 id FROM dbo.TipoCancelacionSesion WHERE codigo = N'DOCENTE');
 DECLARE @zona SYSNAME = dbo.ufn_obtener_parametro('TIEMPO', 'ZONA_HORARIA_SQLSERVER');
 DECLARE @hoy DATE = CAST(SYSUTCDATETIME() AT TIME ZONE 'UTC' AT TIME ZONE @zona AS DATE);
 IF @tipoCC IS NULL OR @idAsig IS NULL OR @idInstitucion IS NULL OR @estadoA IS NULL OR @modoManual IS NULL OR @estAbierta IS NULL OR @estCerrada IS NULL

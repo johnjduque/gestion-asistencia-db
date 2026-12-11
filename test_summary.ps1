@@ -1012,6 +1012,16 @@ try {
 catch {
     $resultFailures += "E2EP2_MIG_RUNNER $($_.Exception.Message)"
 }
+# A1 Reglas y cierre: migraciones 130 a 134 (tipo COORDINADOR, repropuestas, aviso al decano, cupo y auditoria de rechazos del cierre; down/up/up) en test/test_a1_migraciones.ps1.
+try {
+    $a1MigOutput = @(& (Join-Path $PSScriptRoot 'test/test_a1_migraciones.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
+    foreach ($line in $a1MigOutput) { Write-Host $line }
+    if ($a1MigOutput -contains 'TEST_PASS:A1_MIG_DOWN_UP_UP') { $clientPassed += 'A1_MIG_DOWN_UP_UP' }
+    else { $resultFailures += 'A1_MIG_DOWN_UP_UP not reported by test_a1_migraciones.ps1' }
+}
+catch {
+    $resultFailures += "A1_MIG_RUNNER $($_.Exception.Message)"
+}
 # E2E texto INP del plan de estudio: migracion 95 (mensajes GEN_002/GEN_003 con 'INP (año de vigencia)', up/down/up) en test/test_e2e_texto_inp_migracion_95.ps1.
 try {
     $e2eInpMig95Output = @(& (Join-Path $PSScriptRoot 'test/test_e2e_texto_inp_migracion_95.ps1') -ContainerName $ContainerName -Password $Password *>&1 | ForEach-Object { "$_" })
@@ -1338,6 +1348,9 @@ $criticalIds = @(
     # E2E paquete P2 (test/test_e2e_p2_sesiones_reclamos.sql, migraciones 116 a 119)
     'E2EP2_01_DOBLE_APERTURA_TOMA', 'E2EP2_02_AJUSTAR_CANCELADA_CON_TOMAS_EN_CURSO', 'E2EP2_03_CALENDARIO_PERIODO_FESTIVO_DURACION_VENTANA', 'E2EP2_04_AJUSTE_CONSERVA_PROCEDENCIA',
     'E2EP2_05_SOLAPE_IGNORA_CANCELADAS', 'E2EP2_06_RECLAMO_CANCELADA_FUTURA_CON_TOMAS', 'E2EP2_07_PROGRAMADAS_SIN_FESTIVOS', 'E2EP2_08_RECLAMO_PERIODO_CERRADO', 'E2EP2_TRANCOUNT_ZERO', 'E2EP2_MIG_DOWN_UP_UP',
+    # A1 Reglas y cierre (test/test_a1_reglas_cierre.sql y test/test_culm001_c_cierre_masivo.sql, migraciones 130 a 134)
+    'A1_01_CATALOGO_Y_PARAMETROS', 'A1_5B_01_LIMITE_REPROPUESTAS', 'A1_5B_02_SIN_LIMITE_CON_CERO', 'A1_DECANO_01_DESTINATARIO_DECANO', 'A1_CUPO_01_CUPO_NO_POSITIVO',
+    'A1_SIN_ISNULL_COALESCE_IIF', 'A1_TRANCOUNT_ZERO', 'A1_CIERRE_01_RECHAZO_AUDITADO', 'A1_CIERRE_02_RECHAZO_PERFIL_AUDITADO', 'A1_MIG_DOWN_UP_UP',
     # TD-093 (test/test_td093_unicidad_altas.sql, migracion 96 en test/test_td093_migracion_96.ps1)
     'TD093_01_OBJETOS_Y_MENSAJES', 'TD093_02_DECANO_MISMO_NUMERO_OTRO_TIPO', 'TD093_03_DECANO_ADS_004', 'TD093_04_DECANO_INACTIVO_DEC_021',
     'TD093_05_COORDINADOR_REPETIDO_COO_004', 'TD093_06_COORDINADOR_INACTIVO_COO_005', 'TD093_07_COORDINADOR_ADS_004',

@@ -35,6 +35,12 @@ BEGIN TRY
        OR NOT EXISTS (SELECT 1 FROM dbo.Grupo WHERE id = @grupoC AND cantidadEstudiantesFinalizaron = 0 AND cantidadEstudiantesCancelaronAutomaticamente = 0)
         THROW 58311, 'TEST FAILED: C-DB-40 el cierre bloqueado no crea revisiones ni escribe en alertas, evaluacion, matriculas o contadores (N-1).', 1;
     IF @@TRANCOUNT <> 1 THROW 58312, 'TEST FAILED: C-DB-40 el cierre destruyo la transaccion del llamador.', 1;
+    -- A1 (migracion 134): el intento rechazado (RCN_012) tambien queda auditado, con result FAILURE y el motivo; no se confunde con un cierre ejecutado (SUCCESS)
+    IF NOT EXISTS (SELECT 1 FROM dbo.AuditoriaEvento WHERE correlationId = @corr AND action = N'CIERRE_MASIVO_PERIODO' AND result = N'FAILURE' AND httpStatus = 409
+                   AND JSON_VALUE(metadata, '$.motivo') LIKE N'%RCN_012%' AND JSON_VALUE(metadata, '$.codigoPeriodo') = @periodCodeText AND actorId = N'QA_LOCAL_C')
+       OR EXISTS (SELECT 1 FROM dbo.AuditoriaEvento WHERE correlationId = @corr AND action = N'CIERRE_MASIVO_PERIODO' AND result = N'SUCCESS')
+        THROW 58325, 'TEST FAILED: A1_CIERRE_01 el cierre rechazado por RCN_012 debe auditarse como FAILURE (y no como SUCCESS).', 1;
+    PRINT 'TEST_PASS:A1_CIERRE_01_RECHAZO_AUDITADO';
     IF EXISTS (SELECT 1 FROM sys.sql_expression_dependencies d WHERE d.referencing_id = OBJECT_ID(N'dbo.usp_ejecutar_cierre_masivo_periodo') AND d.referenced_entity_name = N'usp_evaluar_alertas_inasistencia_grupo')
         THROW 58313, 'TEST FAILED: C-DB-47 el cierre no debe referenciar el motor.', 1;
 
@@ -103,6 +109,11 @@ BEGIN TRY
     -- error forzado (usuario sin perfil ADMINISTRADOR): una sola fila y estado 0
     INSERT INTO #c1c EXEC dbo.usp_ejecutar_cierre_masivo_periodo @codigoPeriodo = @periodCodeText, @idActor = N'QA_LOCAL_C', @idCorrelacion = @corr, @idUsuarioEjecutor = @uDocC;
     IF (SELECT COUNT(*) FROM #c1c) <> 1 OR (SELECT estadoResultado FROM #c1c) <> 0 THROW 58330, 'TEST FAILED: C-DB-47 el error forzado devuelve una fila con estado 0.', 1;
+    -- A1 (migracion 134): tambien el rechazo por falta de perfil se audita (FAILURE) con el periodo pedido
+    IF NOT EXISTS (SELECT 1 FROM dbo.AuditoriaEvento WHERE correlationId = @corr AND action = N'CIERRE_MASIVO_PERIODO' AND result = N'FAILURE' AND actorId = N'QA_LOCAL_C'
+                   AND JSON_VALUE(metadata, '$.codigoPeriodo') = @periodCodeText)
+        THROW 58332, 'TEST FAILED: A1_CIERRE_02 el cierre rechazado por perfil debe auditarse como FAILURE.', 1;
+    PRINT 'TEST_PASS:A1_CIERRE_02_RECHAZO_PERFIL_AUDITADO';
     DELETE FROM #c1c;
 
     -- C-DB-43: una revision pendiente (motor sobre una matricula) y una perdida sin revision, con el motor apagado

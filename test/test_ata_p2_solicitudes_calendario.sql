@@ -159,7 +159,7 @@ BEGIN TRY
     INSERT dbo.SesionCancelacion (sesion, tipoCancelacion, motivo, diaFestivo, usuarioEjecutor, idCorrelacion)
     SELECT @sF, t.id, N'Dia festivo', @idFestivo, NULL, @c FROM dbo.TipoCancelacionSesion t WHERE t.codigo = N'FESTIVO';
     INSERT dbo.SesionCancelacion (sesion, tipoCancelacion, motivo, diaFestivo, usuarioEjecutor, idCorrelacion)
-    SELECT @sM, t.id, N'Calamidad del docente', NULL, @uT, @c FROM dbo.TipoCancelacionSesion t WHERE t.esAutomatica = 0;
+    SELECT @sM, t.id, N'Calamidad del docente', NULL, @uT, @c FROM dbo.TipoCancelacionSesion t WHERE t.codigo = N'DOCENTE';
 
     DECLARE @hasta06 DATE = DATEADD(DAY, 6, @base);
     INSERT #ata_cal EXEC dbo.usp_consultar_sesiones_calendario_docente @idUsuario = @uT, @desde = @base, @hasta = @hasta06, @idCorrelacion = @c;
