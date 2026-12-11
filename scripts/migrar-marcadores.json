@@ -958,6 +958,26 @@
       { "objeto": "dbo.usp_validar_sesion_ventana_registro_interno", "contiene": "DECLARE @toleranciaAplicada  INT = CASE WHEN @toleranciaMinutos IS NULL OR @toleranciaMinu" },
       { "objeto": "dbo.usp_validar_valor_parametro_externo_interno", "contiene": "SET @param1 = CASE WHEN @valorMinimo IS NULL THEN N'-' ELSE CASE WHEN @valorMinimo = FLOOR" },
       { "objeto": "dbo.usp_vincular_docente_programa", "contiene": "DECLARE @modoDocente BIT = CASE WHEN @idDocente IS NULL THEN 0 ELSE 1 END;" }
+    ],
+    "130_a1_tipo_cancelacion_coordinador": [
+      { "tabla": "dbo.TipoCancelacionSesion", "donde": "codigo = 'COORDINADOR'" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'SESION' AND clave = 'CODIGO_TIPO_CANCELACION_COORDINADOR'" },
+      { "tabla": "dbo.CatalogoParametro", "donde": "grupo = 'REVISION_CANCELACION' AND clave = 'MAX_REPROPUESTAS'" },
+      { "objeto": "dbo.usp_cancelar_sesion", "contiene": "'SESION', 'CODIGO_TIPO_CANCELACION_DOCENTE'" },
+      { "objeto": "dbo.usp_cancelar_sesion_coordinador", "contiene": "'SESION', 'CODIGO_TIPO_CANCELACION_COORDINADOR'" },
+      { "objeto": "dbo.usp_rechazar_solicitud_sesion", "contiene": "'SESION', 'CODIGO_TIPO_CANCELACION_COORDINADOR'" }
+    ],
+    "131_a1_repropuestas_limite": [
+      { "objeto": "dbo.usp_decidir_revision_cancelacion", "contiene": "SELECT @err = 'RCN_017'" }
+    ],
+    "132_a1_aviso_decano_cancelacion": [
+      { "objeto": "dbo.usp_consultar_destinatarios_revision_cancelacion", "contiene": "FROM dbo.uv_decano dc" }
+    ],
+    "133_a1_cupo_grupo_bd": [
+      { "objeto": "dbo.usp_actualizar_grupo", "contiene": "@p_codigo = 'ERR_CUPO_GRUPO_INVALIDO'" }
+    ],
+    "134_a1_cierre_masivo_auditoria_rechazos": [
+      { "objeto": "dbo.usp_ejecutar_cierre_masivo_periodo", "contiene": "PASO 6B (A1, migracion 134)" }
     ]
   }
 }

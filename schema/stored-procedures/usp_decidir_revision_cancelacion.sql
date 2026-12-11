@@ -14,10 +14,12 @@ GO
 -- TransicionRevisionCancelacion. PROPONER exige umbral de perdida vigente y un resolutor disponible
 -- (ufn_revision_cancelacion_resolutores, que excluye a quien propone). DEC-065 (1): la decision final es del coordinador; no hay
 -- escalamiento al decano. Si no hay ningun coordinador disponible responde RCN_013 sin cambios; esEscalamiento se conserva y es siempre 0.
--- Codigos: RCN_001..RCN_008, RCN_011, RCN_013, GEN_002, SYS_001. Bloqueo: RevisionCancelacion (UPDLOCK, HOLDLOCK).
+-- Codigos: RCN_001..RCN_008, RCN_011, RCN_013, RCN_017, GEN_002, SYS_001. Bloqueo: RevisionCancelacion (UPDLOCK, HOLDLOCK).
 -- ============================================================================
 -- SKILLS-BD lote 11 (2026-11-26): PASO n, IF con BEGIN/END, IIF en lugar de ISNULL y lecturas sin bloqueo por vistas uv_* (antes,
 -- las tablas). La lectura con UPDLOCK, HOLDLOCK de dbo.RevisionCancelacion y las escrituras siguen en las tablas. Mismo resultado.
+-- A1 5B (migracion 131): REVISION_CANCELACION/MAX_REPROPUESTAS limita las veces que se vuelve a proponer una cancelacion rechazada (RCN_017); 0 o sin
+-- parametro = sin limite. 10B: sin IIF.
 -- E2E P3 N10: sin INSERT en AuditoriaEvento; la auditoria de la decision la registra el controlador (@AuditableOperation DECIDIR_REVISION_CANCELACION), como las demas operaciones; antes quedaba doble.
 CREATE OR ALTER PROCEDURE [dbo].[usp_decidir_revision_cancelacion]
 (
@@ -55,15 +57,17 @@ AS
     DECLARE @porcentaje DECIMAL(5,2), @umbral DECIMAL(5,2);
     DECLARE @perfilResolutor NVARCHAR(20) = NULL, @huella VARBINARY(32) = NULL;
     DECLARE @sinCambios BIT = 0;
+    DECLARE @maxRepropuestas INT = dbo.ufn_obtener_parametro_int(NULL, 'REVISION_CANCELACION', 'MAX_REPROPUESTAS');
+    DECLARE @repropuestasPrevias INT = 0;
     DECLARE @ahora DATETIME2(3);
     DECLARE @codigoEstadoAnteriorOut NVARCHAR(20), @codigoEstadoNuevoOut NVARCHAR(20);
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
     -- PASO 1: Longitudes del motivo: 10 y 500 por defecto, maximo 1000
-    SET @motivoMin = IIF(@motivoMin IS NULL, 10, @motivoMin);
-    SET @motivoMax = IIF(@motivoMax IS NULL, 500, @motivoMax);
-    SET @motivoMax = IIF(@motivoMax > 1000, 1000, @motivoMax);
+    SET @motivoMin = CASE WHEN @motivoMin IS NULL THEN 10 ELSE @motivoMin END;
+    SET @motivoMax = CASE WHEN @motivoMax IS NULL THEN 500 ELSE @motivoMax END;
+    SET @motivoMax = CASE WHEN @motivoMax > 1000 THEN 1000 ELSE @motivoMax END;
     BEGIN TRY
         -- PASO 2: Validar correlacion
         EXEC dbo.usp_validar_id_correlacion_esta_presente_interno
@@ -162,6 +166,16 @@ BEGIN
                     BEGIN
                         SELECT @err = 'RCN_006', @e1 = CONVERT(NVARCHAR(20), @porcentaje), @e2 = CONVERT(NVARCHAR(20), @umbral);
                     END
+                    ELSE IF @maxRepropuestas IS NOT NULL AND @maxRepropuestas > 0
+                            AND (SELECT COUNT(1) FROM dbo.RevisionCancelacionHistorial h WITH (HOLDLOCK)
+                                 WHERE h.revision = @idRevisionDefecto AND h.estadoAnterior = @idEstadoActual AND h.codigoEvento = @decision) >= @maxRepropuestas
+                    BEGIN
+                        -- A1 5B (migracion 131): limite de veces que se vuelve a proponer una cancelacion rechazada (0 = sin limite)
+                        SELECT @repropuestasPrevias = COUNT(1) FROM dbo.RevisionCancelacionHistorial h WITH (HOLDLOCK)
+                        WHERE h.revision = @idRevisionDefecto AND h.estadoAnterior = @idEstadoActual AND h.codigoEvento = @decision;
+                        SELECT @err = 'RCN_017', @e1 = CONVERT(NVARCHAR(20), @repropuestasPrevias), @e2 = CONVERT(NVARCHAR(20), @maxRepropuestas),
+                               @e3 = CONVERT(NVARCHAR(36), @idRevisionDefecto);
+                    END
                     ELSE
                     BEGIN
                         IF @exigeResolutor = 1
@@ -211,7 +225,7 @@ BEGIN
             IF @err IS NULL
             BEGIN
                 SELECT @codigoEstadoAnteriorOut = @codigoEstadoActual,
-                       @codigoEstadoNuevoOut = IIF(@sinCambios = 1, @codigoEstadoActual, @codigoEstadoDestino);
+                       @codigoEstadoNuevoOut = CASE WHEN @sinCambios = 1 THEN @codigoEstadoActual ELSE @codigoEstadoDestino END;
                 IF @transaccionPropia = 1
                 BEGIN
                     IF XACT_STATE() = 1
@@ -287,17 +301,17 @@ BEGIN
         mensajeUsuarioResultado   = @mensajeUsuarioResultado,
         mensajeTecnicoResultado   = @mensajeTecnicoResultado,
         estadoResultado           = @estadoResultado,
-        idRevision                = IIF(@estadoResultado = 1, @idRevisionDefecto, NULL),
-        codigoEstadoAnterior      = IIF(@estadoResultado = 1, @codigoEstadoAnteriorOut, NULL),
-        codigoEstadoNuevo         = IIF(@estadoResultado = 1, @codigoEstadoNuevoOut, NULL),
-        codigoDecision            = IIF(@estadoResultado = 1, @decision, NULL),
-        sinCambios                = IIF(@estadoResultado = 1, @sinCambios, NULL),
-        idGrupo                   = IIF(@estadoResultado = 1, @idGrupo, NULL),
-        idEstudianteGrupo         = IIF(@estadoResultado = 1, @idEstudianteGrupo, NULL),
-        idEstudiante              = IIF(@estadoResultado = 1, @idEstudiante, NULL),
-        porcentajeActual          = IIF(@estadoResultado = 1, @porcentaje, NULL),
-        tipoPlantillaNotificacion = IIF(@estadoResultado = 1 AND @sinCambios = 0, @plantilla, NULL),
-        codigoPerfilResolutor     = IIF(@estadoResultado = 1, @perfilResolutor, NULL),
-        esEscalamiento            = IIF(@estadoResultado = 1, CAST(0 AS BIT), NULL);
+        idRevision                = CASE WHEN @estadoResultado = 1 THEN @idRevisionDefecto ELSE NULL END,
+        codigoEstadoAnterior      = CASE WHEN @estadoResultado = 1 THEN @codigoEstadoAnteriorOut ELSE NULL END,
+        codigoEstadoNuevo         = CASE WHEN @estadoResultado = 1 THEN @codigoEstadoNuevoOut ELSE NULL END,
+        codigoDecision            = CASE WHEN @estadoResultado = 1 THEN @decision ELSE NULL END,
+        sinCambios                = CASE WHEN @estadoResultado = 1 THEN @sinCambios ELSE NULL END,
+        idGrupo                   = CASE WHEN @estadoResultado = 1 THEN @idGrupo ELSE NULL END,
+        idEstudianteGrupo         = CASE WHEN @estadoResultado = 1 THEN @idEstudianteGrupo ELSE NULL END,
+        idEstudiante              = CASE WHEN @estadoResultado = 1 THEN @idEstudiante ELSE NULL END,
+        porcentajeActual          = CASE WHEN @estadoResultado = 1 THEN @porcentaje ELSE NULL END,
+        tipoPlantillaNotificacion = CASE WHEN @estadoResultado = 1 AND @sinCambios = 0 THEN @plantilla ELSE NULL END,
+        codigoPerfilResolutor     = CASE WHEN @estadoResultado = 1 THEN @perfilResolutor ELSE NULL END,
+        esEscalamiento            = CASE WHEN @estadoResultado = 1 THEN CAST(0 AS BIT) ELSE NULL END;
 END;
 GO

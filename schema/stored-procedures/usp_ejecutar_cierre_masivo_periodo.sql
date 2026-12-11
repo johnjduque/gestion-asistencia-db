@@ -29,6 +29,7 @@ GO
 -- Bloqueos (orden de §2.0): RevisionCancelacion -> EstudianteGrupo (UPDLOCK, HOLDLOCK) -> lectura de uv_resumen_* sin pistas ->
 -- Grupo. Transaccion propia o savepoint si hay una externa.
 -- ============================================================================
+-- A1 (migracion 134): los intentos rechazados tambien se auditan (PASO 6B, result FAILURE).
 -- SKILLS-BD lote 9 (2026-11-26): lecturas sin bloqueo por vistas (las de UPDLOCK y los UPDATE siguen en las tablas), PASO numerados
 -- y BEGIN/END en todos los IF.
 CREATE OR ALTER PROCEDURE [dbo].[usp_ejecutar_cierre_masivo_periodo]
@@ -71,6 +72,7 @@ AS
     DECLARE @savepointCreado               BIT = 0;
     DECLARE @estadoTransaccionCatch        INT;
     DECLARE @bloqueado                     BIT = 0;
+    DECLARE @falloInesperado               BIT = 0;
     DECLARE @p1 NVARCHAR(500), @p2 NVARCHAR(500), @p3 NVARCHAR(500);
     DECLARE @mensajeDescartado NVARCHAR(4000);
 
@@ -380,7 +382,36 @@ BEGIN
 
         SET @mensajeTecnicoResultado = dbo.ufn_obtener_detalle_error(@idCorrelacionDefecto);
         SET @estadoResultado = 0;
+        SET @falloInesperado = 1;
     END CATCH
+
+    -- PASO 6B (A1, migracion 134): un intento rechazado (validacion, periodo vigente o ya cerrado, revisiones pendientes o error) tambien se audita,
+    -- con result FAILURE (solo el cierre ejecutado quedaba auditado). El historial de cierres y el correo solo cuentan los SUCCESS. Se escribe
+    -- fuera de la transaccion propia (ya liberada); con una transaccion externa condenada no se puede escribir y se omite.
+    IF @estadoResultado = 0 AND @idUsuarioEjecutor IS NOT NULL AND (@transaccionPropia = 0 OR @falloInesperado = 1) AND XACT_STATE() <> -1
+    BEGIN
+        INSERT INTO dbo.AuditoriaEvento (
+            id, occurredAt, actorId, actorType, action,
+            resourceType, resourceId, result, correlationId,
+            httpMethod, path, httpStatus, metadata
+        ) VALUES (
+            NEWID(),
+            SYSDATETIMEOFFSET(),
+            CASE WHEN @idActorDefecto IS NOT NULL AND @idActorDefecto <> '' THEN @idActorDefecto ELSE CONVERT(NVARCHAR(36), @idUsuarioEjecutorDefecto) END,
+            'USER',
+            'CIERRE_MASIVO_PERIODO',
+            'PeriodoAcademico',
+            CAST(@idPeriodoTarget AS NVARCHAR(50)),
+            'FAILURE',
+            @idCorrelacionDefecto,
+            'POST',
+            '/api/v1/admin/cierre-masivo',
+            CASE WHEN @falloInesperado = 1 THEN 500 ELSE 409 END,
+            (SELECT codigoPeriodo = @codigoPeriodoDefecto, motivo = LEFT(@mensajeTecnicoResultado, 1000),
+                    motorHabilitado = @motorHabilitado, perdidasSinRevision = @perdidasSinRevision, revisionesPendientes = @revisionesPendientes
+             FOR JSON PATH, WITHOUT_ARRAY_WRAPPER)
+        );
+    END
 
     -- PASO 7: Retorno unificado de resultados (una sola fila, N-1)
     SELECT

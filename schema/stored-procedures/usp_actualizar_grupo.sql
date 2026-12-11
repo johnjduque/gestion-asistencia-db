@@ -208,6 +208,21 @@ BEGIN
             END
         END
 
+        -- PASO 4D (A1, migracion 133): el cupo es opcional, pero si llega debe ser mayor que cero (ERR_CUPO_GRUPO_INVALIDO); antes un cupo menor o
+        --          igual que cero se ignoraba en silencio y solo lo rechazaba la peticion HTTP.
+        IF @estadoResultado = 1 AND @cupoMaximo IS NOT NULL AND @cupoMaximo <= 0
+        BEGIN
+            EXEC dbo.usp_obtener_mensaje_catalogo
+                @p_codigo = 'ERR_CUPO_GRUPO_INVALIDO',
+                @p_param1 = @cupoMaximo,
+                @p_param2 = @idGrupoDefecto,
+                @mensajeUsuarioResultado = @mensajeUsuarioResultado OUTPUT,
+                @mensajeTecnicoResultado = @mensajeTecnicoResultado OUTPUT;
+
+            SET @mensajeTecnicoResultado = CONCAT(@mensajeTecnicoResultado, ' Correlacion: ', @idCorrelacionDefecto);
+            SET @estadoResultado = 0;
+        END
+
         -- PASO 5: Validar que el nuevo cupo máximo no sea inferior a la ocupación actual del grupo
         IF @estadoResultado = 1 AND @cupoMaximo IS NOT NULL AND @cupoMaximo > 0
         BEGIN

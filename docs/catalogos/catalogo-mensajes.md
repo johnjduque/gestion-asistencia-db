@@ -12,7 +12,7 @@ generated-by: scripts/generar-catalogo-mensajes.ps1
 
 Uso en SP: `EXEC dbo.usp_obtener_mensaje_catalogo @p_codigo = '<CODIGO>', @p_param1 = ...`. Los marcadores `{}` / `{0}` se reemplazan con los parámetros. El mensaje técnico se entrega como `DBCODE=<CODIGO>|<texto>` (ver `docs/contracts/DB_BASELINE_CONTRACT.md`).
 
-Total de códigos: **589**.
+Total de códigos: **591**.
 
 ## ACC
 
@@ -236,6 +236,7 @@ Total de códigos: **589**.
 | `ERR_CORREO_REQUERIDO_MATRICULA` | VALIDATION_ERROR | BAJO | El correo es obligatorio: no hay un estudiante registrado que se pueda matricular con ese documento. | Backend (VALIDATION_ERROR, GrupoErrorCode): Codigo publico FIELD_REQUIRED (campo correo); el documento no resuelve a un estudiante matriculable. | `63_val_mensajes_err_pendientes.sql` |
 | `ERR_CRUCE_HORARIO_DOCENTE` | BUSINESS_ERROR | ALTO | Existe un cruce de horario para el docente en la misma franja horaria. | Cruce detectado en uv_horario para Docente con GrupoID: {}. | `04_mensaje.sql` |
 | `ERR_CRUCE_HORARIO_ESTUDIANTE` | BUSINESS_ERROR | ALTO | No es posible realizar el registro. Existe un cruce de horario con otra asignatura. | Cruce detectado en uv_horario para Estudiante con GrupoID: {}. | `04_mensaje.sql` |
+| `ERR_CUPO_GRUPO_INVALIDO` | VALIDATION_ERROR | MEDIO | El cupo del grupo debe ser mayor que cero. | Regla A1: @cupoMaximo [{}] del grupo [{}] es menor o igual que cero; el cupo es opcional pero, si llega, debe ser mayor que cero; sin escrituras. | `93_a1_reglas_cierre.sql` |
 | `ERR_CUPO_INFERIOR_OCUPACION` | BUSINESS_ERROR | ALTO | La capacidad del grupo no puede ser menor al número actual de estudiantes activos. | Grupo {}: capacidad solicitada {} es menor a los estudiantes activos {}. | `04_mensaje.sql` |
 | `ERR_CUPO_SUPERADO` | BUSINESS_ERROR | ALTO | El grupo ha superado la capacidad maxima de estudiantes permitida. | Cupo lleno. Maximo de estudiantes alcanzado para Grupo: {}. | `04_mensaje.sql` |
 | `ERR_DESCRIPCION_SESION_LONGITUD_INVALIDA` | VALIDATION_ERROR | BAJO | Cuando se indique una descripción, debe tener entre 10 y 250 caracteres. | Backend (VALIDATION_ERROR, SesionErrorCode): Cuando se indique una descripcion, debe tener entre 10 y 250 caracteres. | `63_val_mensajes_err_pendientes.sql` |
@@ -600,6 +601,7 @@ Total de códigos: **589**.
 | `RCN_014` | BUSINESS_ERROR | MEDIO | No puedes resolver una propuesta de cancelación que hiciste como docente. | Ejecutor [{}] = proponente de [{}]. | `40_culm001_c_mensajes.sql` |
 | `RCN_015` | SUCCESS | BAJO | Mensaje en desuso (DEC-065): la propuesta ya no se envía a la decanatura; la decisión final es del coordinador. | En desuso (DEC-065): ya no se escala la revisión [{}] a DECANO. | `40_culm001_c_mensajes.sql` |
 | `RCN_016` | BUSINESS_ERROR | MEDIO | La resolución de la revisión corresponde al coordinador del programa. | Regla DEC-065: el ejecutor [{}] es decano y no resuelve la revisión [{}]; solo el coordinador del programa; sin escrituras. | `40_culm001_c_mensajes.sql` |
+| `RCN_017` | BUSINESS_ERROR | MEDIO | Esta propuesta de cancelación ya se volvió a presentar {} veces después de ser rechazada; no se admite una nueva propuesta. | Regla 5B: la propuesta ya se volvio a presentar {} veces tras un rechazo y REVISION_CANCELACION/MAX_REPROPUESTAS es {} (revision [{}]); sin escrituras. | `93_a1_reglas_cierre.sql` |
 
 ## REC
 
