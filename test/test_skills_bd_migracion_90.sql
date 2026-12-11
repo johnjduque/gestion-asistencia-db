@@ -133,6 +133,9 @@ GO
 GO
 :r $(MIGDIR)/129_sin_isnull_procedimientos_up.sql
 GO
+-- E2E A2: schema/ tambien incluye la 135 (estado del coordinador en el listado del decano); se aplica encima de la 129.
+:r $(MIGDIR)/135_e2e_a2_estado_coordinador_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -150,6 +153,9 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
 PRINT 'SKBD_MIG90_UP1_OK';
 GO
 -- Decision 10B parte 1: primero la 129 y la 128.
+-- E2E A2: primero la 135.
+:r $(MIGDIR)/135_e2e_a2_estado_coordinador_down.sql
+GO
 :r $(MIGDIR)/129_sin_isnull_procedimientos_down.sql
 GO
 :r $(MIGDIR)/128_sin_isnull_funciones_vistas_down.sql
@@ -339,6 +345,9 @@ GO
 :r $(MIGDIR)/128_sin_isnull_funciones_vistas_up.sql
 GO
 :r $(MIGDIR)/129_sin_isnull_procedimientos_up.sql
+GO
+-- E2E A2: schema/ tambien incluye la 135 (estado del coordinador en el listado del decano); se aplica encima de la 129.
+:r $(MIGDIR)/135_e2e_a2_estado_coordinador_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
