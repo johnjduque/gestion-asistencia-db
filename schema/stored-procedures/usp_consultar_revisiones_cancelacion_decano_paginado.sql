@@ -106,7 +106,9 @@ BEGIN
             accionesPermitidas = CAST(N'' AS NVARCHAR(200)),
             totalRegistros = COUNT(1) OVER(),
             -- CIERRE-W3I: nivel de permanencia vigente (REGULAR/RIESGO/PERDIDA) con la unica regla y los umbrales del catalogo
-            codigoPermanenciaActual = rs.codigoPermanencia
+            codigoPermanenciaActual = rs.codigoPermanencia,
+            -- N-13 (pruebas finales 2026-12-15): documento del estudiante para la columna Documento de la bandeja
+            numeroIdentificacionEstudiante = ei.numeroIdentificacion
         FROM dbo.uv_revision_cancelacion rv
         CROSS APPLY (
             SELECT TOP 1 idPrograma = p.id, nombre = p.nombrePrograma
@@ -117,6 +119,7 @@ BEGIN
             ORDER BY p.nombrePrograma ASC, p.id ASC
         ) x
         LEFT JOIN dbo.uv_resumen_asistencia_estudiante_grupo rs ON rs.idEstudianteGrupo = rv.idEstudianteGrupo
+        LEFT JOIN dbo.uv_estudiante_identidad ei ON ei.id = rv.idEstudiante
         WHERE (@codigoEstado IS NULL OR rv.codigoEstado = UPPER(TRIM(@codigoEstado)))
           AND (@soloPendientes IS NULL OR @soloPendientes = 0 OR rv.requiereAccionResolutor = 1)
         ORDER BY rv.requiereAccionResolutor DESC, rv.fechaActualizacionUtc DESC, rv.id ASC

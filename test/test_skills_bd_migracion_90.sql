@@ -164,6 +164,9 @@ GO
 -- TD-006B: schema/ tambien incluye la 146 (numero de identificacion por tipo); se aplica encima de la 145.
 :r $(MIGDIR)/146_td006b_identificacion_por_tipo_up.sql
 GO
+-- N-13: schema/ tambien incluye la 147 (documento del estudiante en revisiones); se aplica encima de la 146.
+:r $(MIGDIR)/147_n13_revisiones_documento_estudiante_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -179,6 +182,9 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
                            AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')))
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
+GO
+-- N-13 (147): primero la 147.
+:r $(MIGDIR)/147_n13_revisiones_documento_estudiante_down.sql
 GO
 -- TD-006B (146): primero la 146.
 :r $(MIGDIR)/146_td006b_identificacion_por_tipo_down.sql
@@ -433,6 +439,9 @@ GO
 GO
 -- TD-006B: schema/ tambien incluye la 146 (numero de identificacion por tipo); se aplica encima de la 145.
 :r $(MIGDIR)/146_td006b_identificacion_por_tipo_up.sql
+GO
+-- N-13: schema/ tambien incluye la 147 (documento del estudiante en revisiones); se aplica encima de la 146.
+:r $(MIGDIR)/147_n13_revisiones_documento_estudiante_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
