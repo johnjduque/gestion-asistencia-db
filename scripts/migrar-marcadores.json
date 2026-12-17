@@ -1043,6 +1043,9 @@
       { "objeto": "dbo.usp_consultar_revisiones_cancelacion_coordinador_paginado", "contiene": "numeroIdentificacionEstudiante = ei.numeroIdentificacion" },
       { "objeto": "dbo.usp_consultar_revisiones_cancelacion_decano_paginado", "contiene": "numeroIdentificacionEstudiante = ei.numeroIdentificacion" },
       { "objeto": "dbo.usp_consultar_revisiones_cancelacion_docente_paginado", "contiene": "numeroIdentificacionEstudiante = ei.numeroIdentificacion" }
+    ],
+    "148_n01_periodo_2026_2_hasta_30_dic": [
+      { "tabla": "dbo.PeriodoAcademico", "donde": "id = 'F2A3B4C5-0000-0000-0000-000000000001' AND fechaFin = '2026-12-30'" }
     ]
   }
 }
