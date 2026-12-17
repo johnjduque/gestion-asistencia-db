@@ -16,6 +16,8 @@ GO
 -- @busqueda: sin tildes ni mayusculas sobre nombre de la asignatura, nombre del grupo, codigo de la asignatura o del grupo.
 -- @idTipoPrograma: solo los grupos cuyo programa mostrado es de ese nivel formativo (NULL = todos).
 -- @idGrupo: solo ese grupo si el ejecutor es su titular (abrir un grupo desde un enlace sin traer la lista; NULL = todos).
+-- @soloPeriodoVigente (N-04, 2026-12-17): 1 = solo los grupos cuyo periodo esta vigente hoy (uv_grupo.grupoEstaHablitado, el mismo
+--   criterio de usp_consultar_resumen_grupos_docente) para el inicio del docente; 0 o NULL = todos los periodos ("Mis grupos").
 -- Validacion compartida (correlacion, ejecutor, RBAC DOCENTE, PAG_001) en usp_validar_consulta_paginada_interno; THROW 51000 si falla.
 -- ============================================================================
 CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_grupos_docente_paginado]
@@ -24,6 +26,7 @@ CREATE OR ALTER PROCEDURE [dbo].[usp_consultar_grupos_docente_paginado]
     @busqueda       NVARCHAR(100)    = NULL,
     @idTipoPrograma UNIQUEIDENTIFIER = NULL,
     @idGrupo        UNIQUEIDENTIFIER = NULL,
+    @soloPeriodoVigente BIT          = 0,
     @numeroPagina   INT              = 1,
     @tamanoPagina   INT              = 20,
     @idCorrelacion  UNIQUEIDENTIFIER
@@ -88,6 +91,7 @@ BEGIN
         WHERE   di.idUsuario = @idUsuarioValidado
           AND   (@idTipoPrograma IS NULL OR pr.idTipoPrograma = @idTipoPrograma)
           AND   (@idGrupo IS NULL OR g.id = @idGrupo)
+          AND   (@soloPeriodoVigente IS NULL OR @soloPeriodoVigente = 0 OR g.grupoEstaHablitado = 1)
           AND   (@patron IS NULL
                  OR UPPER(g.nombreAsignatura) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\'
                  OR UPPER(g.nombre) COLLATE Latin1_General_100_CI_AI LIKE @patron ESCAPE N'\'

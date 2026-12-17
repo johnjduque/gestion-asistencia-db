@@ -167,6 +167,9 @@ GO
 -- N-13: schema/ tambien incluye la 147 (documento del estudiante en revisiones); se aplica encima de la 146.
 :r $(MIGDIR)/147_n13_revisiones_documento_estudiante_up.sql
 GO
+-- N-04: schema/ tambien incluye la 149 (grupos del docente solo del periodo vigente); se aplica encima de la 147.
+:r $(MIGDIR)/149_n04_grupos_docente_periodo_vigente_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -183,7 +186,10 @@ IF EXISTS (SELECT 1 FROM #vistas90 v
     THROW 59902, 'TEST FAILED: SKBD_MIG90 el up no dejo DENY SELECT (sin GRANT) en las 32 vistas internas.', 1;
 PRINT 'SKBD_MIG90_UP1_OK';
 GO
--- N-13 (147): primero la 147.
+-- N-04 (149): primero la 149.
+:r $(MIGDIR)/149_n04_grupos_docente_periodo_vigente_down.sql
+GO
+-- N-13 (147): luego la 147.
 :r $(MIGDIR)/147_n13_revisiones_documento_estudiante_down.sql
 GO
 -- TD-006B (146): primero la 146.
@@ -442,6 +448,9 @@ GO
 GO
 -- N-13: schema/ tambien incluye la 147 (documento del estudiante en revisiones); se aplica encima de la 146.
 :r $(MIGDIR)/147_n13_revisiones_documento_estudiante_up.sql
+GO
+-- N-04: schema/ tambien incluye la 149 (grupos del docente solo del periodo vigente); se aplica encima de la 147.
+:r $(MIGDIR)/149_n04_grupos_docente_periodo_vigente_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)

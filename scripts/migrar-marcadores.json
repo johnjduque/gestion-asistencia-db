@@ -1046,6 +1046,9 @@
     ],
     "148_n01_periodo_2026_2_hasta_30_dic": [
       { "tabla": "dbo.PeriodoAcademico", "donde": "id = 'F2A3B4C5-0000-0000-0000-000000000001' AND fechaFin = '2026-12-30'" }
+    ],
+    "149_n04_grupos_docente_periodo_vigente": [
+      { "objeto": "dbo.usp_consultar_grupos_docente_paginado", "contiene": "AND   (@soloPeriodoVigente IS NULL OR @soloPeriodoVigente = 0 OR g.grupoEstaHablitado = 1)" }
     ]
   }
 }
