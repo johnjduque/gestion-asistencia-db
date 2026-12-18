@@ -125,6 +125,15 @@ IF NOT EXISTS (SELECT 1 FROM dbo.PeriodoAcademico WHERE id = @periodo AND fechaI
     THROW 57930, 'TEST FAILED: DEUDA001_P2_TD115_07 la prueba debe revertir las fechas del periodo.', 1;
 GO
 
+-- 09 (N-01, pruebas finales 2026-12-17): el periodo semilla 2026-2 termina el 2026-12-30 (antes 2026-12-15). Las pruebas
+--    que crean sesiones a pocos dias de hoy (test_group_capacity_decoupling) necesitan un periodo vigente.
+IF NOT EXISTS (SELECT 1 FROM dbo.PeriodoAcademico
+               WHERE id = 'F2A3B4C5-0000-0000-0000-000000000001' AND nombre = N'2026-2'
+                 AND fechaInicio = '2026-08-01' AND fechaFin = '2026-12-30')
+    THROW 57933, 'TEST FAILED: DEUDA001_P2_TD115_09 el periodo semilla 2026-2 debe ir del 2026-08-01 al 2026-12-30 (schema/seed/13_academico_asignaturas.sql, migracion 148).', 1;
+PRINT 'TEST_PASS:DEUDA001_P2_TD115_09_PERIODO_SEMILLA_2026_2_HASTA_30_DIC';
+GO
+
 IF @@TRANCOUNT <> 0 THROW 57931, 'TEST FAILED: DEUDA001_P2_TD115 periodo dejo transacciones abiertas.', 1;
 PRINT 'TEST END: test_deuda001_p2_td115_periodo_estados';
 GO

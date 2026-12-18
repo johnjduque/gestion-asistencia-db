@@ -104,7 +104,7 @@ GO
 -- 6. Sembrado Idempotente: PeriodoAcademico
 MERGE INTO [dbo].[PeriodoAcademico] AS Target
 USING (VALUES
-    ('F2A3B4C5-0000-0000-0000-000000000001', 'B1C2D3E4-0000-0000-0000-000000000001', '2026-2', 20262, '2026-08-01', '2026-12-15', 2026)
+    ('F2A3B4C5-0000-0000-0000-000000000001', 'B1C2D3E4-0000-0000-0000-000000000001', '2026-2', 20262, '2026-08-01', '2026-12-30', 2026)
 ) AS Source (id, institucion, nombre, codigo, fechaInicio, fechaFin, anio)
 ON (Target.id = TRY_CAST(Source.id AS UNIQUEIDENTIFIER))
 WHEN MATCHED THEN

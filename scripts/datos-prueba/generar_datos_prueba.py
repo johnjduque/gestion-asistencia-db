@@ -144,7 +144,7 @@ APE_ID = {("ARQ-402", "P-SIS", 8): "E2F3A4B5-0001-0000-0000-000000000001"}
 SPE_ID = {("P-SIS", 8): "D2E3F4A5-0000-0000-0000-000000000001"}
 PERIODOS = [  # (clave, id, nombre, codigo, inicio, fin, anio)
     ("P20261", None, "2026-1", 20261, "2026-02-02", "2026-06-12", 2026),
-    ("P20262", "F2A3B4C5-0000-0000-0000-000000000001", "2026-2", 20262, "2026-08-01", "2026-12-15", 2026),
+    ("P20262", "F2A3B4C5-0000-0000-0000-000000000001", "2026-2", 20262, "2026-08-01", "2026-12-30", 2026),
     ("P20271", None, "2027-1", 20271, "2027-02-01", "2027-06-11", 2027),
 ]
 
@@ -723,9 +723,14 @@ def main():
     # una carga posterior a esas fechas las rechazaba por estar en el pasado y quedaban 0 solicitudes pendientes.
     # 1900-01-06 fue sabado: DATEDIFF(...) % 7 = 0 en sabado, sin depender de DATEFIRST.
     f.append("-- 5. Solicitudes de sesion extraordinaria creadas por docentes (pendientes del coordinador)\n"
-             "--    Fechadas respecto a la carga: el sabado que cae al menos 2 dias despues (UTC).\n"
+             "--    Fechadas respecto a la carga: el sabado que cae al menos 2 dias despues (UTC), o el dia siguiente si ese sabado ya no esta en el periodo.\n"
              "DECLARE @base DATE = DATEADD(DAY, 2, CAST(SYSUTCDATETIME() AS DATE));\n"
              "DECLARE @sabado DATETIME2(0) = CAST(DATEADD(DAY, (7 - DATEDIFF(DAY, '19000106', @base) % 7) % 7, @base) AS DATETIME2(0));\n"
+             "-- Al final del semestre ese sabado puede caer despues del cierre del periodo (SES_035); entonces se usa el dia siguiente a la carga.\n"
+             "DECLARE @finPeriodo DATE = (SELECT MIN(p.fechaFin) FROM dbo.Grupo g JOIN dbo.PeriodoAcademico p ON p.id = g.periodoAcademico\n"
+             f"                            WHERE g.id IN ('{grupo_id['PRG-1']}', '{grupo_id['CAL-3']}'));\n"
+             "IF CAST(@sabado AS DATE) > @finPeriodo\n"
+             "    SET @sabado = CAST(DATEADD(DAY, 1, CAST(SYSUTCDATETIME() AS DATE)) AS DATETIME2(0));\n"
              "DECLARE @ini1 DATETIME2(0) = DATEADD(HOUR, 13, @sabado), @fin1 DATETIME2(0) = DATEADD(HOUR, 15, @sabado);\n"
              "DECLARE @ini2 DATETIME2(0) = DATEADD(HOUR, -1, @sabado), @fin2 DATETIME2(0) = DATEADD(HOUR, 1, @sabado);\n"
              f"SET @c = NEWID();\nEXEC dbo.usp_crear_sesion_v2 @idGrupo = '{grupo_id['PRG-1']}', @nombre = N'Taller de refuerzo de ciclos', "

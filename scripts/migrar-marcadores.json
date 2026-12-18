@@ -1038,6 +1038,17 @@
       { "objeto": "dbo.usp_sincronizar_usuario_interno", "contiene": "dbo.ufn_validar_numero_identificacion_tipo(@idTipoIdIdentificacionDefecto, @numeroIdentificacionDefecto) = 0" },
       { "objeto": "dbo.usp_corregir_documento_usuario_interno", "contiene": "dbo.ufn_validar_numero_identificacion_tipo(@idTipoDestino, @numeroDestino) = 0" },
       { "objeto": "dbo.usp_resolver_persona_alta_interno", "contiene": "PASO 4B (TD-006B, migracion 146)" }
+    ],
+    "147_n13_revisiones_documento_estudiante": [
+      { "objeto": "dbo.usp_consultar_revisiones_cancelacion_coordinador_paginado", "contiene": "numeroIdentificacionEstudiante = ei.numeroIdentificacion" },
+      { "objeto": "dbo.usp_consultar_revisiones_cancelacion_decano_paginado", "contiene": "numeroIdentificacionEstudiante = ei.numeroIdentificacion" },
+      { "objeto": "dbo.usp_consultar_revisiones_cancelacion_docente_paginado", "contiene": "numeroIdentificacionEstudiante = ei.numeroIdentificacion" }
+    ],
+    "148_n01_periodo_2026_2_hasta_30_dic": [
+      { "tabla": "dbo.PeriodoAcademico", "donde": "id = 'F2A3B4C5-0000-0000-0000-000000000001' AND fechaFin = '2026-12-30'" }
+    ],
+    "149_n04_grupos_docente_periodo_vigente": [
+      { "objeto": "dbo.usp_consultar_grupos_docente_paginado", "contiene": "AND   (@soloPeriodoVigente IS NULL OR @soloPeriodoVigente = 0 OR g.grupoEstaHablitado = 1)" }
     ]
   }
 }

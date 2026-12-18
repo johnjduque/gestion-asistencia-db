@@ -9,7 +9,10 @@
 --   PAG1_S06_MATERIAS_BUSQUEDA       busqueda por nombre del docente y por codigo de la asignatura
 --   PAG1_S07_RECHAZOS                perfil equivocado y pagina invalida: THROW (sin filas)
 --   PAG1_S08_PERMISOS_RUNTIME        EXECUTE al rol runtime
--- Solo lecturas (sin datos basura).
+--   PAG1_S09_GRUPOS_SOLO_PERIODO_VIGENTE  N-04 (2026-12-17): @soloPeriodoVigente = 1 deja solo los grupos con periodo vigente hoy
+--                                    (uv_grupo.grupoEstaHablitado, el mismo criterio de usp_consultar_resumen_grupos_docente); sin el
+--                                    filtro siguen todos ("Mis grupos"). Un grupo se pasa a un periodo terminado dentro de una transaccion revertida.
+-- Solo lecturas (sin datos basura); S09 escribe dentro de una transaccion que revierte.
 -- ============================================================================
 SET NOCOUNT ON;
 SET QUOTED_IDENTIFIER ON;
@@ -167,4 +170,54 @@ IF NOT EXISTS (SELECT 1 FROM sys.database_permissions p WHERE p.major_id = OBJEC
                AND p.permission_name = 'EXECUTE' AND p.state = 'G' AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime'))
     THROW 54831, 'TEST FAILED: PAG1_S08_PERMISOS_RUNTIME', 1;
 PRINT 'TEST_PASS:PAG1_S08_PERMISOS_RUNTIME';
+GO
+
+-- PAG1_S09 (N-04): el inicio del docente cuenta solo el periodo vigente; "Mis grupos" (sin el filtro) sigue mostrando todos
+DECLARE @c UNIQUEIDENTIFIER = NEWID();
+DECLARE @idDocente UNIQUEIDENTIFIER, @uDocente UNIQUEIDENTIFIER, @grupoViejo UNIQUEIDENTIFIER;
+DECLARE @pViejo UNIQUEIDENTIFIER = NEWID();
+DECLARE @todos INT, @vigentes INT, @ok BIT = 0;
+DECLARE @universo TABLE (idGrupo UNIQUEIDENTIFIER PRIMARY KEY);
+SELECT TOP 1 @idDocente = g.idDocente, @uDocente = di.idUsuario FROM dbo.uv_grupo g
+    INNER JOIN dbo.uv_docente_identidad di ON di.id = g.idDocente
+    GROUP BY g.idDocente, di.idUsuario ORDER BY COUNT(*) DESC, g.idDocente;
+BEGIN TRY
+    BEGIN TRANSACTION;
+    -- Mismo universo que S01 (uv_docente: grupos con programa), tomado ANTES de mover el grupo; los vigentes, por uv_grupo.grupoEstaHablitado
+    INSERT INTO @universo (idGrupo) SELECT DISTINCT d.idGrupo FROM dbo.uv_docente d WHERE d.idUsuario = @uDocente;
+    SELECT TOP 1 @grupoViejo = u.idGrupo FROM @universo u ORDER BY u.idGrupo;
+    -- Periodo de un solo dia que empieza con el del grupo: ya termino y el grupo sigue en el ambito de su programa
+    -- (un periodo anterior a la vinculacion grupo-programa lo sacaria tambien de la lista sin filtro).
+    INSERT INTO dbo.PeriodoAcademico (id, institucion, nombre, codigo, fechaInicio, fechaFin, anio)
+    SELECT @pViejo, p.institucion, N'N04-PRUEBA', 19991, p.fechaInicio, p.fechaInicio, p.anio
+    FROM dbo.PeriodoAcademico p INNER JOIN dbo.Grupo g ON g.periodoAcademico = p.id WHERE g.id = @grupoViejo;
+    UPDATE dbo.Grupo SET periodoAcademico = @pViejo WHERE id = @grupoViejo;
+    SET @todos = (SELECT COUNT(*) FROM @universo);
+    SET @vigentes = (SELECT COUNT(*) FROM @universo u INNER JOIN dbo.uv_grupo g ON g.id = u.idGrupo WHERE g.grupoEstaHablitado = 1);
+
+    DELETE FROM #pag1Grupos;
+    INSERT INTO #pag1Grupos EXEC dbo.usp_consultar_grupos_docente_paginado @idUsuario = @uDocente, @tamanoPagina = 100, @idCorrelacion = @c;
+    IF (SELECT COUNT(*) FROM #pag1Grupos) = @todos AND EXISTS (SELECT 1 FROM #pag1Grupos WHERE idGrupo = @grupoViejo)
+    BEGIN
+        DELETE FROM #pag1Grupos;
+        INSERT INTO #pag1Grupos EXEC dbo.usp_consultar_grupos_docente_paginado @idUsuario = @uDocente, @soloPeriodoVigente = 1,
+            @tamanoPagina = 100, @idCorrelacion = @c;
+        IF (SELECT COUNT(*) FROM #pag1Grupos) = @vigentes
+           AND NOT EXISTS (SELECT 1 FROM #pag1Grupos WHERE idGrupo = @grupoViejo)
+           AND NOT EXISTS (SELECT 1 FROM #pag1Grupos WHERE totalRegistros <> @vigentes)
+           AND NOT EXISTS (SELECT 1 FROM #pag1Grupos p INNER JOIN dbo.uv_grupo g ON g.id = p.idGrupo WHERE g.grupoEstaHablitado = 0)
+            SET @ok = 1;
+    END
+    ROLLBACK TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+    DECLARE @m9 NVARCHAR(2048) = CONCAT(N'TEST FAILED: PAG1_S09_GRUPOS_SOLO_PERIODO_VIGENTE ', ERROR_MESSAGE());
+    THROW 54815, @m9, 1;
+END CATCH;
+IF @uDocente IS NULL OR @grupoViejo IS NULL OR @ok = 0
+    THROW 54816, 'TEST FAILED: PAG1_S09_GRUPOS_SOLO_PERIODO_VIGENTE (con @soloPeriodoVigente = 1 deben salir solo los grupos con periodo vigente, sin el grupo del periodo terminado; sin el filtro, todos).', 1;
+IF EXISTS (SELECT 1 FROM dbo.PeriodoAcademico WHERE id = @pViejo)
+    THROW 54817, 'TEST FAILED: PAG1_S09_GRUPOS_SOLO_PERIODO_VIGENTE dejo datos de prueba.', 1;
+PRINT 'TEST_PASS:PAG1_S09_GRUPOS_SOLO_PERIODO_VIGENTE';
 GO

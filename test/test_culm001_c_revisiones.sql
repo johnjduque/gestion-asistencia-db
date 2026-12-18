@@ -138,7 +138,8 @@ BEGIN TRY
         idUsuarioResolucion UNIQUEIDENTIFIER, nombreCompletoResolucion NVARCHAR(400), codigoPerfilResolucion NVARCHAR(20), idProgramaResolucion UNIQUEIDENTIFIER,
         nombreProgramaResolucion NVARCHAR(100), porcentajeResolucion DECIMAL(5,2), fechaResolucionUtc DATETIME2(3), fechaActualizacionUtc DATETIME2(3),
         idPrograma UNIQUEIDENTIFIER, nombrePrograma NVARCHAR(100), porcentajeActual DECIMAL(5,2), horasFaltaActual DECIMAL(12,6), horasDictadasActual DECIMAL(12,6),
-        umbralPerdida DECIMAL(5,2), esResolutorActual BIT, accionesPermitidas NVARCHAR(200), totalRegistros INT, codigoPermanenciaActual NVARCHAR(10));
+        umbralPerdida DECIMAL(5,2), esResolutorActual BIT, accionesPermitidas NVARCHAR(200), totalRegistros INT, codigoPermanenciaActual NVARCHAR(10),
+        numeroIdentificacionEstudiante NVARCHAR(20));
     INSERT INTO #c1l EXEC dbo.usp_consultar_revisiones_cancelacion_coordinador_paginado @idUsuarioEjecutor = @uCA, @idCorrelacion = @c, @numeroPagina = 1, @tamanoPagina = 50,
         @soloPendientes = 0, @codigoEstado = NULL, @idPrograma = NULL, @idGrupo = NULL;
     IF NOT EXISTS (SELECT 1 FROM #c1l WHERE id = @revEA AND esResolutorActual = 1 AND accionesPermitidas LIKE N'%APROBAR%') OR EXISTS (SELECT 1 FROM #c1l WHERE id IN (@revEB, @rev0))
@@ -146,6 +147,11 @@ BEGIN TRY
     -- CIERRE-W3I: el nivel vigente de cada revision es el de la unica regla de permanencia (con el estado de la matricula)
     IF EXISTS (SELECT 1 FROM #c1l WHERE porcentajeActual IS NOT NULL AND (codigoPermanenciaActual IS NULL OR codigoPermanenciaActual <> dbo.ufn_clasificar_permanencia(porcentajeActual, codigoEstadoMatricula)))
         THROW 58197, 'TEST FAILED: W3I codigoPermanenciaActual de las revisiones no coincide con ufn_clasificar_permanencia.', 1;
+    -- N-13 (pruebas finales 2026-12-15): cada revision trae el documento del estudiante (columna Documento de las bandejas)
+    IF NOT EXISTS (SELECT 1 FROM #c1l)
+       OR EXISTS (SELECT 1 FROM #c1l l INNER JOIN dbo.uv_estudiante_identidad ei ON ei.id = l.idEstudiante
+                  WHERE l.numeroIdentificacionEstudiante IS NULL OR l.numeroIdentificacionEstudiante <> ei.numeroIdentificacion)
+        THROW 58290, 'TEST FAILED: N-13 la bandeja del coordinador debe traer el documento del estudiante.', 1;
     DELETE FROM #c1l;
     INSERT INTO #c1l EXEC dbo.usp_consultar_revisiones_cancelacion_coordinador_paginado @idUsuarioEjecutor = @uCB, @idCorrelacion = @c, @numeroPagina = 1, @tamanoPagina = 50,
         @soloPendientes = 0, @codigoEstado = NULL, @idPrograma = NULL, @idGrupo = NULL;
@@ -250,7 +256,8 @@ BEGIN TRY
         idUsuarioResolucion UNIQUEIDENTIFIER, nombreCompletoResolucion NVARCHAR(400), codigoPerfilResolucion NVARCHAR(20), idProgramaResolucion UNIQUEIDENTIFIER,
         nombreProgramaResolucion NVARCHAR(100), porcentajeResolucion DECIMAL(5,2), fechaResolucionUtc DATETIME2(3), fechaActualizacionUtc DATETIME2(3),
         idPrograma UNIQUEIDENTIFIER, nombrePrograma NVARCHAR(100), porcentajeActual DECIMAL(5,2), horasFaltaActual DECIMAL(12,6), horasDictadasActual DECIMAL(12,6),
-        umbralPerdida DECIMAL(5,2), esResolutorActual BIT, accionesPermitidas NVARCHAR(200), totalRegistros INT, codigoPermanenciaActual NVARCHAR(10));
+        umbralPerdida DECIMAL(5,2), esResolutorActual BIT, accionesPermitidas NVARCHAR(200), totalRegistros INT, codigoPermanenciaActual NVARCHAR(10),
+        numeroIdentificacionEstudiante NVARCHAR(20));
     INSERT INTO #c1ld EXEC dbo.usp_consultar_revisiones_cancelacion_decano_paginado @idUsuarioEjecutor = @uDec, @idCorrelacion = @c, @numeroPagina = 1, @tamanoPagina = 50,
         @soloPendientes = 0, @codigoEstado = NULL, @idPrograma = NULL;
     IF NOT EXISTS (SELECT 1 FROM #c1ld WHERE id = @revEA) OR NOT EXISTS (SELECT 1 FROM #c1ld WHERE id = @revEB) OR NOT EXISTS (SELECT 1 FROM #c1ld WHERE id = @rev0)
@@ -260,6 +267,9 @@ BEGIN TRY
         THROW 58200, 'TEST FAILED: C-DB-33 (DEC-065) el decano ve todas las revisiones de su facultad (cualquier estado) sin acciones.', 1;
     IF EXISTS (SELECT 1 FROM #c1ld WHERE porcentajeActual IS NOT NULL AND (codigoPermanenciaActual IS NULL OR codigoPermanenciaActual <> dbo.ufn_clasificar_permanencia(porcentajeActual, codigoEstadoMatricula)))
         THROW 58196, 'TEST FAILED: W3I codigoPermanenciaActual de las revisiones del decano no coincide con ufn_clasificar_permanencia.', 1;
+    IF EXISTS (SELECT 1 FROM #c1ld l INNER JOIN dbo.uv_estudiante_identidad ei ON ei.id = l.idEstudiante
+               WHERE l.numeroIdentificacionEstudiante IS NULL OR l.numeroIdentificacionEstudiante <> ei.numeroIdentificacion)
+        THROW 58291, 'TEST FAILED: N-13 la bandeja del decano debe traer el documento del estudiante.', 1;
     DELETE FROM #c1ld;
     INSERT INTO #c1ld EXEC dbo.usp_consultar_revisiones_cancelacion_decano_paginado @idUsuarioEjecutor = @uDec, @idCorrelacion = @c, @numeroPagina = 1, @tamanoPagina = 50,
         @soloPendientes = 1, @codigoEstado = NULL, @idPrograma = NULL;
@@ -326,6 +336,10 @@ BEGIN TRY
        OR EXISTS (SELECT 1 FROM #c1lt WHERE idGrupo <> @grupoG OR idUsuarioDocenteTitular <> @uT OR esResolutorActual <> 0)
        OR (SELECT MIN(totalRegistros) FROM #c1lt) <> (SELECT COUNT(*) FROM #c1lt) OR (SELECT MAX(totalRegistros) FROM #c1lt) <> (SELECT COUNT(*) FROM #c1lt)
         THROW 58231, 'TEST FAILED: C-DB-35 el docente titular ve todas las revisiones de su grupo con totalRegistros.', 1;
+    -- N-13: la columna Documento de "Decisiones pendientes" del docente sale del SP
+    IF EXISTS (SELECT 1 FROM #c1lt l INNER JOIN dbo.uv_estudiante_identidad ei ON ei.id = l.idEstudiante
+               WHERE l.numeroIdentificacionEstudiante IS NULL OR l.numeroIdentificacionEstudiante <> ei.numeroIdentificacion)
+        THROW 58292, 'TEST FAILED: N-13 la bandeja del docente debe traer el documento del estudiante.', 1;
     -- FIX-CIERRE-001 (decision de producto 2026-11-16): la prueba anterior exigia accionesPermitidas siempre vacio (DEC-065 (6)); la regla cambio:
     -- el docente recibe las decisiones que el catalogo le permite en el estado actual (TransicionRevisionCancelacion con esDecisionResolutor = 0, la
     -- misma regla de la sabana del docente) si la matricula sigue inscrita, y vacio en cualquier otro caso. esResolutorActual sigue en 0.
