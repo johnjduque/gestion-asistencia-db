@@ -8,7 +8,7 @@ GO
 -- Sembrado Idempotente: Institucion
 MERGE INTO [dbo].[Institucion] AS Target
 USING (VALUES
-    ('B1C2D3E4-0000-0000-0000-000000000001', 'Universidad Catolica de Oriente', 1)
+    ('B1C2D3E4-0000-0000-0000-000000000001', N'Universidad Católica de Oriente', 1)
 ) AS Source (id, nombre, estado)
 ON (Target.id = TRY_CAST(Source.id AS UNIQUEIDENTIFIER))
 WHEN MATCHED THEN

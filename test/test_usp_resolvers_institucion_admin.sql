@@ -305,3 +305,12 @@ END CATCH;
 
 IF @@TRANCOUNT <> 0
     THROW 54099, 'TEST FAILED: test_usp_resolvers_institucion_admin dejo transacciones abiertas.', 1;
+
+-- Cosmeticos 2026-12-20: la institucion semilla se llama con tilde (schema/seed/11_institucion_infraestructura.sql, migracion 150).
+-- Comparacion sensible a acentos: la intercalacion de la base no distingue «Catolica» de «Católica».
+IF NOT EXISTS (SELECT 1 FROM dbo.Institucion
+               WHERE id = 'B1C2D3E4-0000-0000-0000-000000000001'
+                 AND nombre = N'Universidad Católica de Oriente' COLLATE Latin1_General_100_CS_AS)
+    THROW 58293, 'TEST FAILED: COSM_20DIC_01 la institucion semilla debe llamarse Universidad Católica de Oriente (seed 11, migracion 150).', 1;
+PRINT 'TEST_PASS:COSM_20DIC_01_INSTITUCION_SEMILLA_CON_TILDE';
+GO
