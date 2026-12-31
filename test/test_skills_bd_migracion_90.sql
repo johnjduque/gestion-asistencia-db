@@ -170,6 +170,9 @@ GO
 -- N-04: schema/ tambien incluye la 149 (grupos del docente solo del periodo vigente); se aplica encima de la 147.
 :r $(MIGDIR)/149_n04_grupos_docente_periodo_vigente_up.sql
 GO
+-- TD-130: schema/ tambien incluye la 152 (permisos de la depuracion de soportes); la 98 y la 105 recrean esos SP sin permisos.
+:r $(MIGDIR)/152_permisos_depuracion_soportes_up.sql
+GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)
                       FROM sys.sql_modules sm INNER JOIN sys.objects o ON o.object_id = sm.object_id WHERE o.schema_id = SCHEMA_ID(N'dbo')) a
@@ -451,6 +454,9 @@ GO
 GO
 -- N-04: schema/ tambien incluye la 149 (grupos del docente solo del periodo vigente); se aplica encima de la 147.
 :r $(MIGDIR)/149_n04_grupos_docente_periodo_vigente_up.sql
+GO
+-- TD-130: schema/ tambien incluye la 152 (permisos de la depuracion de soportes); la 98 y la 105 recrean esos SP sin permisos.
+:r $(MIGDIR)/152_permisos_depuracion_soportes_up.sql
 GO
 IF EXISTS (SELECT 1 FROM #huella90 h
            FULL JOIN (SELECT nombre = o.name COLLATE DATABASE_DEFAULT, huella = HASHBYTES('SHA2_256', sm.definition)

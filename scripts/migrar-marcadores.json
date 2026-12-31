@@ -1055,6 +1055,12 @@
     ],
     "151_n01_periodo_2026_2_hasta_28_feb": [
       { "tabla": "dbo.PeriodoAcademico", "donde": "id = 'F2A3B4C5-0000-0000-0000-000000000001' AND fechaFin = '2027-02-28'" }
+    ],
+    "152_permisos_depuracion_soportes": [
+      { "tabla": "sys.database_permissions", "donde": "class = 1 AND type = 'EX' AND state = 'G' AND major_id = OBJECT_ID(N'dbo.usp_consultar_soportes_borrador_vencidos') AND grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')" },
+      { "tabla": "sys.database_permissions", "donde": "class = 1 AND type = 'EX' AND state = 'G' AND major_id = OBJECT_ID(N'dbo.usp_marcar_soporte_huerfano') AND grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')" },
+      { "tabla": "sys.database_permissions", "donde": "class = 1 AND type = 'EX' AND state = 'G' AND major_id = OBJECT_ID(N'dbo.usp_consultar_soportes_huerfanos_pendientes_borrado') AND grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')" },
+      { "tabla": "sys.database_permissions", "donde": "class = 1 AND type = 'EX' AND state = 'G' AND major_id = OBJECT_ID(N'dbo.usp_marcar_objeto_soporte_borrado') AND grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')" }
     ]
   }
 }
