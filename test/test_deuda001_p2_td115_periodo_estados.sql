@@ -125,13 +125,22 @@ IF NOT EXISTS (SELECT 1 FROM dbo.PeriodoAcademico WHERE id = @periodo AND fechaI
     THROW 57930, 'TEST FAILED: DEUDA001_P2_TD115_07 la prueba debe revertir las fechas del periodo.', 1;
 GO
 
--- 09 (N-01, pruebas finales 2026-12-17): el periodo semilla 2026-2 termina el 2026-12-30 (antes 2026-12-15). Las pruebas
+-- 09 (N-01; migraciones 148 y 151): el periodo semilla 2026-2 termina el 2027-02-28 (antes 2026-12-30). Las pruebas
 --    que crean sesiones a pocos dias de hoy (test_group_capacity_decoupling) necesitan un periodo vigente.
 IF NOT EXISTS (SELECT 1 FROM dbo.PeriodoAcademico
                WHERE id = 'F2A3B4C5-0000-0000-0000-000000000001' AND nombre = N'2026-2'
-                 AND fechaInicio = '2026-08-01' AND fechaFin = '2026-12-30')
-    THROW 57933, 'TEST FAILED: DEUDA001_P2_TD115_09 el periodo semilla 2026-2 debe ir del 2026-08-01 al 2026-12-30 (schema/seed/13_academico_asignaturas.sql, migracion 148).', 1;
-PRINT 'TEST_PASS:DEUDA001_P2_TD115_09_PERIODO_SEMILLA_2026_2_HASTA_30_DIC';
+                 AND fechaInicio = '2026-08-01' AND fechaFin = '2027-02-28')
+    THROW 57933, 'TEST FAILED: DEUDA001_P2_TD115_09 el periodo semilla 2026-2 debe ir del 2026-08-01 al 2027-02-28 (schema/seed/13_academico_asignaturas.sql, migracion 151).', 1;
+PRINT 'TEST_PASS:DEUDA001_P2_TD115_09_PERIODO_SEMILLA_2026_2_HASTA_28_FEB';
+GO
+
+-- 10 (migracion 151): los periodos sembrados de una institucion no comparten dias (la regla de PER_012, que un UPDATE directo no aplica).
+IF EXISTS (SELECT 1 FROM dbo.PeriodoAcademico a
+           INNER JOIN dbo.PeriodoAcademico b ON b.institucion = a.institucion AND b.id > a.id
+                                            AND b.fechaInicio <= a.fechaFin AND b.fechaFin >= a.fechaInicio
+           WHERE 'F2A3B4C5-0000-0000-0000-000000000001' IN (a.id, b.id))
+    THROW 57934, 'TEST FAILED: DEUDA001_P2_TD115_10 el periodo semilla 2026-2 se solapa con otro periodo de la institucion (PER_012).', 1;
+PRINT 'TEST_PASS:DEUDA001_P2_TD115_10_PERIODO_SEMILLA_SIN_SOLAPE';
 GO
 
 IF @@TRANCOUNT <> 0 THROW 57931, 'TEST FAILED: DEUDA001_P2_TD115 periodo dejo transacciones abiertas.', 1;
