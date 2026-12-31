@@ -216,5 +216,50 @@ IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 IF EXISTS (SELECT 1 FROM dbo.ArchivoSoporte WHERE id IN (@oA, @oB, @oC, @oMarcado, @dr, @adj, @dv))
     THROW 58098, 'TEST FAILED: DEUDA002_C_TD130 la prueba debe revertir sus filas.', 1;
 DROP TABLE #v; DROP TABLE #m;
+GO
+
+-- ---- 10 (migracion 152): el rol de la aplicacion ejecuta los cuatro SP de la depuracion. Permiso directo del rol y ejecucion real como
+--      miembro suyo; usuario temporal dentro de una transaccion revertida.
+DECLARE @sinPermiso NVARCHAR(1000) = (
+    SELECT STRING_AGG(s.nombre, N', ')
+    FROM (VALUES (N'usp_consultar_soportes_borrador_vencidos'), (N'usp_marcar_soporte_huerfano'),
+                 (N'usp_consultar_soportes_huerfanos_pendientes_borrado'), (N'usp_marcar_objeto_soporte_borrado')) s(nombre)
+    WHERE NOT EXISTS (SELECT 1 FROM sys.database_permissions p
+                      WHERE p.class = 1 AND p.major_id = OBJECT_ID(N'dbo.' + s.nombre) AND p.type = 'EX' AND p.state = 'G'
+                        AND p.grantee_principal_id = DATABASE_PRINCIPAL_ID(N'rol_asistencias_runtime')));
+IF @sinPermiso IS NOT NULL
+BEGIN
+    DECLARE @mp NVARCHAR(2048) = N'TEST FAILED: DEUDA002_C_TD130_10 rol_asistencias_runtime no tiene EXECUTE en ' + @sinPermiso
+        + N' (schema/security/rol_asistencias_runtime_depuracion_soportes.sql, migracion 152).';
+    THROW 58030, @mp, 1;
+END
+
+DECLARE @c10 UNIQUEIDENTIFIER = NEWID(), @inexistente UNIQUEIDENTIFIER = NEWID(), @e10 NVARCHAR(2048);
+CREATE TABLE #r10 (idCorrelacion UNIQUEIDENTIFIER, mensajeUsuarioResultado NVARCHAR(4000), mensajeTecnicoResultado NVARCHAR(4000), estadoResultado BIT);
+CREATE TABLE #v10 (idArchivoSoporte UNIQUEIDENTIFIER, usuarioPropietario UNIQUEIDENTIFIER, fecha DATETIME2(7));
+BEGIN TRANSACTION;
+CREATE USER [td130_runtime_tmp] WITHOUT LOGIN;
+ALTER ROLE [rol_asistencias_runtime] ADD MEMBER [td130_runtime_tmp];
+EXECUTE AS USER = 'td130_runtime_tmp';
+BEGIN TRY
+    INSERT INTO #v10 EXEC dbo.usp_consultar_soportes_borrador_vencidos @idCorrelacion = @c10, @maximoRegistros = 1;
+    INSERT INTO #v10 EXEC dbo.usp_consultar_soportes_huerfanos_pendientes_borrado @idCorrelacion = @c10, @maximoRegistros = 1;
+    INSERT INTO #r10 EXEC dbo.usp_marcar_soporte_huerfano @idArchivoSoporte = @inexistente, @idCorrelacion = @c10;
+    INSERT INTO #r10 EXEC dbo.usp_marcar_objeto_soporte_borrado @idArchivoSoporte = @inexistente, @idCorrelacion = @c10;
+END TRY
+BEGIN CATCH
+    SET @e10 = CONCAT(ERROR_NUMBER(), N' ', ERROR_MESSAGE());
+END CATCH;
+REVERT;
+DECLARE @n10 INT = (SELECT COUNT(*) FROM #r10 WHERE estadoResultado = 0);
+IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+IF @e10 IS NOT NULL OR @n10 <> 2
+BEGIN
+    DECLARE @me NVARCHAR(2048) = CONCAT(N'TEST FAILED: DEUDA002_C_TD130_10 el rol de la aplicacion no pudo ejecutar la depuracion: ', @e10, N' (respuestas ', @n10, N' de 2).');
+    THROW 58031, @me, 1;
+END
+IF DATABASE_PRINCIPAL_ID(N'td130_runtime_tmp') IS NOT NULL THROW 58032, 'TEST FAILED: DEUDA002_C_TD130_10 la prueba debe revertir su usuario temporal.', 1;
+DROP TABLE #r10; DROP TABLE #v10;
+PRINT 'TEST_PASS:DEUDA002_C_TD130_10_PERMISOS_ROL_RUNTIME';
 PRINT 'TEST END: test_deuda002_c_td130_objeto_borrado';
 GO

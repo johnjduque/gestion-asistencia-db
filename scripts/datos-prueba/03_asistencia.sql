@@ -252,11 +252,14 @@ FROM #toma t;
 
 SELECT idAsistencia = NEWID(), eg.id AS eg, t.idToma, t.sesion, t.fechaHoraInicio, t.fechaHoraFin, t.esQr,
        forzar = IIF(ta.forzada = 1 AND t.rnDesc = 1, 1, 0), ta.pct, ta.ex,
-       n = COUNT(*) OVER (PARTITION BY eg.id)
+       n = COUNT(*) OVER (PARTITION BY eg.id),
+       nPeriodo = (SELECT COUNT(*) FROM dbo.Sesion sp WHERE sp.grupo = eg.grupo
+                   AND NOT EXISTS (SELECT 1 FROM dbo.SesionCancelacion scp WHERE scp.sesion = sp.id))
 INTO #m
 FROM #toma t JOIN dbo.Sesion s ON s.id = t.sesion JOIN dbo.EstudianteGrupo eg ON eg.grupo = s.grupo JOIN #tasa ta ON ta.eg = eg.id;
 SELECT m.*, rn = ROW_NUMBER() OVER (PARTITION BY m.eg ORDER BY m.forzar DESC, ABS(CHECKSUM(m.eg, m.sesion))),
-       k = IIF(MAX(m.forzar) OVER (PARTITION BY m.eg) = 1 AND ROUND(m.pct * m.n / 100.0, 0) < 1, 1, CAST(ROUND(m.pct * m.n / 100.0, 0) AS INT))
+       k = IIF(MAX(m.forzar) OVER (PARTITION BY m.eg) = 1 AND ROUND(m.pct * m.nPeriodo / 100.0, 0) < 1, 1,
+               IIF(ROUND(m.pct * m.nPeriodo / 100.0, 0) > m.n, m.n, CAST(ROUND(m.pct * m.nPeriodo / 100.0, 0) AS INT)))
 INTO #m2 FROM #m m;
 INSERT INTO dbo.Asistencia (id, estudianteGrupo, sesion) SELECT idAsistencia, eg, sesion FROM #m2;
 DECLARE @base INT = (SELECT ISNULL(MAX(codigo), 0) FROM dbo.DetalleAsistencia);

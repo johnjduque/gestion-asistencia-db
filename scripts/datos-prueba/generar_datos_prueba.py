@@ -144,9 +144,12 @@ APE_ID = {("ARQ-402", "P-SIS", 8): "E2F3A4B5-0001-0000-0000-000000000001"}
 SPE_ID = {("P-SIS", 8): "D2E3F4A5-0000-0000-0000-000000000001"}
 PERIODOS = [  # (clave, id, nombre, codigo, inicio, fin, anio)
     ("P20261", None, "2026-1", 20261, "2026-02-02", "2026-06-12", 2026),
-    ("P20262", "F2A3B4C5-0000-0000-0000-000000000001", "2026-2", 20262, "2026-08-01", "2026-12-30", 2026),
-    ("P20271", None, "2027-1", 20271, "2027-02-01", "2027-06-11", 2027),
+    ("P20262", "F2A3B4C5-0000-0000-0000-000000000001", "2026-2", 20262, "2026-08-01", "2027-02-28", 2026),
+    ("P20271", None, "2027-1", 20271, "2027-03-01", "2027-06-11", 2027),  # empieza al terminar 2026-2: sin solape (PER_012)
 ]
+for _a, _b in zip(PERIODOS, PERIODOS[1:]):
+    if _a[5] >= _b[4]:
+        raise SystemExit(f"Periodos solapados (PER_012): {_a[2]} termina el {_a[5]} y {_b[2]} empieza el {_b[4]}")
 
 
 def h(a, b):
@@ -263,8 +266,8 @@ ESTUDIANTES = [
 # Asistencia: % de faltas sin justa causa por matricula (resto: 0-8 % segun hash) y excusas
 TASAS = {
     ("E-SANTIAGO", "BDA-1"): (28, 0), ("E-BRAYAN", "ETI-2"): (25, 0), ("E-KEVIN", "CAL-3"): (30, 0),   # perdida
-    # riesgo: el % es de las sesiones ya dictadas, pero desde ATA (migracion 50) la alerta usa las horas de TODO el periodo:
-    # 19 % de lo dictado queda entre el 15 % (riesgo) y el 20 % (perdida) del periodo.
+    # riesgo: el % es de TODAS las sesiones no canceladas del periodo, el mismo denominador de la alerta (ATA, migracion 50):
+    # 18-19 % queda entre el 15 % (riesgo) y el 20 % (perdida) aunque el periodo se alargue o la carga sea a mitad de semestre.
     ("E-MATEO", "CAL-1"): (19, 0), ("E-LAURA", "IOP-1"): (19, 0), ("E-CAMILA", "COS-1"): (18, 0),     # riesgo
     ("E-VALERIA", "PSD-1"): (19, 0),
     ("E-CARLOS", "ARQ-1"): (4, 1), ("E-SARA", "CAL-2"): (4, 1), ("E-DANIELA", "FPR-1"): (0, 2),        # excusas
@@ -642,10 +645,13 @@ def main():
          "       DATEADD(MINUTE, 20, t.fechaHoraInicio), 0, NEWID(), NEWID()\nFROM #toma t;\n\n",
          "SELECT idAsistencia = NEWID(), eg.id AS eg, t.idToma, t.sesion, t.fechaHoraInicio, t.fechaHoraFin, t.esQr,\n"
          "       forzar = IIF(ta.forzada = 1 AND t.rnDesc = 1, 1, 0), ta.pct, ta.ex,\n"
-         "       n = COUNT(*) OVER (PARTITION BY eg.id)\nINTO #m\n"
+         "       n = COUNT(*) OVER (PARTITION BY eg.id),\n"
+         "       nPeriodo = (SELECT COUNT(*) FROM dbo.Sesion sp WHERE sp.grupo = eg.grupo\n"
+         "                   AND NOT EXISTS (SELECT 1 FROM dbo.SesionCancelacion scp WHERE scp.sesion = sp.id))\nINTO #m\n"
          "FROM #toma t JOIN dbo.Sesion s ON s.id = t.sesion JOIN dbo.EstudianteGrupo eg ON eg.grupo = s.grupo JOIN #tasa ta ON ta.eg = eg.id;\n",
          "SELECT m.*, rn = ROW_NUMBER() OVER (PARTITION BY m.eg ORDER BY m.forzar DESC, ABS(CHECKSUM(m.eg, m.sesion))),\n"
-         "       k = IIF(MAX(m.forzar) OVER (PARTITION BY m.eg) = 1 AND ROUND(m.pct * m.n / 100.0, 0) < 1, 1, CAST(ROUND(m.pct * m.n / 100.0, 0) AS INT))\n"
+         "       k = IIF(MAX(m.forzar) OVER (PARTITION BY m.eg) = 1 AND ROUND(m.pct * m.nPeriodo / 100.0, 0) < 1, 1,\n"
+         "               IIF(ROUND(m.pct * m.nPeriodo / 100.0, 0) > m.n, m.n, CAST(ROUND(m.pct * m.nPeriodo / 100.0, 0) AS INT)))\n"
          "INTO #m2 FROM #m m;\n",
          "INSERT INTO dbo.Asistencia (id, estudianteGrupo, sesion) SELECT idAsistencia, eg, sesion FROM #m2;\n",
          "DECLARE @base INT = (SELECT ISNULL(MAX(codigo), 0) FROM dbo.DetalleAsistencia);\n",
